@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'">
+  <link href="./styles.css" rel="stylesheet">
+  <title>Auto</title>
+</head>
+
+<body>
+  <h1>Auto</h1>
+  <div class="input-group">
+    <label>User name:</label>
+    <input type="text" id="userName" value="刘天星">
+  </div>
+  <div class="input-group">
+    <label>Start port:</label>
+      <input type="text" id="fromLocation" value="Shanghai (Shanghai), China">
+    </div>
+    <div class="input-group">
+      <label>End port:</label>
+      <div class="tags-input-container">
+        <div id="tags-display"></div>
+        <input type="text" id="toLocation" placeholder="Enter destination ports...">
+        <div id="suggestions" class="suggestions-dropdown"></div>
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Cargo type:</label>
+      <input type="text" id="cargoType" value="Fabrics, textiles">
+    </div>
+    <div class="input-group">
+      <label>Weight:</label>
+      <input type="text" id="weight" value="5000">
+    </div>
+    <div class="input-group">
+      <label>Date:</label>
+      <input type="date" id="dateInput">
+    </div>
+    <br>
+    <button id="playRecordedButton">Replay</button>
+  </br>
+  <div id="output"></div>
+
+  <script src="./renderer.js"></script>
+
+  <script>
+    document.getElementById('playRecordedButton').addEventListener('click', playRecorded);
+
+  </script>
+</body>
+
+</html>

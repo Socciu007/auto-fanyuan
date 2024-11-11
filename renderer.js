@@ -1,0 +1,162 @@
+let destinations = []; 
+
+function initializeTagsInput() {
+  const input = document.getElementById('toLocation');
+  const tagsDisplay = document.getElementById('tags-display');
+  const suggestionsDiv = document.getElementById('suggestions');
+  let debounceTimer;
+
+  // Xử lý input để hiển thị gợi ý
+  input.addEventListener('input', async function() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(async () => {
+      const query = this.value.trim();
+      
+      if (query.length < 2) {
+        suggestionsDiv.style.display = 'none';
+        return;
+      }
+
+      try {
+        const cities = await window.electronAPI.fetchPortSuggestions(query);
+        console.log('Received cities:', cities); // Debug received data
+        showSuggestions(cities);
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+        showSuggestions([]); // Hiển thị Not found khi có lỗi
+      }
+    }, 300);
+  });
+
+  // Hàm hiển thị gợi ý
+  function showSuggestions(cities) {
+    suggestionsDiv.innerHTML = '';
+    let firstItem = null;
+    
+    if (!cities || !Array.isArray(cities) || cities.length === 0) {
+      const notFoundDiv = document.createElement('div');
+      notFoundDiv.className = 'suggestion-item not-found';
+      notFoundDiv.textContent = 'Not found';
+      suggestionsDiv.appendChild(notFoundDiv);
+      suggestionsDiv.style.display = 'block';
+      return;
+    }
+  
+    cities.forEach((city, index) => {
+      if (city && city.cityName && city.countryName) {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        if (index === 0) {
+          div.className += ' selected';
+          firstItem = div;
+        }
+  
+        // Format địa điểm với regionName nếu có
+        let locationText = city.cityName;
+        if (city.regionName) {
+          locationText += ` (${city.regionName})`;
+        }
+        locationText += `, ${city.countryName}`;
+        
+        div.textContent = locationText;
+        
+        div.addEventListener('click', () => {
+          addDestination(locationText);
+        });
+        
+        div.addEventListener('mouseover', () => {
+          const selected = suggestionsDiv.querySelector('.selected');
+          if (selected) selected.classList.remove('selected');
+          div.classList.add('selected');
+        });
+        
+        suggestionsDiv.appendChild(div);
+      }
+    });
+    
+    suggestionsDiv.style.display = 'block';
+  }
+
+  function addDestination(value) {
+    if (value) {
+      destinations.push(value);
+      const tagElement = document.createElement('span');
+      tagElement.className = 'tag';
+      tagElement.innerHTML = `
+        ${value}
+        <span class="tag-close">&times;</span>
+      `;
+      
+      tagElement.querySelector('.tag-close').addEventListener('click', function() {
+        const index = destinations.indexOf(value);
+        if (index > -1) {
+          destinations.splice(index, 1);
+        }
+        tagElement.remove();
+      });
+      
+      tagsDisplay.appendChild(tagElement);
+      input.value = '';
+      suggestionsDiv.style.display = 'none';
+    }
+  }
+
+  // Xử lý Enter để thêm tag
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const selected = suggestionsDiv.querySelector('.selected');
+      if (selected && !selected.classList.contains('not-found')) {
+        addDestination(selected.textContent);
+      }
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = suggestionsDiv.querySelectorAll('.suggestion-item:not(.not-found)');
+      const selected = suggestionsDiv.querySelector('.selected');
+      let nextIndex = 0;
+      
+      items.forEach((item, index) => {
+        if (item === selected) {
+          if (e.key === 'ArrowDown') {
+            nextIndex = (index + 1) % items.length;
+          } else {
+            nextIndex = (index - 1 + items.length) % items.length;
+          }
+        }
+      });
+      
+      if (selected) selected.classList.remove('selected');
+      items[nextIndex].classList.add('selected');
+    }
+  });
+
+  // Ẩn gợi ý khi click ra ngoài
+  document.addEventListener('click', (e) => {
+    if (!suggestionsDiv.contains(e.target) && e.target !== input) {
+      suggestionsDiv.style.display = 'none';
+    }
+  });
+}
+
+async function playRecorded() {
+  try {
+    var formData = {
+      fromLocation: document.getElementById("fromLocation").value,
+      toLocations: destinations, // Sử dụng mảng destinations đã được tạo
+      cargoType: document.getElementById("cargoType").value,
+      weight: document.getElementById("weight").value,
+      date: document.getElementById("dateInput").value,
+      userName: document.getElementById("userName").value
+    };
+    
+    console.log('Form data being sent:', formData);
+    await window.electronAPI.minimizeWindow();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await window.electronAPI.playAllActions(formData);
+  } catch (err) {
+    console.error('Failed to play recorded actions:', err);
+  }
+}
+
+// Đảm bảo khởi tạo event listeners khi trang load
+document.addEventListener('DOMContentLoaded', initializeTagsInput);
