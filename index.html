@@ -12,10 +12,6 @@
 <body>
   <h1>Auto</h1>
   <div class="input-group">
-    <label>User name:</label>
-    <input type="text" id="userName" value="刘天星">
-  </div>
-  <div class="input-group">
     <label>Start port:</label>
       <input type="text" id="fromLocation" value="Shanghai (Shanghai), China">
     </div>
@@ -40,15 +36,14 @@
       <input type="date" id="dateInput">
     </div>
     <br>
-    <button id="playRecordedButton">Replay</button>
+    <button id="playRecordedButton">Play</button>
   </br>
   <div id="output"></div>
 
   <script src="./renderer.js"></script>
 
   <script>
-    document.getElementById('playRecordedButton').addEventListener('click', playRecorded);
-
+    document.getElementById('playRecordedButton').addEventListener('click', playRecorded)
   </script>
 </body>
 

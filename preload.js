@@ -6,7 +6,7 @@
  *
  * https://www.electronjs.org/docs/latest/tutorial/sandbox
  */
-//Singapore, Singapore Bangkok PAT, Thailand Ho Chi Minh City (Ho Chi Minh), Vietnam 2 weeks
+
 
 const { contextBridge, ipcRenderer } = require('electron');
 

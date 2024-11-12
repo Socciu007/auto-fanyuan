@@ -6,7 +6,7 @@ function initializeTagsInput() {
   const suggestionsDiv = document.getElementById('suggestions');
   let debounceTimer;
 
-  // Xử lý input để hiển thị gợi ý
+  // Handle input to display suggestions
   input.addEventListener('input', async function() {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(async () => {
@@ -28,7 +28,7 @@ function initializeTagsInput() {
     }, 300);
   });
 
-  // Hàm hiển thị gợi ý
+  // Function to display suggestions
   function showSuggestions(cities) {
     suggestionsDiv.innerHTML = '';
     let firstItem = null;
@@ -51,7 +51,7 @@ function initializeTagsInput() {
           firstItem = div;
         }
   
-        // Format địa điểm với regionName nếu có
+        // Format location with regionName if available
         let locationText = city.cityName;
         if (city.regionName) {
           locationText += ` (${city.regionName})`;
@@ -101,7 +101,7 @@ function initializeTagsInput() {
     }
   }
 
-  // Xử lý Enter để thêm tag
+  // Handle Enter to add tag
   input.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -130,7 +130,7 @@ function initializeTagsInput() {
     }
   });
 
-  // Ẩn gợi ý khi click ra ngoài
+  // Hide suggestions when clicking outside
   document.addEventListener('click', (e) => {
     if (!suggestionsDiv.contains(e.target) && e.target !== input) {
       suggestionsDiv.style.display = 'none';
@@ -142,7 +142,7 @@ async function playRecorded() {
   try {
     var formData = {
       fromLocation: document.getElementById("fromLocation").value,
-      toLocations: destinations, // Sử dụng mảng destinations đã được tạo
+      toLocations: destinations, // Use destinations array
       cargoType: document.getElementById("cargoType").value,
       weight: document.getElementById("weight").value,
       date: document.getElementById("dateInput").value,
@@ -158,5 +158,5 @@ async function playRecorded() {
   }
 }
 
-// Đảm bảo khởi tạo event listeners khi trang load
+// Ensure event listeners are initialized when the page loads
 document.addEventListener('DOMContentLoaded', initializeTagsInput);
