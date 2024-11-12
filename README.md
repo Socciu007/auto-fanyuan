@@ -16,6 +16,7 @@ npm install
 # Run the app
 npm start
 ```
+
 When start, the app will open a browser window and display the index.html file.
 Fill in the form and press `Play` button.
 When run window will be minimized and actions will be executed automatically.

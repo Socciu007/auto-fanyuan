@@ -11,93 +11,85 @@ let robotProcess = null;  // 存储子进程的引用
 
 //year index
 let yearindex = [
-  {x: 420, y: 420 },
-  {x: 520, y: 420 },
-  {x: 420, y: 440 },
-  {x: 520, y: 440 },
+  {x: 140, y: 425 },
+  {x: 270, y: 425 },
+  {x: 140, y: 450 },
+  {x: 270, y: 450 },
 ];
 //month index
 let monthindex = [
-  {x: 400, y: 365 },
-  {x: 485, y: 365 },
-  {x: 575, y: 365 },
-  {x: 399, y: 391 },
-  {x: 485, y: 388 },
-  {x: 572, y: 390 },
-  {x: 403, y: 415 },
-  {x: 486, y: 415 },
-  {x: 574, y: 417 },
-  {x: 396, y: 439 },
-  {x: 485, y: 442 },
-  {x: 568, y: 442 }
+  {x: 115, y: 370 },  
+  {x: 205, y: 370 }, 
+  {x: 295, y: 370 }, 
+  {x: 115, y: 400 },
+  {x: 205, y: 400 },
+  {x: 295, y: 400 },
+  {x: 115, y: 425 },
+  {x: 205, y: 425 },
+  {x: 295, y: 425 },
+  {x: 115, y: 450 },
+  {x: 205, y: 450 },
+  {x: 295, y: 450 }
 ];
 //date index
 let dateindex = [
-  { type: 'click', x: 370, y: 400 },
-  { type: 'click', x: 410, y: 400 },
-  { type: 'click', x: 450, y: 400 },
-  { type: 'click', x: 485, y: 400 },
-  { type: 'click', x: 520, y: 400 },
-  { type: 'click', x: 560, y: 400 },
-  { type: 'click', x: 600, y: 400 },
+  { type: 'click', x: 90, y: 410 },
+  { type: 'click', x: 127, y: 410 },
+  { type: 'click', x: 167, y: 410 },
+  { type: 'click', x: 205, y: 410 },
+  { type: 'click', x: 240, y: 410 },
+  { type: 'click', x: 277, y: 410 },
+  { type: 'click', x: 317, y: 410 },
 
-  { type: 'click', x: 370, y: 435 },
-  { type: 'click', x: 410, y: 435 },
-  { type: 'click', x: 450, y: 435 },
-  { type: 'click', x: 485, y: 435 },
-  { type: 'click', x: 520, y: 435 },
-  { type: 'click', x: 560, y: 435 },
-  { type: 'click', x: 600, y: 435 },
+  { type: 'click', x: 90, y: 445 },
+  { type: 'click', x: 127, y: 445 },
+  { type: 'click', x: 167, y: 445 },
+  { type: 'click', x: 205, y: 445 },
+  { type: 'click', x: 240, y: 445 },
+  { type: 'click', x: 277, y: 445 },
+  { type: 'click', x: 317, y: 445 },
 
-  { type: 'click', x: 370, y: 470 },
-  { type: 'click', x: 410, y: 470 },
-  { type: 'click', x: 450, y: 470 },
-  { type: 'click', x: 485, y: 470 },
-  { type: 'click', x: 520, y: 470 },
-  { type: 'click', x: 560, y: 470 },
-  { type: 'click', x: 600, y: 470 },
+  { type: 'click', x: 90, y: 480 },
+  { type: 'click', x: 127, y: 480 },
+  { type: 'click', x: 167, y: 480 },
+  { type: 'click', x: 205, y: 480 },
+  { type: 'click', x: 240, y: 480 },
+  { type: 'click', x: 277, y: 480 },
+  { type: 'click', x: 317, y: 480 },
 
-  { type: 'click', x: 370, y: 505 },
-  { type: 'click', x: 410, y: 505 },
-  { type: 'click', x: 450, y: 505 },
-  { type: 'click', x: 485, y: 505 },
-  { type: 'click', x: 520, y: 505 },
-  { type: 'click', x: 560, y: 505 },
-  { type: 'click', x: 600, y: 505 },
+  { type: 'click', x: 90, y: 515 },
+  { type: 'click', x: 127, y: 515 },
+  { type: 'click', x: 167, y: 515 },
+  { type: 'click', x: 205, y: 515 },
+  { type: 'click', x: 240, y: 515 },
+  { type: 'click', x: 277, y: 515 },
+  { type: 'click', x: 317, y: 515 },
 
-  { type: 'click', x: 370, y: 540 },
-  { type: 'click', x: 410, y: 540 },
-  { type: 'click', x: 450, y: 540 },
-  { type: 'click', x: 485, y: 540 },
-  { type: 'click', x: 520, y: 540 },
-  { type: 'click', x: 560, y: 540 },
-  { type: 'click', x: 600, y: 540 },
+  { type: 'click', x: 90, y: 545 },
+  { type: 'click', x: 127, y: 545 },
+  { type: 'click', x: 167, y: 545 },
+  { type: 'click', x: 205, y: 545 },
+  { type: 'click', x: 240, y: 545 },
+  { type: 'click', x: 277, y: 545 },
+  { type: 'click', x: 317, y: 545 },
 
-  { type: 'click', x: 370, y: 575 },
-  { type: 'click', x: 410, y: 575 },
-  { type: 'click', x: 450, y: 575 },
-  { type: 'click', x: 485, y: 575 },
-  { type: 'click', x: 520, y: 575 },
-  { type: 'click', x: 560, y: 575 },
-  { type: 'click', x: 600, y: 575 },
-];
-let gotoBookingAction = [
-  { type: 'click', x: 92, y: 93 },
-  { type: 'click', x: 591, y: 87 },
-  { type: 'click', x: 740, y: 430 }
+  { type: 'click', x: 90, y: 581 },
+  { type: 'click', x: 127, y: 581 },
+  { type: 'click', x: 167, y: 581 },
+  { type: 'click', x: 205, y: 581 },
+  { type: 'click', x: 240, y: 581 },
+  { type: 'click', x: 277, y: 581 },
+  { type: 'click', x: 317, y: 581 },
 ];
 let loginActions = [
-  { type: 'click', x: 743, y: 229 },
+  { type: 'click', x: 335, y: 261 },
   { type: 'text', content: "chenyujia" },
-  { type: 'click', x: 765, y: 297 },
+  { type: 'click', x: 335, y: 325 },
   { type: 'text', content: "ShFy2024*" },
-  { type: 'click', x: 691, y: 377 },
-  { type: 'click', x: 792, y: 406 }
+  { type: 'click', x: 306, y: 409 },
 ];
-
 let isReplaying = false;
 let shouldStopReplay = false;
-let price = '';
 let webWindow;
 let mainWindow;
 
@@ -106,16 +98,17 @@ function createWindow() {
   console.log('app start', process.versions);
   //MSK window
   webWindow = new BrowserWindow({
-    width: 800,
-    height: 600, // Đặt cửa sổ ở chế độ toàn màn hình
+    width: 1200,
+    height: 800,
+    x: 0,
+    y: 0,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true
     },
-    fullscreen: true
+
   });
-  webWindow.maximize();
   webWindow.loadURL('https://accounts.maersk.com/ocean-maeu/auth/login');
   // Create the browser window.
   mainWindow = new BrowserWindow({
@@ -220,24 +213,20 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
 
 async function navigateAndWait(url) {
   return new Promise((resolve, reject) => {
-    // Set timeout
     const timeout = setTimeout(() => {
       reject(new Error('Navigation timeout'));
     }, 30000);
 
-    // Wait for the page to load
     webWindow.webContents.once('did-finish-load', () => {
       clearTimeout(timeout);
       setTimeout(resolve, 2000);
     });
 
-    // Catch error
     webWindow.webContents.once('did-fail-load', (event, errorCode, errorDescription) => {
       clearTimeout(timeout);
       reject(new Error(`Navigation failed: ${errorDescription}`));
     });
 
-    // Navigate to the url
     webWindow.loadURL(url).catch(error => {
       clearTimeout(timeout);
       reject(error);
@@ -293,67 +282,78 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   const dateCoords = getDateCoordinates(day, month, year);
   const yearCoords = yearindex[year - 2024];
   const monthCoords = monthindex[month - 1];
+  console.log(yearCoords, monthCoords, dateCoords);
   
   let dynamicBookingActions1 = [
-    { type: 'click', x: 382, y: 940 },  
+    { type: 'click', x: 155, y: 311 },  
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 420, y: 1025 },
-    { type: 'click', x: 1910, y: 813 },
-    { type: 'click', x: 410, y: 283 },
+    { type: 'click', x: 155, y: 402 },
+    { type: 'click', x: 155, y: 581 },
     { type: 'text', content: '20 Dry Standard'},
-    { type: 'click', x: 453, y: 369 },
-    { type: 'click', x: 935, y: 285 },
+    { type: 'click', x: 155, y: 660 },
+    { type: 'click', x: 470, y: 675 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 969, y: 500 },
-    { type: 'click', x: 467, y: 622 },
+    { type: 'click', x: 1180, y: 648 },
+    { type: 'click', x: 608, y: 244 },
+    { type: 'click', x: 232, y: 371 },
     { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 439, y: 710 },
-    { type: 'click', x: 918, y: 623 },
+    { type: 'click', x: 195, y: 455 },
+    { type: 'click', x: 485, y: 470 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 948, y: 908 },
-    { type: 'click', x: 456, y: 959 },
+    { type: 'click', x: 595, y: 752 },
+    { type: 'click', x: 1184, y: 682 },
+    { type: 'click', x: 193, y: 128 },
     { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 463, y: 1041 },
-    { type: 'click', x: 948, y: 960 },
+    { type: 'click', x: 200, y: 211 },
+    { type: 'click', x: 498, y: 228 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 1915, y: 955 },
-    
-    { type: 'click', x: 354, y: 421 },
-    { type:'click', x: 1909, y: 1057},
+    { type: 'click', x: 72, y: 612 },
+    { type: 'click', x: 1180, y: 740 },
+    { type: 'click', x: 195, y: 349 },
+    { type:'click', x: 223, y: 388},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y +50},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y +50},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y +50},
   ];
   let dynamicBookingActions2 = [
-    { type: 'click', x: 1913, y: 560 },
-    { type: 'click', x: 515, y: 240 },
+    { type: 'click', x: 155, y: 569 },
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 458, y: 312 },
-    { type: 'click', x: 486, y: 496 },
+    { type: 'click', x: 144, y: 656 },
+    { type: 'click', x: 1180, y: 569 },
+    { type: 'click', x: 144, y: 194 },
     { type: 'text', content: '20 Dry Standard'},
-    { type:'click', x: 492, y: 575},
-    { type:'click', x: 930, y: 490},
+    { type:'click', x: 179, y: 277},
+    { type:'click', x: 475, y: 294},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 1032, y: 700},
-    { type:'click', x: 443, y: 827},
+    { type:'click', x: 605, y: 505},
+    { type:'click', x: 171, y: 632},
     { type: 'text', content: '40 Dry Standard'},
-    { type:'click', x: 481, y: 914},
-    { type:'click', x: 926, y: 830},
+    { type:'click', x: 193, y: 712},
+    { type:'click', x: 485, y: 730},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 1909, y: 866},
-    { type:'click', x: 1020, y: 186},
-    { type:'click', x: 444, y: 247},
+    { type:'click', x: 1181, y: 760},
+    { type:'click', x: 615, y: 369},
+    { type:'click', x: 207, y: 424},
     { type: 'text', content: '40 Dry High'},
-    { type:'click', x: 500, y: 330},
-    { type:'click', x: 945, y: 246},
+    { type:'click', x: 175, y: 505},
+    { type:'click', x: 471, y: 522},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 353, y: 632},
-    { type:'click', x: 1909, y: 1021},
+    { type:'click', x: 1183, y: 760},
+    { type:'click', x: 71, y: 266},
+    { type:'click', x: 195, y: 640},
+    { type:'click', x: 222, y: 338},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y},
   ];
   let selectDate = [
-    { type:'click', x: 497, y: 325},
-    { type: 'click', x: 510, y: 368 },
-    { type: 'click', x: yearCoords.x, y: yearCoords.y + 40},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y + 40},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y + 40},
-    { type: 'click', x: 457, y: 465 }
+    // { type:'click', x: 497, y: 325},
+    // { type: 'click', x: 510, y: 368 },
+    // { type: 'click', x: yearCoords.x, y: yearCoords.y + 40},
+    // { type: 'click', x: monthCoords.x, y: monthCoords.y + 40},
+    // { type: 'click', x: dateCoords.x, y: dateCoords.y + 40},
+    { type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 140, y: 184 }
   ];
   let isFirstIteration = true;
 
@@ -368,31 +368,24 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     for (const destination of formData.toLocations){
     //  gotoBookingAction
     await navigateAndWait('https://www.maersk.com/book/');
-    const isIssue = await checkShowPopUp(5000, 'ffd029', 326, 45);
-    const yOffset = isIssue ? 20 : -20;
+    await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+    //const isIssue = await checkShowPopUp(5000, 'ffd029', 326, 45);
     let typeLocationActions = [
-      { type: 'click', x: 583, y: 566 },
+      { type: 'click', x: 142, y: 578 },
       { type: 'text', content: formData.fromLocation },
       { type: 'enter' },
-      { type: 'click', x: 826, y: 577 },
+      { type: 'click', x: 482, y: 578 },
       { type: 'text', content: destination },
       { type: 'enter' },
+      { type: 'click', x: 1182, y: 482 }
     ];
-    if(isFirstIteration){
-      typeLocationActions = adjustActionsY(typeLocationActions, yOffset);
-      if(!isIssue){
-        dynamicBookingActions1 = adjustActionsY(dynamicBookingActions1, -40);
-        dynamicBookingActions2 = adjustActionsY(dynamicBookingActions2, -50);
-      }
-      isFirstIteration = false;
-    }
     await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
     //  typeLocationActions
     for (const action of typeLocationActions) {
       if (shouldStopReplay) break;
       await executeAction(action, actionDelay);
     }
-    const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 808, 886 + yOffset);
+    const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
     if (isShowPopUp) {
       for (const action of dynamicBookingActions2) {
         if (shouldStopReplay) break;
@@ -502,6 +495,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   }
 });
 
+// Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
 async function priceMSKAPI(data){
   try {
     const response = await axios.post('http://192.168.1.178:8000/api/binapi/msk-prices', data);
