@@ -20,4 +20,4 @@ When start, the app will open a browser window and display the index.html file.
 Fill in the form and press `Play` button.
 When run window will be minimized and actions will be executed automatically.
 Don't close the app, if you want to stop the script, press `Ctrl + Shift + E`.
-App will error with a screen is not compatible because of robotjs use position of mouse.
+App will error with a screen is not compatible because robotjs use position of mouse.

@@ -146,7 +146,6 @@ async function playRecorded() {
       cargoType: document.getElementById("cargoType").value,
       weight: document.getElementById("weight").value,
       date: document.getElementById("dateInput").value,
-      userName: document.getElementById("userName").value
     };
     
     console.log('Form data being sent:', formData);

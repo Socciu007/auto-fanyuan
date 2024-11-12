@@ -287,179 +287,216 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   let allSailingData = [];
   isReplaying = true;
   shouldStopReplay = false;
-  
-  // Global configuration settings
-  const CONFIG = {
-    delayBetweenArrays: 5000,
-    actionDelay: 2000
-  };
-
-  // Initialize date information from form data
+  const delayBetweenArrays = 5000;
+  const actionDelay = 2000;
   const [year, month, day] = formData.date.split('-').map(Number);
-  const coordinates = {
-    date: getDateCoordinates(day, month, year),
-    year: yearindex[year - 2024],
-    month: monthindex[month - 1]
-  };
-
-  // Initialize date selection actions
-  const selectDate = [
-    { type: 'click', x: 497, y: 325 },
+  const dateCoords = getDateCoordinates(day, month, year);
+  const yearCoords = yearindex[year - 2024];
+  const monthCoords = monthindex[month - 1];
+  
+  let dynamicBookingActions1 = [
+    { type: 'click', x: 382, y: 940 },  
+    { type: 'text', content: formData.cargoType },
+    { type: 'click', x: 420, y: 1025 },
+    { type: 'click', x: 1910, y: 813 },
+    { type: 'click', x: 410, y: 283 },
+    { type: 'text', content: '20 Dry Standard'},
+    { type: 'click', x: 453, y: 369 },
+    { type: 'click', x: 935, y: 285 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 969, y: 500 },
+    { type: 'click', x: 467, y: 622 },
+    { type: 'text', content: '40 Dry Standard'},
+    { type: 'click', x: 439, y: 710 },
+    { type: 'click', x: 918, y: 623 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 948, y: 908 },
+    { type: 'click', x: 456, y: 959 },
+    { type: 'text', content: '40 Dry High'},
+    { type: 'click', x: 463, y: 1041 },
+    { type: 'click', x: 948, y: 960 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 1915, y: 955 },
+    
+    { type: 'click', x: 354, y: 421 },
+    { type:'click', x: 1909, y: 1057},
+  ];
+  let dynamicBookingActions2 = [
+    { type: 'click', x: 1913, y: 560 },
+    { type: 'click', x: 515, y: 240 },
+    { type: 'text', content: formData.cargoType },
+    { type: 'click', x: 458, y: 312 },
+    { type: 'click', x: 486, y: 496 },
+    { type: 'text', content: '20 Dry Standard'},
+    { type:'click', x: 492, y: 575},
+    { type:'click', x: 930, y: 490},
+    { type: 'text', content: formData.weight },
+    { type:'click', x: 1032, y: 700},
+    { type:'click', x: 443, y: 827},
+    { type: 'text', content: '40 Dry Standard'},
+    { type:'click', x: 481, y: 914},
+    { type:'click', x: 926, y: 830},
+    { type: 'text', content: formData.weight },
+    { type:'click', x: 1909, y: 866},
+    { type:'click', x: 1020, y: 186},
+    { type:'click', x: 444, y: 247},
+    { type: 'text', content: '40 Dry High'},
+    { type:'click', x: 500, y: 330},
+    { type:'click', x: 945, y: 246},
+    { type: 'text', content: formData.weight },
+    { type:'click', x: 353, y: 632},
+    { type:'click', x: 1909, y: 1021},
+  ];
+  let selectDate = [
+    { type:'click', x: 497, y: 325},
     { type: 'click', x: 510, y: 368 },
-    { type: 'click', x: coordinates.year.x, y: coordinates.year.y + 40 },
-    { type: 'click', x: coordinates.month.x, y: coordinates.month.y + 40 },
-    { type: 'click', x: coordinates.date.x, y: coordinates.date.y + 40 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 40},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 40},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 40},
     { type: 'click', x: 457, y: 465 }
   ];
+  let isFirstIteration = true;
+
 
   try {
-    // Perform login sequence
+    //loginActions
     for (const action of loginActions) {
       if (shouldStopReplay) break;
-      await executeAction(action, CONFIG.actionDelay);
+      await executeAction(action, actionDelay);
     }
-    await new Promise(resolve => setTimeout(resolve, CONFIG.delayBetweenArrays));
-
-    // Process each destination location
-    for (const destination of formData.toLocations) {
-      // Navigate to booking page
-      await navigateAndWait('https://www.maersk.com/book/');
-      
-      // Check for popup and determine vertical offset
-      const isIssue = await checkShowPopUp(5000, 'ffd029', 326, 45);
-      const yOffset = isIssue ? 20 : -20;
-
-      // Create location input actions with appropriate offset
-      const typeLocationActions = [
-        { type: 'click', x: 583, y: 566 + yOffset },
-        { type: 'text', content: formData.fromLocation },
-        { type: 'enter' },
-        { type: 'click', x: 826, y: 577 + yOffset },
-        { type: 'text', content: destination },
-        { type: 'enter' }
-      ];
-
-      // Execute location input sequence
-      await new Promise(resolve => setTimeout(resolve, CONFIG.delayBetweenArrays));
-      for (const action of typeLocationActions) {
-        if (shouldStopReplay) break;
-        await executeAction(action, CONFIG.actionDelay);
+    await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+    for (const destination of formData.toLocations){
+    //  gotoBookingAction
+    await navigateAndWait('https://www.maersk.com/book/');
+    const isIssue = await checkShowPopUp(5000, 'ffd029', 326, 45);
+    const yOffset = isIssue ? 20 : -20;
+    let typeLocationActions = [
+      { type: 'click', x: 583, y: 566 },
+      { type: 'text', content: formData.fromLocation },
+      { type: 'enter' },
+      { type: 'click', x: 826, y: 577 },
+      { type: 'text', content: destination },
+      { type: 'enter' },
+    ];
+    if(isFirstIteration){
+      typeLocationActions = adjustActionsY(typeLocationActions, yOffset);
+      if(!isIssue){
+        dynamicBookingActions1 = adjustActionsY(dynamicBookingActions1, -40);
+        dynamicBookingActions2 = adjustActionsY(dynamicBookingActions2, -50);
       }
-
-      // Handle booking actions based on popup state
-      const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 808, 886 + yOffset);
-      const bookingActions = isShowPopUp ? dynamicBookingActions2 : dynamicBookingActions1;
-      
-      // Adjust booking actions Y coordinates if needed
-      const adjustedBookingActions = !isIssue ? 
-        adjustActionsY(bookingActions, isShowPopUp ? -50 : -40) : 
-        bookingActions;
-
-      // Execute booking action sequence
-      for (const action of adjustedBookingActions) {
+      isFirstIteration = false;
+    }
+    await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+    //  typeLocationActions
+    for (const action of typeLocationActions) {
+      if (shouldStopReplay) break;
+      await executeAction(action, actionDelay);
+    }
+    const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 808, 886 + yOffset);
+    if (isShowPopUp) {
+      for (const action of dynamicBookingActions2) {
         if (shouldStopReplay) break;
-        await executeAction(action, CONFIG.actionDelay);
+        await executeAction(action, actionDelay);
       }
-
-      // Execute date selection sequence
-      for (const action of selectDate) {
+    } else {
+      for (const action of dynamicBookingActions1) {
         if (shouldStopReplay) break;
-        await executeAction(action, CONFIG.actionDelay);
+        await executeAction(action, actionDelay);
       }
-
-      // Wait for sailing data to load and collect it
-      await new Promise(resolve => setTimeout(resolve, 15000));
-      const sailingData = await webWindow.webContents.executeJavaScript(`
-        (async () => {
-          try {
-            const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
-            Array.from(priceBreakdownElements).forEach(price => {
-              price.click();
-            });
-            await new Promise(resolve => setTimeout(resolve, 5000));
-            const articles = document.querySelectorAll('article.sailings__card');
-            const mcTables = document.querySelectorAll('mc-c-table');
-      
-            return Array.from(articles).map((article, index) => {
-              const articleData = {
-                date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
-                departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
-                arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
-                gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
-                transitTime: article.querySelector('.dl__item--transit dd span')?.innerText || 'N/A',
-                vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
-                rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
-                price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
-                freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
-                extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
-                bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A'
-              };
-      
-              const mcTable = mcTables[index];
-              const priceDetails = {
-                freightCharges: [],
-                originCharges: [],
-                destinationCharges: []
-              };
-              if (mcTable && mcTable.shadowRoot) {
-                const shadowRoot = mcTable.shadowRoot;
-                const table = shadowRoot.querySelector('div.mds-table table');
-                if (table) {
-                  let currentSection = 'freightCharges';
-                  Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
-                    const th = row.querySelector('th');
-                    const div = row.querySelector('div.dark-subheader--chargesHeading');
-                    const cells = row.querySelectorAll('td');
-                    if (th) {
-                      currentSection = 'freightCharges';
-                    } else if (div) {
-                      const sectionTitle = div.innerText.trim();
-                      if (sectionTitle.includes('Origin charges')) {
-                        currentSection = 'originCharges';
-                      } else if (sectionTitle.includes('Destination charges')) {
-                        currentSection = 'destinationCharges';
-                      }
-                    } else if (cells.length > 1) {
-                      const rowData = {
-                        chargeType: cells[0]?.innerText.trim() || 'N/A',
-                        basis: cells[1]?.innerText.trim() || 'N/A',
-                        quantity: cells[2]?.innerText.trim() || 'N/A',
-                        currency: cells[3]?.innerText.trim() || 'N/A',
-                        unitPrice: cells[4]?.innerText.trim() || 'N/A',
-                        totalPrice: cells[5]?.innerText.trim() || 'N/A'
-                      };
-                      priceDetails[currentSection].push(rowData);
+    }
+    for (const action of selectDate) {
+      if (shouldStopReplay) break;
+      await executeAction(action, actionDelay);
+    }
+    await new Promise(resolve => setTimeout(resolve, 15000));
+    const sailingData = await webWindow.webContents.executeJavaScript(`
+      (async () => {
+        try {
+          const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
+          Array.from(priceBreakdownElements).forEach(price => {
+            price.click();
+          });
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const articles = document.querySelectorAll('article.sailings__card');
+          const mcTables = document.querySelectorAll('mc-c-table');
+    
+          return Array.from(articles).map((article, index) => {
+            const articleData = {
+              date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
+              departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
+              arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
+              gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
+              transitTime: article.querySelector('.dl__item--transit dd span')?.innerText || 'N/A',
+              vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
+              rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
+              price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
+              freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
+              extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
+              bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A'
+            };
+    
+            const mcTable = mcTables[index];
+            const priceDetails = {
+              freightCharges: [],
+              originCharges: [],
+              destinationCharges: []
+            };
+            if (mcTable && mcTable.shadowRoot) {
+              const shadowRoot = mcTable.shadowRoot;
+              const table = shadowRoot.querySelector('div.mds-table table');
+              if (table) {
+                let currentSection = 'freightCharges';
+                Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
+                  const th = row.querySelector('th');
+                  const div = row.querySelector('div.dark-subheader--chargesHeading');
+                  const cells = row.querySelectorAll('td');
+                  if (th) {
+                    currentSection = 'freightCharges';
+                  } else if (div) {
+                    const sectionTitle = div.innerText.trim();
+                    if (sectionTitle.includes('Origin charges')) {
+                      currentSection = 'originCharges';
+                    } else if (sectionTitle.includes('Destination charges')) {
+                      currentSection = 'destinationCharges';
                     }
-                  });
-                }
+                  } else if (cells.length > 1) {
+                    const rowData = {
+                      chargeType: cells[0]?.innerText.trim() || 'N/A',
+                      basis: cells[1]?.innerText.trim() || 'N/A',
+                      quantity: cells[2]?.innerText.trim() || 'N/A',
+                      currency: cells[3]?.innerText.trim() || 'N/A',
+                      unitPrice: cells[4]?.innerText.trim() || 'N/A',
+                      totalPrice: cells[5]?.innerText.trim() || 'N/A'
+                    };
+                    priceDetails[currentSection].push(rowData);
+                  }
+                });
               }
-              return {
-                ...articleData,
-                priceDetails: priceDetails
-              };
-            });
-          } catch (error) {
-            console.error('Error:', error);
-            return [];
-          }
-        })();
-      `);
-      
-        // Store collected data for current destination
-        allSailingData.push({
-          fromLocation: formData.fromLocation,
-          toLocation: destination,
-          sailings: sailingData
-        });
+            }
+            return {
+              ...articleData,
+              priceDetails: priceDetails
+            };
+          });
+        } catch (error) {
+          console.error('Error:', error);
+          return [];
+        }
+      })();
+    `);
+    
+      const enrichedData = {
+        fromLocation: formData.fromLocation,
+        toLocation: destination,
+        sailings: sailingData
+      };
+      allSailingData.push(enrichedData);
     }
-
-    // Save all collected data if no stop command was issued
-    if (!shouldStopReplay) {
+    if(!shouldStopReplay){
       await priceMSKAPI(allSailingData);
     }
-
+    
   } finally {
-    // Reset replay flags regardless of success or failure
     isReplaying = false;
     shouldStopReplay = false;
   }
