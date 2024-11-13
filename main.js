@@ -194,16 +194,24 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   const startTime = Date.now();
   const checkInterval = 500; 
   console.log('Start check pop up');
+  
   while (Date.now() - startTime < timeout) {
     if (shouldStopReplay) break;
-    const color = robot.getPixelColor(x,y);
-    if (color === expectedButtonColor) {
-      console.log('found pop up!');
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return true;
+    
+    try {
+      const color = robot.getPixelColor(x, y);
+      if (color === expectedButtonColor) {
+        console.log('found pop up!');
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        return true;
+      }
+    } catch (error) {
+      console.log('Error checking pixel color:', error);
     }
+    
     await new Promise(resolve => setTimeout(resolve, checkInterval));
   }
+  
   console.log('Not found pop up');
   return false;
 }
@@ -216,21 +224,25 @@ async function navigateAndWait(url, retryCount = 0) {
       }, 30000);
 
       const handleNavigationFailure = async () => {
-        if (retryCount < 1) { // Chỉ thử lại 1 lần
+        if (retryCount < 1) {
           clearTimeout(timeout);
-          console.log('Navigation failed, attempting retry...');
+          console.log('Navigation timeout, attempting retry...');
           
-          // Đợi 5 giây
+          // Kiểm tra xem trang đã load thành công chưa trước khi retry
+          const currentURL = webWindow.webContents.getURL();
+          if (currentURL === url) {
+            console.log('Page already loaded successfully');
+            resolve();
+            return;
+          }
+          
           await new Promise(resolve => setTimeout(resolve, 5000));
           
-          // Click vào vị trí được chỉ định
           robot.moveMouse(419, 447);
           robot.mouseClick();
           
-          // Đợi thêm 2 giây sau khi click
           await new Promise(resolve => setTimeout(resolve, 2000));
           
-          // Thử navigate lại
           try {
             const result = await navigateAndWait(url, retryCount + 1);
             resolve(result);
@@ -244,10 +256,15 @@ async function navigateAndWait(url, retryCount = 0) {
 
       webWindow.webContents.once('did-finish-load', () => {
         clearTimeout(timeout);
+        // Thêm delay ngắn để đảm bảo trang đã load hoàn toàn
         setTimeout(resolve, 2000);
       });
 
       webWindow.webContents.once('did-fail-load', async (event, errorCode, errorDescription) => {
+        // Bỏ qua lỗi CSP từ Facebook
+        if (errorCode === -501 && errorDescription.includes('ERR_BLOCKED_BY_CSP')) {
+          return;
+        }
         await handleNavigationFailure();
       });
 
