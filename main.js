@@ -2,10 +2,7 @@
 const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen } = require('electron')
 const path = require('node:path')
 const robot = require('robotjs');
-const { fork } = require('child_process');
-const { type } = require('node:os');
 const fetch = require('node-fetch');
-const fs = require('fs');
 const axios = require('axios');
 let robotProcess = null;  // 存储子进程的引用
 
@@ -211,26 +208,58 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   return false;
 }
 
-async function navigateAndWait(url) {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      reject(new Error('Navigation timeout'));
-    }, 30000);
+async function navigateAndWait(url, retryCount = 0) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const timeout = setTimeout(() => {
+        handleNavigationFailure();
+      }, 30000);
 
-    webWindow.webContents.once('did-finish-load', () => {
-      clearTimeout(timeout);
-      setTimeout(resolve, 2000);
-    });
+      const handleNavigationFailure = async () => {
+        if (retryCount < 1) { // Chỉ thử lại 1 lần
+          clearTimeout(timeout);
+          console.log('Navigation failed, attempting retry...');
+          
+          // Đợi 5 giây
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          
+          // Click vào vị trí được chỉ định
+          robot.moveMouse(419, 447);
+          robot.mouseClick();
+          
+          // Đợi thêm 2 giây sau khi click
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          
+          // Thử navigate lại
+          try {
+            const result = await navigateAndWait(url, retryCount + 1);
+            resolve(result);
+          } catch (error) {
+            reject(error);
+          }
+        } else {
+          reject(new Error('Navigation failed after retry'));
+        }
+      };
 
-    webWindow.webContents.once('did-fail-load', (event, errorCode, errorDescription) => {
-      clearTimeout(timeout);
-      reject(new Error(`Navigation failed: ${errorDescription}`));
-    });
+      webWindow.webContents.once('did-finish-load', () => {
+        clearTimeout(timeout);
+        setTimeout(resolve, 2000);
+      });
 
-    webWindow.loadURL(url).catch(error => {
-      clearTimeout(timeout);
-      reject(error);
-    });
+      webWindow.webContents.once('did-fail-load', async (event, errorCode, errorDescription) => {
+        await handleNavigationFailure();
+      });
+
+      await webWindow.loadURL(url);
+
+    } catch (error) {
+      if (retryCount < 1) {
+        await handleNavigationFailure();
+      } else {
+        reject(error);
+      }
+    }
   });
 }
 
