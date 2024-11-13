@@ -282,7 +282,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   const dateCoords = getDateCoordinates(day, month, year);
   const yearCoords = yearindex[year - 2024];
   const monthCoords = monthindex[month - 1];
-  console.log(yearCoords, monthCoords, dateCoords);
   
   let dynamicBookingActions1 = [
     { type: 'click', x: 155, y: 311 },  
@@ -501,7 +500,7 @@ async function priceMSKAPI(data){
     const response = await axios.post('http://192.168.1.178:8000/api/binapi/msk-prices', data);
     console.log('Data sent successfully:', response.data);
   } catch (error) {
-    console.error('Lỗi khi lưu file:', error);
+    console.error('Eror:', error);
   }
 }
 
