@@ -8,8 +8,8 @@ let robotProcess = null;  // 存储子进程的引用
 
 //year index
 let yearindex = [
-  {x: 140, y: 425 },
-  {x: 270, y: 425 },
+  {x: 140, y: 425 }, 
+  {x: 270, y: 425 }, 
   {x: 140, y: 450 },
   {x: 270, y: 450 },
 ];
@@ -359,6 +359,8 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: yearCoords.x , y: yearCoords.y +50},
     { type: 'click', x: monthCoords.x, y: monthCoords.y +50},
     { type: 'click', x: dateCoords.x, y: dateCoords.y +50},
+    { type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 140, y: 184 }
   ];
   let dynamicBookingActions2 = [
     { type: 'click', x: 155, y: 569 },
@@ -390,15 +392,41 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: yearCoords.x , y: yearCoords.y },
     { type: 'click', x: monthCoords.x, y: monthCoords.y },
     { type: 'click', x: dateCoords.x, y: dateCoords.y},
-  ];
-  let selectDate = [
-    // { type:'click', x: 497, y: 325},
-    // { type: 'click', x: 510, y: 368 },
-    // { type: 'click', x: yearCoords.x, y: yearCoords.y + 40},
-    // { type: 'click', x: monthCoords.x, y: monthCoords.y + 40},
-    // { type: 'click', x: dateCoords.x, y: dateCoords.y + 40},
     { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 140, y: 184 }
+  ];
+  let dynamicBookingActions3 = [
+    { type: 'click', x: 107, y: 637 },  
+    { type: 'text', content: formData.cargoType },
+    { type: 'click', x: 170, y: 727 },
+    { type: 'click', x: 1181, y: 628 },
+    { type: 'click', x: 193, y: 262 },
+    { type: 'text', content: '20 Dry Standard'},
+    { type: 'click', x: 216, y: 346 },
+    { type: 'click', x: 472, y: 361 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 608, y: 571 },
+    { type: 'click', x: 186, y: 698 },
+    { type: 'text', content: '40 Dry Standard'},
+    { type: 'click', x: 218, y: 778 },
+    { type: 'click', x: 1184, y: 685 },
+    { type: 'click', x: 456, y: 152 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 590, y: 436 },
+    { type: 'click', x: 210, y: 492 },
+    { type: 'text', content: '40 Dry High'},
+    { type: 'click', x: 189, y: 576 },
+    { type: 'click', x: 465, y: 587 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 1184, y: 690 },
+    { type: 'click', x: 70, y: 336 },
+    { type: 'click', x: 208, y: 710 },
+    { type:'click', x: 222, y: 405},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y +65},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y +65},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y +65},
+    { type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 131, y: 235 }
   ];
   let isFirstIteration = true;
 
@@ -432,19 +460,24 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     }
     const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
     if (isShowPopUp) {
-      for (const action of dynamicBookingActions2) {
-        if (shouldStopReplay) break;
-        await executeAction(action, actionDelay);
+      const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 470);
+      if(isShowPopUp2){
+        for (const action of dynamicBookingActions3) {
+          if (shouldStopReplay) break;
+          await executeAction(action, actionDelay);
+        }
+      }else{
+        for (const action of dynamicBookingActions2) {
+          if (shouldStopReplay) break;
+          await executeAction(action, actionDelay);
+        }
       }
+      
     } else {
       for (const action of dynamicBookingActions1) {
         if (shouldStopReplay) break;
         await executeAction(action, actionDelay);
       }
-    }
-    for (const action of selectDate) {
-      if (shouldStopReplay) break;
-      await executeAction(action, actionDelay);
     }
     await new Promise(resolve => setTimeout(resolve, 15000));
     const sailingData = await webWindow.webContents.executeJavaScript(`
@@ -454,7 +487,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
           Array.from(priceBreakdownElements).forEach(price => {
             price.click();
           });
-          await new Promise(resolve => setTimeout(resolve, 5000));
+          await new Promise(resolve => setTimeout(resolve, 10000));
           const articles = document.querySelectorAll('article.sailings__card');
           const mcTables = document.querySelectorAll('mc-c-table');
     
@@ -535,6 +568,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     }
     
   } finally {
+    await navigateAndWait('https://www.maersk.com/book/');
     isReplaying = false;
     shouldStopReplay = false;
   }
@@ -543,7 +577,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 // Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
 async function priceMSKAPI(data){
   try {
-    const response = await axios.post('http://192.168.1.178:8000/api/binapi/msk-prices', data);
+    const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
+    await axios.post('https://e766dfd.r11.cpolar.top/vn/masker/createMaskFreight', data);
+
     console.log('Data sent successfully:', response.data);
   } catch (error) {
     console.error('Eror:', error);
