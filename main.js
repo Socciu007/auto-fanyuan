@@ -578,7 +578,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 async function priceMSKAPI(data){
   try {
     const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
-    await axios.post('https://e766dfd.r11.cpolar.top/vn/masker/createMaskFreight', data);
+    await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
 
     console.log('Data sent successfully:', response.data);
   } catch (error) {
@@ -613,10 +613,6 @@ async function executeAction(action, delayTime) {
   await new Promise(resolve => setTimeout(resolve, delayTime));
 }
 
-
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
-
-
-
