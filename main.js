@@ -319,7 +319,6 @@ function adjustActionsY(actions, offset) {
 }
 
 ipcMain.handle('play-all-actions', async (event, formData) => {
-  let allSailingData = [];
   isReplaying = true;
   shouldStopReplay = false;
   const delayBetweenArrays = 5000;
@@ -438,133 +437,139 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
       await executeAction(action, actionDelay);
     }
     await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+
     for (const destination of formData.toLocations){
-    //  gotoBookingAction
-    await navigateAndWait('https://www.maersk.com/book/');
-    await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
-    //const isIssue = await checkShowPopUp(5000, 'ffd029', 326, 45);
-    let typeLocationActions = [
-      { type: 'click', x: 142, y: 578 },
-      { type: 'text', content: formData.fromLocation },
-      { type: 'enter' },
-      { type: 'click', x: 482, y: 578 },
-      { type: 'text', content: destination },
-      { type: 'enter' },
-      { type: 'click', x: 1182, y: 482 }
-    ];
-    await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
-    //  typeLocationActions
-    for (const action of typeLocationActions) {
-      if (shouldStopReplay) break;
-      await executeAction(action, actionDelay);
-    }
-    const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
-    if (isShowPopUp) {
-      const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 470);
-      if(isShowPopUp2){
-        for (const action of dynamicBookingActions3) {
+      try {
+        //gotoBookingAction
+        await navigateAndWait('https://www.maersk.com/book/');
+        await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+
+        let typeLocationActions = [
+          { type: 'click', x: 142, y: 578 },
+          { type: 'text', content: formData.fromLocation },
+          { type: 'enter' },
+          { type: 'click', x: 482, y: 578 },
+          { type: 'text', content: destination },
+          { type: 'enter' },
+          { type: 'click', x: 1182, y: 482 }
+        ];
+        await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+        //typeLocationActions
+        for (const action of typeLocationActions) {
           if (shouldStopReplay) break;
           await executeAction(action, actionDelay);
         }
-      }else{
-        for (const action of dynamicBookingActions2) {
-          if (shouldStopReplay) break;
-          await executeAction(action, actionDelay);
-        }
-      }
-      
-    } else {
-      for (const action of dynamicBookingActions1) {
-        if (shouldStopReplay) break;
-        await executeAction(action, actionDelay);
-      }
-    }
-    await new Promise(resolve => setTimeout(resolve, 15000));
-    const sailingData = await webWindow.webContents.executeJavaScript(`
-      (async () => {
-        try {
-          const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
-          Array.from(priceBreakdownElements).forEach(price => {
-            price.click();
-          });
-          await new Promise(resolve => setTimeout(resolve, 10000));
-          const articles = document.querySelectorAll('article.sailings__card');
-          const mcTables = document.querySelectorAll('mc-c-table');
-    
-          return Array.from(articles).map((article, index) => {
-            const articleData = {
-              date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
-              departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
-              arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
-              gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
-              transitTime: article.querySelector('.dl__item--transit dd span')?.innerText || 'N/A',
-              vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
-              rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
-              price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
-              freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
-              extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
-              bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A'
-            };
-    
-            const mcTable = mcTables[index];
-            const priceDetails = {
-              freightCharges: [],
-              originCharges: [],
-              destinationCharges: []
-            };
-            if (mcTable && mcTable.shadowRoot) {
-              const shadowRoot = mcTable.shadowRoot;
-              const table = shadowRoot.querySelector('div.mds-table table');
-              if (table) {
-                let currentSection = 'freightCharges';
-                Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
-                  const th = row.querySelector('th');
-                  const div = row.querySelector('div.dark-subheader--chargesHeading');
-                  const cells = row.querySelectorAll('td');
-                  if (th) {
-                    currentSection = 'freightCharges';
-                  } else if (div) {
-                    const sectionTitle = div.innerText.trim();
-                    if (sectionTitle.includes('Origin charges')) {
-                      currentSection = 'originCharges';
-                    } else if (sectionTitle.includes('Destination charges')) {
-                      currentSection = 'destinationCharges';
-                    }
-                  } else if (cells.length > 1) {
-                    const rowData = {
-                      chargeType: cells[0]?.innerText.trim() || 'N/A',
-                      basis: cells[1]?.innerText.trim() || 'N/A',
-                      quantity: cells[2]?.innerText.trim() || 'N/A',
-                      currency: cells[3]?.innerText.trim() || 'N/A',
-                      unitPrice: cells[4]?.innerText.trim() || 'N/A',
-                      totalPrice: cells[5]?.innerText.trim() || 'N/A'
-                    };
-                    priceDetails[currentSection].push(rowData);
-                  }
-                });
-              }
+        const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
+        if (isShowPopUp) {
+          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 470);
+          if(isShowPopUp2){
+            for (const action of dynamicBookingActions3) {
+              if (shouldStopReplay) break;
+              await executeAction(action, actionDelay);
             }
-            return {
-              ...articleData,
-              priceDetails: priceDetails
-            };
-          });
-        } catch (error) {
-          console.error('Error:', error);
-          return [];
+          }else{
+            for (const action of dynamicBookingActions2) {
+              if (shouldStopReplay) break;
+              await executeAction(action, actionDelay);
+            }
+          }
+          
+        } else {
+          for (const action of dynamicBookingActions1) {
+            if (shouldStopReplay) break;
+            await executeAction(action, actionDelay);
+          }
         }
-      })();
-    `);
-    
-      const enrichedData = {
-        fromLocation: formData.fromLocation,
-        toLocation: destination,
-        sailings: sailingData
-      };
-      allSailingData.push(enrichedData);
-    }
-    if(!shouldStopReplay){
-      await priceMSKAPI(allSailingData);
+        await new Promise(resolve => setTimeout(resolve, 15000));
+        const sailingData = await webWindow.webContents.executeJavaScript(`
+          (async () => {
+            try {
+              const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
+              Array.from(priceBreakdownElements).forEach(price => {
+                price.click();
+              });
+              await new Promise(resolve => setTimeout(resolve, 10000));
+              const articles = document.querySelectorAll('article.sailings__card');
+              const mcTables = document.querySelectorAll('mc-c-table');
+        
+              return Array.from(articles).map((article, index) => {
+                const articleData = {
+                  date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
+                  departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
+                  arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
+                  gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
+                  transitTime: article.querySelector('mc-c-duration-display[data-test="transit-time-day-hour"]')?.innerText || 'N/A',
+                  vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
+                  rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
+                  price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
+                  freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
+                  extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
+                  bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A'
+                };
+        
+                const mcTable = mcTables[index];
+                const priceDetails = {
+                  freightCharges: [],
+                  originCharges: [],
+                  destinationCharges: []
+                };
+                if (mcTable && mcTable.shadowRoot) {
+                  const shadowRoot = mcTable.shadowRoot;
+                  const table = shadowRoot.querySelector('div.mds-table table');
+                  if (table) {
+                    let currentSection = 'freightCharges';
+                    Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
+                      const th = row.querySelector('th');
+                      const div = row.querySelector('div.dark-subheader--chargesHeading');
+                      const cells = row.querySelectorAll('td');
+                      if (th) {
+                        currentSection = 'freightCharges';
+                      } else if (div) {
+                        const sectionTitle = div.innerText.trim();
+                        if (sectionTitle.includes('Origin charges')) {
+                          currentSection = 'originCharges';
+                        } else if (sectionTitle.includes('Destination charges')) {
+                          currentSection = 'destinationCharges';
+                        }
+                      } else if (cells.length > 1) {
+                        const rowData = {
+                          chargeType: cells[0]?.innerText.trim() || 'N/A',
+                          basis: cells[1]?.innerText.trim() || 'N/A',
+                          quantity: cells[2]?.innerText.trim() || 'N/A',
+                          currency: cells[3]?.innerText.trim() || 'N/A',
+                          unitPrice: cells[4]?.innerText.trim() || 'N/A',
+                          totalPrice: cells[5]?.innerText.trim() || 'N/A'
+                        };
+                        priceDetails[currentSection].push(rowData);
+                      }
+                    });
+                  }
+                }
+                return {
+                  ...articleData,
+                  priceDetails: priceDetails
+                };
+              });
+            } catch (error) {
+              console.error('Error:', error);
+              return [];
+            }
+          })();
+        `);
+        
+        const enrichedData = {
+          fromLocation: formData.fromLocation,
+          toLocation: destination,
+          sailings: sailingData
+        };
+        
+        await priceMSKAPI([enrichedData]);
+        console.log(`Completed processing destination: ${destination}`);
+
+      } catch (error) {
+        console.error(`Error processing destination ${destination}:`, error);
+        continue; // Bỏ qua lỗi và tiếp tục với cảng tiếp theo
+      }
     }
     
   } finally {
@@ -577,8 +582,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 // Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
 async function priceMSKAPI(data){
   try {
-    const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
-    await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
+    //const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
+    //await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
+    const response = await axios.post('http://192.168.1.178:8000/api/binapi/msk-prices', data);
 
     console.log('Data sent successfully:', response.data);
   } catch (error) {
