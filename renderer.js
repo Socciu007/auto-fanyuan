@@ -1,4 +1,32 @@
-let destinations = []; 
+let destinations = [
+  "Alexandria (Virginia), United States",
+  "Antwerp (Antwerp), Belgium",
+  "Ashdod, Israel",
+  "Barcelona (Rio Grande do Norte), Brazil",
+  "Bremerhaven (Bremen), Germany",
+  "Callao (Virginia), United States",
+  "Cape Town (Western Cape), South Africa",
+  "Colombo, Sri Lanka",
+  "Damietta, Egypt",
+  "Durban (KwaZulu-Natal), South Africa",
+  "Felixstowe, United Kingdom",
+  "Gdansk, Poland",
+  "Guayaquil, Ecuador",
+  "Hamburg (Arkansas), United States",
+  "Iquique, Chile",
+  "Jebel Ali, United Arab Emirates",
+  "Karachi, Pakistan",
+  "Kingston (South Australia), Australia",
+  "Le Havre (Seine-Maritime), France",
+  "Limassol, Cyprus",
+  "Manzanillo, Spain",
+  "Melnik, Bulgaria",
+  "Jawaharlal Nehru (MAHARASHTRA), India",
+  "Port Said, Egypt",
+  "Rotterdam (Zuid-Holland), Netherlands",
+  "Southampton (Massachusetts), United States",
+  "Valencia, Spain"
+]; 
 
 function initializeTagsInput() {
   const input = document.getElementById('toLocation');
