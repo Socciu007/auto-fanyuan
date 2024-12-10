@@ -6,7 +6,8 @@ const portMap = {
   "TUGHLAKABAD": "ICD TUGHLAKABAD",
   "GUAYAQUIL URBAN PERIMETER": "GUAYAQUIL",
   "JAWAHARLAL NEHRU": "NHAVA SHEVA",
-  
+  "PORT SAID EAST" : "PORT SAID",
+  "ALEXANDRIA DEKHEILA": "ALEXANDRIA"
 };
 
 const routeNameMap = {
@@ -135,122 +136,126 @@ async function fetchMaerskData(from, to, date) {
   return response.json();
 }
 
-async function convertMSK(enrichedData) {
+async function convertMSK(allEnrichedData) {
   const results = [];
   
-  for (const sailingData of enrichedData.sailings) {
-    const toLocation = enrichedData.toLocation;
-    const fromLocation = enrichedData.fromLocation;
-    const vesselVoyage = sailingData.vesselVoyage;
-    const transitTime = sailingData.transitTime;
-    const transferPort = portMap[sailingData.transferPort.toUpperCase()] || sailingData.transferPort.toUpperCase();
-    const range = parseInt(transitTime.match(/(\d+)\s+days/)?.[1]);
+  for (const enrichedData of allEnrichedData) {
+    for (const sailingData of enrichedData.sailings) {
+      const toLocation = enrichedData.toLocation;
+      const fromLocation = enrichedData.fromLocation;
+      const vesselVoyage = sailingData.vesselVoyage;
+      const transitTime = sailingData.transitTime;
+      const transferPort = portMap[sailingData.transferPort.toUpperCase()] || sailingData.transferPort.toUpperCase();
+      const range = parseInt(transitTime.match(/(\d+)\s+days/)?.[1]);
 
-    const processLocation = (location) => {
-      const parts = location.split(',').map(part => part.trim());
-      let cityName, regionName, country;
+      const processLocation = (location) => {
+        const parts = location.split(',').map(part => part.trim());
+        let cityName, regionName, country;
 
-      if (parts.length === 2) {
-        const [cityRegion, countryPart] = parts;
-        country = countryPart;
+        if (parts.length === 2) {
+          const [cityRegion, countryPart] = parts;
+          country = countryPart;
 
-        if (cityRegion.includes('(')) {
-          [cityName, regionName] = cityRegion.split('(').map(part => part.replace(')', '').trim());
+          if (cityRegion.includes('(')) {
+            [cityName, regionName] = cityRegion.split('(').map(part => part.replace(')', '').trim());
+          } else {
+            cityName = cityRegion;
+            regionName = cityRegion;
+          }
+        } else if (parts.length === 1) {
+          cityName = parts[0];
+          regionName = cityName;
+          country = '';
         } else {
-          cityName = cityRegion;
-          regionName = cityRegion;
+          throw new Error('Invalid location format');
         }
-      } else if (parts.length === 1) {
-        cityName = parts[0];
-        regionName = cityName;
-        country = '';
-      } else {
-        throw new Error('Invalid location format');
-      }
 
-      return { cityName, regionName, country };
-    };
+        return { cityName, regionName, country };
+      };
 
-    const { cityName: toCityName, regionName: toRegionName, country: toCountry } = processLocation(toLocation);
-    const { cityName: fromCityName, regionName: fromRegionName, country: fromCountry } = processLocation(fromLocation);
+      const { cityName: toCityName, regionName: toRegionName, country: toCountry } = processLocation(toLocation);
+      const { cityName: fromCityName, regionName: fromRegionName, country: fromCountry } = processLocation(fromLocation);
 
-    const toData = await fetchLocationData(toCityName, toCountry, toRegionName);
-    const fromData = await fetchLocationData(fromCityName, fromCountry, fromRegionName);
+      const toData = await fetchLocationData(toCityName, toCountry, toRegionName);
+      const fromData = await fetchLocationData(fromCityName, fromCountry, fromRegionName);
 
-    const endPortCode = toData.map(location => location.cityName);
-    const geoLocationIdTo = toData[0].maerskGeoLocationId;
-    const startPortCode = fromData.map(location => location.cityName);
-    const geoLocationIdFrom = fromData[0].maerskGeoLocationId;
+      const endPortCode = toData.map(location => location.cityName);
+      const geoLocationIdTo = toData[0].maerskGeoLocationId;
+      const startPortCode = fromData.map(location => location.cityName);
+      const geoLocationIdFrom = fromData[0].maerskGeoLocationId;
 
-    const formattedDate = moment(sailingData.date, 'DD MMM YYYY').format('YYYY-MM-DD');
-    const formattedDeparture = moment(sailingData.departure, 'DD MMM YYYY, HH:mm').format('YYYY-MM-DD');
-    const dateOfWeek = moment(sailingData.departure, 'DD MMM YYYY, HH:mm').format('ddd').toUpperCase();
+      const formattedDate = moment(sailingData.date, 'DD MMM YYYY').format('YYYY-MM-DD');
+      const formattedDeparture = moment(sailingData.departure, 'DD MMM YYYY, HH:mm').format('YYYY-MM-DD');
+      const dateOfWeek = moment(sailingData.departure, 'DD MMM YYYY, HH:mm').format('ddd').toUpperCase();
 
-    const parts = vesselVoyage.split('/');
-    const voyageNumber = parts[1].trim();
+      const parts = vesselVoyage.split('/');
+      const voyageNumber = parts[1].trim();
 
-    let serviceName = "";
-    const scheduleData = await fetchMaerskData(geoLocationIdFrom, geoLocationIdTo, formattedDate);
+      let serviceName = "";
+      const scheduleData = await fetchMaerskData(geoLocationIdFrom, geoLocationIdTo, formattedDate);
 
-    if (scheduleData && scheduleData.products && Array.isArray(scheduleData.products)) {
-      for (const product of scheduleData.products) {
-        if (product.schedules && Array.isArray(product.schedules)) {
-          for (const schedule of product.schedules) {
-            const scheduleDetails = schedule.scheduleDetails;
-        
-            if (Array.isArray(scheduleDetails)) {
-              for (const detail of scheduleDetails) {
-                if (detail.transport?.voyageNumber === voyageNumber && 
-                    detail.fromLocation?.date === formattedDate) {
-                  serviceName = detail.serviceName || "";
-                  break;
+      if (scheduleData && scheduleData.products && Array.isArray(scheduleData.products)) {
+        for (const product of scheduleData.products) {
+          if (product.schedules && Array.isArray(product.schedules)) {
+            for (const schedule of product.schedules) {
+              const scheduleDetails = schedule.scheduleDetails;
+          
+              if (Array.isArray(scheduleDetails)) {
+                for (const detail of scheduleDetails) {
+                  if (detail.transport?.voyageNumber === voyageNumber && 
+                      detail.fromLocation?.date === formattedDate) {
+                    serviceName = detail.serviceName || "";
+                    break;
+                  }
                 }
               }
             }
           }
         }
       }
+
+      const allCharges = [
+        ...sailingData.priceDetails.freightCharges,
+        ...sailingData.priceDetails.originCharges,
+        ...sailingData.priceDetails.destinationCharges
+      ];
+
+      const totalChargesByBasis = await calculateTotalByBasis(allCharges);
+
+      const gp20 = Math.round(totalChargesByBasis['Container\n20 Dry Standard']);
+      const gp40 = Math.round(totalChargesByBasis['Container\n40 Dry Standard']);
+      const hq40 = Math.round(totalChargesByBasis['Container\n40 Dry High']);
+
+      const startPort = portMap[startPortCode[0].toUpperCase()] || startPortCode[0].toUpperCase();
+      const endPort = portMap[endPortCode[0].toUpperCase()] || endPortCode[0].toUpperCase();
+
+      const routeName = routeNameMap[endPort] || "";
+
+      if (gp20 !== 0) {
+        results.push({
+          startPort: startPort,
+          endPort: endPort,
+          shipCompany: "MAERSK",
+          transferPort: transferPort,
+          startPortPier: "",
+          endPortPier: "",
+          routeName: routeName,
+          code: serviceName,
+          overTime: "",
+          use: 0,
+          firstSupply: "上海泛远国际货运代理有限公司",
+          remark: "",
+          remarkOp: vesselVoyage,
+          range: range,
+          sailingDay: formattedDate,
+          startTime: formattedDeparture,
+          schedule: dateOfWeek,
+          gp20: gp20,
+          gp40: gp40,
+          hq40: hq40  
+        });
+      }
     }
-
-    const allCharges = [
-      ...sailingData.priceDetails.freightCharges,
-      ...sailingData.priceDetails.originCharges,
-      ...sailingData.priceDetails.destinationCharges
-    ];
-
-    const totalChargesByBasis = await calculateTotalByBasis(allCharges);
-
-    const gp20 = Math.round(totalChargesByBasis['Container\n20 Dry Standard']);
-    const gp40 = Math.round(totalChargesByBasis['Container\n40 Dry Standard']);
-    const hq40 = Math.round(totalChargesByBasis['Container\n40 Dry High']);
-
-    const startPort = portMap[startPortCode[0].toUpperCase()] || startPortCode[0].toUpperCase();
-    const endPort = portMap[endPortCode[0].toUpperCase()] || endPortCode[0].toUpperCase();
-
-    const routeName = routeNameMap[endPort] || "";
-
-    results.push({
-      startPort: startPort,
-      endPort: endPort,
-      shipCompany: "MAERSK",
-      transferPort: transferPort,
-      startPortPier: "",
-      endPortPier: "",
-      routeName: routeName,
-      code: serviceName,
-      overTime: "",
-      use: 0,
-      firstSupply: "上海泛远国际货运代理有限公司",
-      remark: "",
-      remarkOp: vesselVoyage,
-      range: range,
-      sailingDay: formattedDate,
-      startTime: formattedDeparture,
-      schedule: dateOfWeek,
-      gp20: gp20,
-      gp40: gp40,
-      hq40: hq40  
-    });
   }
 
   return results;

@@ -8,7 +8,6 @@ let robotProcess = null;  // 存储子进程的引用
 
 const moment = require('moment');
 const { convertMSK } = require('./mskConverter');
-const { console } = require('node:inspector');
 
 //year index
 let yearindex = [
@@ -225,10 +224,7 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
 async function navigateAndWait(url, retryCount = 0) {
   return new Promise(async (resolve, reject) => {
     try {
-      const timeout = setTimeout(() => {
-        handleNavigationFailure();
-      }, 30000);
-
+      // Định nghĩa handleNavigationFailure trước khi sử dụng
       const handleNavigationFailure = async () => {
         if (retryCount < 1) {
           clearTimeout(timeout);
@@ -254,6 +250,10 @@ async function navigateAndWait(url, retryCount = 0) {
           reject(new Error('Navigation failed after retry'));
         }
       };
+
+      const timeout = setTimeout(() => {
+        handleNavigationFailure();
+      }, 30000);
 
       webWindow.webContents.once('did-finish-load', () => {
         clearTimeout(timeout);
@@ -536,11 +536,11 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   let allSailing = [];
 
   try {
-    loginActions
-    for (const action of loginActions) {
-      if (shouldStopReplay) break;
-      await executeAction(action, actionDelay);
-    }
+    // loginActions
+    // for (const action of loginActions) {
+    //   if (shouldStopReplay) break;
+    //   await executeAction(action, actionDelay);
+    // }
     await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
 
     for (const destination of formData.toLocations){
@@ -606,6 +606,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
               Array.from(routeDetails).forEach(detail => {
                 detail.click();
               });
+              await new Promise(resolve => setTimeout(resolve, 15000));
               const articles = document.querySelectorAll('article.sailings__card');
               const mcTables = document.querySelectorAll('mc-c-table');
         
@@ -680,8 +681,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
           toLocation: destination,
           sailings: sailingData
         };
-        const convertedData = await convertMSK(enrichedData);
-        console.log(convertedData);
+        
         allSailing.push(enrichedData);
         // if(allSailing.length > 5){
         //   await priceMSKAPI(allSailing);
@@ -695,6 +695,16 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         continue; // Bỏ qua lỗi và tiếp tục với cảng tiếp theo
       }
     }
+    const convertedData = await convertMSK(allSailing);
+    console.log("results:",convertedData);
+    try {
+      const response = await axios.post('https://31e8654c.r11.cpolar.top/interface/freight/saveBychrome', 
+          { results: convertedData }
+      );
+      console.log('Data sent to API successfully', response);
+  } catch (apiError) {
+      console.error('Error sending data to API:', apiError.response ? apiError.response.data : apiError.message);
+  }
     // if(allSailing.length > 0){
     //   await priceMSKAPI(allSailing);
     // }
