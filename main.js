@@ -8,6 +8,7 @@ let robotProcess = null;  // 存储子进程的引用
 
 const moment = require('moment');
 const { convertMSK } = require('./mskConverter');
+const { console } = require('node:inspector');
 
 //year index
 let yearindex = [
@@ -241,11 +242,6 @@ async function navigateAndWait(url, retryCount = 0) {
             return;
           }
           
-          await new Promise(resolve => setTimeout(resolve, 5000));
-          
-          robot.moveMouse(419, 447);
-          robot.mouseClick();
-          
           await new Promise(resolve => setTimeout(resolve, 2000));
           
           try {
@@ -440,97 +436,99 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 155, y: 581 },
     { type: 'text', content: '20 Dry Standard'},
     { type: 'click', x: 155, y: 660 },
-    { type: 'click', x: 470, y: 675 },
+    //{ type: 'click', x: 470, y: 675 },
+    { type: 'click', x: 634, y: 605 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1180, y: 648 },
-    { type: 'click', x: 608, y: 244 },
-    { type: 'click', x: 232, y: 371 },
+    //{ type: 'click', x: 608, y: 244 },
+    { type: 'click', x: 613, y: 187 },
+    { type: 'click', x: 140, y: 276 },
     { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 195, y: 455 },
-    { type: 'click', x: 485, y: 470 },
+    { type: 'click', x: 195, y: 362 },
+    { type: 'click', x: 628, y: 300 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 595, y: 752 },
-    { type: 'click', x: 1184, y: 682 },
-    { type: 'click', x: 193, y: 128 },
+    { type: 'click', x: 595, y: 532 },
+    { type: 'click', x: 206, y: 578 },
     { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 200, y: 211 },
-    { type: 'click', x: 498, y: 228 },
+    { type: 'click', x: 200, y: 661 },
+    { type: 'click', x: 632, y: 601 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 72, y: 612 },
-    { type: 'click', x: 1180, y: 740 },
-    { type: 'click', x: 195, y: 349 +20 },
-    { type:'click', x: 223, y: 388 +25},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y +50 + 25},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y +50 + 25},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y +50 + 25},
+    { type: 'click', x: 1182, y: 675 },
+    { type: 'click', x: 72, y: 346 },
+    
+    { type: 'click', x: 205, y: 746 },
+    { type:'click', x: 218, y: 439},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y + 105},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105},
     { type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 186, y: 148 }
+    { type: 'click', x: 140, y: 270 }
   ];
   let dynamicBookingActions2 = [
-    { type: 'click', x: 155, y: 569 },
+    { type: 'click', x: 155, y: 657 },
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 144, y: 656 },
+    { type: 'click', x: 144, y: 712 },
     { type: 'click', x: 1180, y: 569 },
-    { type: 'click', x: 144, y: 194 },
+    { type: 'click', x: 170, y: 263 },
     { type: 'text', content: '20 Dry Standard'},
-    { type:'click', x: 179, y: 277},
-    { type:'click', x: 475, y: 294},
+    { type:'click', x: 179, y: 347},
+    { type:'click', x: 629, y: 286},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 605, y: 505},
-    { type:'click', x: 171, y: 632},
+    { type:'click', x: 605, y: 514},
+    { type:'click', x: 171, y: 600},
     { type: 'text', content: '40 Dry Standard'},
-    { type:'click', x: 193, y: 712},
-    { type:'click', x: 485, y: 730},
+    { type:'click', x: 193, y: 689},
+    { type:'click', x: 623, y: 626},
     { type: 'text', content: formData.weight },
     { type:'click', x: 1181, y: 760},
-    { type:'click', x: 615, y: 369},
-    { type:'click', x: 207, y: 424},
+    { type:'click', x: 565, y: 216},
+    { type:'click', x: 207, y: 260},
     { type: 'text', content: '40 Dry High'},
-    { type:'click', x: 175, y: 505},
-    { type:'click', x: 471, y: 522},
+    { type:'click', x: 175, y: 345},
+    { type:'click', x: 620, y: 283},
     { type: 'text', content: formData.weight },
+    { type:'click', x: 71, y: 672},
     { type:'click', x: 1183, y: 760},
-    { type:'click', x: 71, y: 266},
-    { type:'click', x: 195, y: 640 + 30},
-    { type:'click', x: 222, y: 338 + 30},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y + 25},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y + 25},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y + 25},
-    { type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 140, y: 184 + 10}
+    { type:'click', x: 195, y: 426},
+    { type:'click', x: 222, y: 122},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y - 215},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y - 215},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y - 215},
+    // { type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 140, y: 600}
   ];
   let dynamicBookingActions3 = [
-    { type: 'click', x: 107, y: 637 },  
+    { type: 'click', x: 107, y: 699 },  
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 170, y: 727 },
+    { type: 'click', x: 170, y: 750 },
     { type: 'click', x: 1181, y: 628 },
-    { type: 'click', x: 193, y: 262 },
+    { type: 'click', x: 193, y: 303 },
     { type: 'text', content: '20 Dry Standard'},
-    { type: 'click', x: 216, y: 346 },
-    { type: 'click', x: 472, y: 361 },
+    { type: 'click', x: 216, y: 388 },
+    { type: 'click', x: 629, y: 326 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 608, y: 571 },
-    { type: 'click', x: 186, y: 698 },
+    { type: 'click', x: 608, y: 553 },
+    { type: 'click', x: 186, y: 642 },
     { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 218, y: 778 },
-    { type: 'click', x: 1184, y: 685 },
-    { type: 'click', x: 456, y: 152 },
+    { type: 'click', x: 218, y: 728 },
+    { type: 'click', x: 628, y: 667 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 590, y: 436 },
-    { type: 'click', x: 210, y: 492 },
+    { type: 'click', x: 1185, y: 732 },
+    { type: 'click', x: 590, y: 255 },
+    { type: 'click', x: 210, y: 298 },
     { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 189, y: 576 },
-    { type: 'click', x: 465, y: 587 },
+    { type: 'click', x: 189, y: 388 },
+    { type: 'click', x: 634, y: 322 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 1184, y: 690 },
-    { type: 'click', x: 70, y: 336 },
-    { type: 'click', x: 208, y: 710 + 20},
-    { type:'click', x: 222, y: 405 + 25},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y +65 + 25},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y +65 + 25},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y +65 + 25},
-    { type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 131, y: 261 }
+    { type: 'click', x: 70, y: 713 },
+    { type: 'click', x: 1184, y: 732 },
+    { type: 'click', x: 208, y: 467},
+    { type:'click', x: 222, y: 164},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y -175},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y -175},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y -175},
+    //{ type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 131, y: 635 }
   ];
   
   let isFirstIteration = true;
@@ -568,7 +566,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
         if (isShowPopUp) {
-          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 470);
+          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 490);
           if(isShowPopUp2){
             for (const action of dynamicBookingActions3) {
               if (shouldStopReplay) break;

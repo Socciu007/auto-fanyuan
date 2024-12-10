@@ -1,4 +1,5 @@
 let destinations = [
+  "Singapore, Singapore",
   "Alexandria Dekheila, Egypt",
   "Antwerp (Antwerp), Belgium",
   "Ashdod, Israel",
