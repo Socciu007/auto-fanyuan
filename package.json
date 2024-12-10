@@ -34,6 +34,7 @@
     "axios": "^1.7.0",
     "electron-squirrel-startup": "^1.0.0",
     "keypress": "^0.2.1",
+    "moment": "^2.30.1",
     "robotjs": "^0.6.0"
   }
 }

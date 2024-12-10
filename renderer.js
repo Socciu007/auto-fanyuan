@@ -1,8 +1,9 @@
 let destinations = [
-  "Alexandria (Virginia), United States",
+  "Alexandria Dekheila, Egypt",
   "Antwerp (Antwerp), Belgium",
   "Ashdod, Israel",
-  "Barcelona (Rio Grande do Norte), Brazil",
+  "Barcelona, Spain",
+  "Birgunj, Nepal",
   "Bremerhaven (Bremen), Germany",
   "Callao (Virginia), United States",
   "Cape Town (Western Cape), South Africa",
@@ -16,16 +17,18 @@ let destinations = [
   "Iquique, Chile",
   "Jebel Ali, United Arab Emirates",
   "Karachi, Pakistan",
-  "Kingston (South Australia), Australia",
+  "Guayaquil Urban Perimeter, Ecuador",
   "Le Havre (Seine-Maritime), France",
   "Limassol, Cyprus",
-  "Manzanillo, Spain",
-  "Melnik, Bulgaria",
+  "Manzanillo, Panama",
+  "Mersin, Turkey",
   "Jawaharlal Nehru (MAHARASHTRA), India",
   "Port Said, Egypt",
   "Rotterdam (Zuid-Holland), Netherlands",
   "Southampton (Massachusetts), United States",
-  "Valencia, Spain"
+  "Valencia, Spain",
+  "Port Said East, Egypt",
+  "Port Said West, Egypt"
 ]; 
 
 function initializeTagsInput() {
