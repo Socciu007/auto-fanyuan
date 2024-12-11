@@ -8,6 +8,7 @@ let robotProcess = null;  // 存储子进程的引用
 
 const moment = require('moment');
 const { convertMSK } = require('./mskConverter');
+const fs = require('fs');
 
 //year index
 let yearindex = [
@@ -547,7 +548,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
       try {
         //gotoBookingAction
         await navigateAndWait('https://www.maersk.com.cn/book/');
-        await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
+        await new Promise(resolve => setTimeout(resolve, 20));
 
         let typeLocationActions = [
           { type: 'click', x: 142, y: 578 },
@@ -595,85 +596,97 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         //transferPort: document.querySelectorAll('.route__destination__location strong')[0].textContent || 'N/A',
         await new Promise(resolve => setTimeout(resolve, 25000));
         const sailingData = await webWindow.webContents.executeJavaScript(`
-          (async () => {
-            try {
-              const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
-              Array.from(priceBreakdownElements).forEach(price => {
-                price.click();
-              });
-              await new Promise(resolve => setTimeout(resolve, 3000));
-              const routeDetails = document.querySelectorAll('[aria-controls="sailings__card__header__detailsIndex"]');
-              Array.from(routeDetails).forEach(detail => {
-                detail.click();
-              });
-              await new Promise(resolve => setTimeout(resolve, 15000));
-              const articles = document.querySelectorAll('article.sailings__card');
-              const mcTables = document.querySelectorAll('mc-c-table');
-        
-              return Array.from(articles).map((article, index) => {
-                const articleData = {
-                  date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
-                  departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
-                  arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
-                  gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
-                  transitTime: article.querySelector('mc-c-duration-display[data-test="transit-time-day-hour"]')?.innerText || 'N/A',
-                  vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
-                  rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
-                  price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
-                  freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
-                  extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
-                  bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A',
-                  transferPort: article.querySelector('.route__destination__location strong')?.textContent || 'N/A',
-                };
-        
-                const mcTable = mcTables[index];
-                const priceDetails = {
-                  freightCharges: [],
-                  originCharges: [],
-                  destinationCharges: []
-                };
-                if (mcTable && mcTable.shadowRoot) {
-                  const shadowRoot = mcTable.shadowRoot;
-                  const table = shadowRoot.querySelector('div.mds-table table');
-                  if (table) {
-                    let currentSection = 'freightCharges';
-                    Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
-                      const th = row.querySelector('th');
-                      const div = row.querySelector('div.dark-subheader--chargesHeading');
-                      const cells = row.querySelectorAll('td');
-                      if (th) {
-                        currentSection = 'freightCharges';
-                      } else if (div) {
-                        const sectionTitle = div.innerText.trim();
-                        if (sectionTitle.includes('Origin charges')) {
-                          currentSection = 'originCharges';
-                        } else if (sectionTitle.includes('Destination charges')) {
-                          currentSection = 'destinationCharges';
-                        }
-                      } else if (cells.length > 1) {
-                        const rowData = {
-                          chargeType: cells[0]?.innerText.trim() || 'N/A',
-                          basis: cells[1]?.innerText.trim() || 'N/A',
-                          quantity: cells[2]?.innerText.trim() || 'N/A',
-                          currency: cells[3]?.innerText.trim() || 'N/A',
-                          unitPrice: cells[4]?.innerText.trim() || 'N/A',
-                          totalPrice: cells[5]?.innerText.trim() || 'N/A'
-                        };
-                        priceDetails[currentSection].push(rowData);
-                      }
-                    });
-                  }
-                }
-                return {
-                  ...articleData,
-                  priceDetails: priceDetails
-                };
-              });
-            } catch (error) {
-              console.error('Error:', error);
-              return [];
+(async () => {
+  try {
+    const priceBreakdownElements = document.getElementsByClassName('price-breakdown mds-price-breakdown');
+    Array.from(priceBreakdownElements).forEach(price => {
+      price.click();
+    });
+    await new Promise(resolve => setTimeout(resolve, 3000));
+
+    const routeDetails = document.querySelectorAll('[aria-controls="sailings__card__header__detailsIndex"]');
+    Array.from(routeDetails).forEach(detail => {
+      detail.click();
+    });
+    await new Promise(resolve => setTimeout(resolve, 10000));
+
+    const articles = document.querySelectorAll('article.sailings__card');
+    const mcTables = document.querySelectorAll('mc-c-table');
+    
+    let mcTableIndex = 0; 
+
+    return Array.from(articles).map((article, index) => {
+      const articleData = {
+        date: article.querySelector('h3.sailings__card__date time')?.innerText || 'N/A',
+        departure: article.querySelector('.dl__item--departure dd time')?.innerText || 'N/A',
+        arrival: article.querySelector('.dl__item--arrival dd time')?.innerText || 'N/A',
+        gateInDeadline: article.querySelector('.dl__item--gate dd time')?.innerText || 'N/A',
+        transitTime: article.querySelector('mc-c-duration-display[data-test="transit-time-day-hour"]')?.innerText || 'N/A',
+        vesselVoyage: article.querySelector('.dl__item--vessel dd')?.innerText || 'N/A',
+        rateType: article.querySelector('.rate-type')?.innerText || 'N/A',
+        price: article.querySelector('div[data-test="sailing-price"] p')?.innerText || 'N/A',
+        freetimeInfo: article.querySelector('p[data-test="isDnDFreetimePresent"]')?.innerText || 'N/A',
+        extraDays: article.querySelector('mc-tag[data-test="extra-days"]')?.getAttribute('label') || 'N/A',
+        bookingStatus: article.querySelector('.booking-status .status-label')?.innerText || 'N/A',
+        transferPort: article.querySelector('.route__destination__location strong')?.textContent || 'N/A',
+      };
+
+
+      if (articleData.price === 'N/A') {
+        return null;
+      }
+
+      const mcTable = mcTables[mcTableIndex];
+      const priceDetails = {
+        freightCharges: [],
+        originCharges: [],
+        destinationCharges: []
+      };
+
+      if (mcTable && mcTable.shadowRoot) {
+        const shadowRoot = mcTable.shadowRoot;
+        const table = shadowRoot.querySelector('div.mds-table table');
+        if (table) {
+          let currentSection = 'freightCharges';
+          Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
+            const th = row.querySelector('th');
+            const div = row.querySelector('div.dark-subheader--chargesHeading');
+            const cells = row.querySelectorAll('td');
+            if (th) {
+              currentSection = 'freightCharges';
+            } else if (div) {
+              const sectionTitle = div.innerText.trim();
+              if (sectionTitle.includes('Origin charges')) {
+                currentSection = 'originCharges';
+              } else if (sectionTitle.includes('Destination charges')) {
+                currentSection = 'destinationCharges';
+              }
+            } else if (cells.length > 1) {
+              const rowData = {
+                chargeType: cells[0]?.innerText.trim() || 'N/A',
+                basis: cells[1]?.innerText.trim() || 'N/A',
+                quantity: cells[2]?.innerText.trim() || 'N/A',
+                currency: cells[3]?.innerText.trim() || 'N/A',
+                unitPrice: cells[4]?.innerText.trim() || 'N/A',
+                totalPrice: cells[5]?.innerText.trim() || 'N/A'
+              };
+              priceDetails[currentSection].push(rowData);
             }
-          })();
+          });
+        }
+      }
+      mcTableIndex++;
+
+      return {
+        ...articleData,
+        priceDetails: priceDetails
+      };
+    }).filter(item => item !== null); 
+  } catch (error) {
+    console.error('Error:', error);
+    return [];
+  }
+})();
         `);
         
         const enrichedData = {
@@ -683,31 +696,40 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         };
         
         allSailing.push(enrichedData);
-        // if(allSailing.length > 5){
-        //   await priceMSKAPI(allSailing);
-        //   allSailing.length = 0;
-        // }
+        if(allSailing.length > 5){
+          await priceMSKAPI(allSailing);
+          allSailing.length = 0;
+        }
         
         console.log(`Completed processing destination: ${destination}`);
 
       } catch (error) {
         console.error(`Error processing destination ${destination}:`, error);
-        continue; // Bỏ qua lỗi và tiếp tục với cảng tiếp theo
+        continue; 
       }
     }
-    const convertedData = await convertMSK(allSailing);
-    console.log("results:",convertedData);
-    try {
-      const response = await axios.post('https://31e8654c.r11.cpolar.top/interface/freight/saveBychrome', 
-          { results: convertedData }
-      );
-      console.log('Data sent to API successfully', response);
-  } catch (apiError) {
-      console.error('Error sending data to API:', apiError.response ? apiError.response.data : apiError.message);
-  }
-    // if(allSailing.length > 0){
-    //   await priceMSKAPI(allSailing);
-    // }
+    //const convertedData = await convertMSK(allSailing);
+  //   const dataToWrite = JSON.stringify(convertedData, null, 2); 
+
+  //   fs.writeFile('output.txt', dataToWrite, (err) => {
+  //   if (err) {
+  //     console.error('Error writing to file', err);
+  //   } else {
+  //     console.log('File has been saved!');
+  //   }
+  //   });
+  //     console.log("results:",convertedData);
+  //   try {
+  //     const response = await axios.post('https://31e8654c.r11.cpolar.top/interface/freight/saveBychrome', 
+  //         { results: convertedData }
+  //     );
+  //     console.log('Data sent to API successfully', response);
+  // } catch (apiError) {
+  //     console.error('Error sending data to API:', apiError.response ? apiError.response.data : apiError.message);
+  // }
+    if(allSailing.length > 0){
+      await priceMSKAPI(allSailing);
+    }
     
   } finally {
     isReplaying = false;
@@ -718,9 +740,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 // Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
 async function priceMSKAPI(data){
   try {
-    const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
-    await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
     
+    const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
+    await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
 
     console.log('Data sent successfully:', response.data);
   } catch (error) {
