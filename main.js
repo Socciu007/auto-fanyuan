@@ -708,25 +708,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         continue; 
       }
     }
-  //   const convertedData = await convertMSK(allSailing);
-  //   const dataToWrite = JSON.stringify(convertedData, null, 2); 
-
-  //   fs.writeFile('output.txt', dataToWrite, (err) => {
-  //   if (err) {
-  //     console.error('Error writing to file', err);
-  //   } else {
-  //     console.log('File has been saved!');
-  //   }
-  //   });
-  //     console.log("results:",convertedData);
-  //   try {
-  //     const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
-  //         { results: convertedData }
-  //     );
-  //     console.log('Data sent to API successfully', response);
-  // } catch (apiError) {
-  //     console.error('Error sending data to API:', apiError.response ? apiError.response.data : apiError.message);
-  // }
+    const convertedData = await convertMSK(allSailing);
+    console.log("results:",convertedData);
+    
     if(allSailing.length > 0){
       await priceMSKAPI(allSailing);
     }
