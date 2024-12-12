@@ -708,7 +708,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         continue; 
       }
     }
-    //const convertedData = await convertMSK(allSailing);
+  //   const convertedData = await convertMSK(allSailing);
   //   const dataToWrite = JSON.stringify(convertedData, null, 2); 
 
   //   fs.writeFile('output.txt', dataToWrite, (err) => {
@@ -720,7 +720,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   //   });
   //     console.log("results:",convertedData);
   //   try {
-  //     const response = await axios.post('https://31e8654c.r11.cpolar.top/interface/freight/saveBychrome', 
+  //     const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
   //         { results: convertedData }
   //     );
   //     console.log('Data sent to API successfully', response);
@@ -741,8 +741,8 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 async function priceMSKAPI(data){
   try {
     
-    const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
-    await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
+    //const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
+    const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
 
     console.log('Data sent successfully:', response.data);
   } catch (error) {
