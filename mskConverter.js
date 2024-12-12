@@ -1,6 +1,8 @@
 const fetch = require('node-fetch');
 const moment = require('moment');
 const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 
 const portMap = {
   "CONSTANTA": "CONSTANTZA",
@@ -268,16 +270,31 @@ async function convertMSK(allEnrichedData) {
     return acc;
   }, {});
 
+  const dataDir = path.join(__dirname, 'route_data');
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir);
+  }
+
   for (const [routeName, routeData] of Object.entries(groupedByRoute)) {
     if (routeName && routeData.length > 0) {
       try {
+        const timestamp = moment().format('YYYY-MM-DD_HH-mm-ss');
+        const fileName = `${routeName}_${timestamp}.json`;
+        const filePath = path.join(dataDir, fileName);
+        
+        fs.writeFileSync(
+          filePath, 
+          JSON.stringify(routeData, null, 2)
+        );
+        console.log(`Saved data for route ${routeName} to ${fileName}`);
+
         const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
           { results: routeData }
         );
         console.log(`Data sent successfully for route ${routeName}:`, response.data);
         await new Promise(resolve => setTimeout(resolve, 5000));
       } catch (error) {
-        console.error(`Error sending data for route ${routeName}:`, error.response ? error.response.data : error.message);
+        console.error(`Error processing route ${routeName}:`, error.message);
       }
     }
   }
