@@ -97,11 +97,11 @@ async function fetchLocationData(cityName, countryName, regionName) {
   const encodedRegionName = encodeURIComponent(regionName.toLowerCase());
 
   const response = await fetch(
-    `https://api.maersk.com/synergy/reference-data/geography/locations?cityName=${encodedCityName}&countryName=${encodedCountryName}&pageSize=30&regionName=${encodedRegionName}&sort=cityName&type=city`,
+    `https://api.maersk.com.cn/synergy/reference-data/geography/locations?cityName=${encodedCityName}&countryName=${encodedCountryName}&pageSize=30&regionName=${encodedRegionName}&sort=cityName&type=city`,
     {
       headers: {
         'accept': 'application/json',
-        'consumer-key': 'Q09VmiYvj4ifBOa72Z0ekxkq9tLZCVYI',
+        'consumer-key': 'uXe7bxTHLY0yY0e8jnS6kotShkLuAAqG',
         'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36'
       }
     }
@@ -111,7 +111,7 @@ async function fetchLocationData(cityName, countryName, regionName) {
 }
 
 async function fetchMaerskData(from, to, date) {
-  const response = await fetch('https://api.maersk.com/delivery-network/mepc/routing/maeu/future-schedules?' + new URLSearchParams({
+  const response = await fetch('https://api.maersk.com.cn/delivery-network/mepc/routing/maeu/future-schedules?' + new URLSearchParams({
     from: from,
     to: to,
     containerIsoCode: '45G1',
@@ -288,9 +288,9 @@ async function convertMSK(allEnrichedData) {
         );
         console.log(`Saved data for route ${routeName} to ${fileName}`);
 
-        const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
-          { results: routeData }
-        );
+         const response = await axios.post('https://71854e34.r11.cpolar.top/interface/freight/saveBychrome', 
+           { results: routeData }
+         );
         console.log(`Data sent successfully for route ${routeName}:`, response.data);
         await new Promise(resolve => setTimeout(resolve, 5000));
       } catch (error) {
