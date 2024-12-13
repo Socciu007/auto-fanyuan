@@ -535,6 +535,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   let isFirstIteration = true;
   
   let allSailing = [];
+  let totalSailing = [];
 
   try {
     // loginActions
@@ -696,10 +697,11 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         };
         
         allSailing.push(enrichedData);
-        // if(allSailing.length > 5){
-        //   await priceMSKAPI(allSailing);
-        //   allSailing.length = 0;
-        // }
+        totalSailing.push(enrichedData);
+        if(allSailing.length > 5){
+          await priceMSKAPI(allSailing);
+          allSailing.length = 0;
+        }
         
         console.log(`Completed processing destination: ${destination}`);
 
@@ -708,7 +710,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         continue; 
       }
     }
-    const convertedData = await convertMSK(allSailing);
+    const convertedData = await convertMSK(totalSailing);
     console.log("results:",convertedData);
     
     // if(allSailing.length > 0){
@@ -725,8 +727,8 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 async function priceMSKAPI(data){
   try {
     
-    //const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
-    const response = await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
+    const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
+    await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
 
     console.log('Data sent successfully:', response.data);
   } catch (error) {
