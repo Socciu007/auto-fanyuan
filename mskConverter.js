@@ -15,30 +15,35 @@ const portMap = {
 
 const routeNameMap = {
   "ALEXANDRIA": "地中海线",
-  "ANTWERP": "欧洲线",
   "ASHDOD": "地中海线",
   "BARCELONA": "地中海线",
-  "BREMERHAVEN": "欧洲线",
-  "BIRGUNJ": "印巴线",
-  "CAPE TOWN": "非洲线",
-  "COLOMBO": "印巴线",
   "DAMIETTA": "地中海线",
-  "DURBAN": "非洲线",
-  "FELIXSTOWE": "欧洲线",
-  "GDANSK": "欧洲线",
-  "GUAYAQUIL": "南美线",
-  "IQUIQUE": "南美线",
-  "JEBEL ALI": "中东线",
-  "KARACHI": "印巴线",
-  "KINGSTON,AU": "南美线",
-  "LE HAVRE": "欧洲线",
   "LIMASSOL": "地中海线",
   "MERSIN": "地中海线",
-  "MANZANILLO": "南美线",
-  "NHAVA SHEVA": "印巴线",
   "PORT SAID": "地中海线",
+  
+  "ANTWERP": "欧洲线",
+  "BREMERHAVEN": "欧洲线",
+  "FELIXSTOWE": "欧洲线",
+  "GDANSK": "欧洲线",
+  "LE HAVRE": "欧洲线",
   "ROTTERDAM": "欧洲线",
-  "SOUTHAMPTON": "欧洲线"
+  "SOUTHAMPTON": "欧洲线",
+  
+  "BIRGUNJ": "印巴线",
+  "COLOMBO": "印巴线",
+  "KARACHI": "印巴线",
+  "NHAVA SHEVA": "印巴线",
+  
+  "CAPE TOWN": "非洲线",
+  "DURBAN": "非洲线",
+  
+  "GUAYAQUIL": "南美线",
+  "IQUIQUE": "南美线",
+  "KINGSTON,AU": "南美线",
+  "MANZANILLO": "南美线",
+  
+  "JEBEL ALI": "中东线"
 };
 
 const exchangeRates = {
@@ -288,10 +293,10 @@ async function convertMSK(allEnrichedData) {
         );
         console.log(`Saved data for route ${routeName} to ${fileName}`);
 
-        const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
-          { results: routeData }
-        );
-        console.log(`Data sent successfully for route ${routeName}:`, response.data);
+        // const response = await axios.post('https://5617e449.r11.cpolar.top/interface/freight/saveBychrome', 
+        //   { results: routeData }
+        // );
+        // console.log(`Data sent successfully for route ${routeName}:`, response.data);
         await new Promise(resolve => setTimeout(resolve, 5000));
       } catch (error) {
         console.error(`Error processing route ${routeName}:`, error.message);

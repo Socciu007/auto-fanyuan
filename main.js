@@ -299,7 +299,7 @@ ipcMain.handle('fetch-port-suggestions', async (event, query) => {
       {
         headers: {
           'accept': 'application/json',
-          'consumer-key': 'Q09VmiYvj4ifBOa72Z0ekxkq9tLZCVYI',
+          'consumer-key': 'uXe7bxTHLY0yY0e8jnS6kotShkLuAAqG',
           'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36'
         }
       }
@@ -696,10 +696,10 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         };
         
         allSailing.push(enrichedData);
-        if(allSailing.length > 5){
-          await priceMSKAPI(allSailing);
-          allSailing.length = 0;
-        }
+        // if(allSailing.length > 5){
+        //   await priceMSKAPI(allSailing);
+        //   allSailing.length = 0;
+        // }
         
         console.log(`Completed processing destination: ${destination}`);
 
@@ -711,9 +711,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     const convertedData = await convertMSK(allSailing);
     console.log("results:",convertedData);
     
-    if(allSailing.length > 0){
-      await priceMSKAPI(allSailing);
-    }
+    // if(allSailing.length > 0){
+    //   await priceMSKAPI(allSailing);
+    // }
     
   } finally {
     isReplaying = false;
@@ -733,6 +733,32 @@ async function priceMSKAPI(data){
     console.error('Eror:', error);
   }
 }
+
+ipcMain.handle('play-all-actions-oocl', async (event,formData) => {
+  try {
+    const actionDelay = 4000;
+    const loginActions = [
+      { type: 'click', x: 654, y: 351 },
+      { type: 'text', content: "DORIS@SFYF.CN" },
+      { type: 'enter' },
+      { type: 'click', x: 450, y: 409 },
+      { type: 'text', content: "Abc123@@" },
+      { type: 'enter' },
+      { type: 'click', x: 106, y: 131 },
+      { type: 'click', x: 122, y: 190 },
+    ]
+    webWindow.loadURL('https://freightsmart.oocl.com/app/login?loginType=OOCL');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    if(webWindow.webContents.getURL() === 'https://freightsmart.oocl.com/app/login?loginType=OOCL'){
+      for (const action of loginActions) {
+        if (shouldStopReplay) break;
+        await executeAction(action, actionDelay);
+      }
+    }
+  } catch (err) {
+    console.error('Failed to play recorded actions:', err);
+  }
+});
 
 // Execute each action
 async function executeAction(action, delayTime) {
