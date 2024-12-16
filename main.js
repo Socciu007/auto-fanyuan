@@ -698,10 +698,10 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         
         allSailing.push(enrichedData);
         totalSailing.push(enrichedData);
-        if(allSailing.length > 5){
-          await priceMSKAPI(allSailing);
-          allSailing.length = 0;
-        }
+        // if(allSailing.length > 5){
+        //   await priceMSKAPI(allSailing);
+        //   allSailing.length = 0;
+        // }
         
         console.log(`Completed processing destination: ${destination}`);
 
@@ -710,12 +710,13 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         continue; 
       }
     }
+    
+    // if(allSailing.length > 0){
+    //   await priceMSKAPI(allSailing);
+    // }
+    await new Promise(resolve => setTimeout(resolve, 5000));
     const convertedData = await convertMSK(totalSailing);
     console.log("results:",convertedData);
-    
-    if(allSailing.length > 0){
-      await priceMSKAPI(allSailing);
-    }
     
   } finally {
     isReplaying = false;
