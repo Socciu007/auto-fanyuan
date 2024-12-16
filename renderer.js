@@ -1,28 +1,28 @@
 let destinations = [
   "Alexandria Dekheila, Egypt",
-  "Antwerp (Antwerp), Belgium",
-  "Ashdod, Israel",
-  "Barcelona, Spain",
-  "Birgunj, Nepal",
-  "Bremerhaven (Bremen), Germany",
-  "Cape Town (Western Cape), South Africa",
-  "Colombo, Sri Lanka",
-  "Damietta, Egypt",
-  "Durban (KwaZulu-Natal), South Africa",
-  "Felixstowe, United Kingdom",
-  "Gdansk, Poland",
-  "Iquique, Chile",
-  "Jebel Ali, United Arab Emirates",
-  "Karachi, Pakistan",
-  "Guayaquil Urban Perimeter, Ecuador",
-  "Le Havre (Seine-Maritime), France",
-  "Limassol, Cyprus",
-  "Mersin, Turkey",
-  "Jawaharlal Nehru (MAHARASHTRA), India",
-  "Port Said, Egypt",
-  "Rotterdam (Zuid-Holland), Netherlands",
-  "Southampton (Massachusetts), United States",
-  "Port Said East, Egypt",
+  // "Antwerp (Antwerp), Belgium",
+  // "Ashdod, Israel",
+  // "Barcelona, Spain",
+  // "Birgunj, Nepal",
+  // "Bremerhaven (Bremen), Germany",
+  // "Cape Town (Western Cape), South Africa",
+  // "Colombo, Sri Lanka",
+  // "Damietta, Egypt",
+  // "Durban (KwaZulu-Natal), South Africa",
+  // "Felixstowe, United Kingdom",
+  // "Gdansk, Poland",
+  // "Iquique, Chile",
+  // "Jebel Ali, United Arab Emirates",
+  // "Karachi, Pakistan",
+  // "Guayaquil Urban Perimeter, Ecuador",
+  // "Le Havre (Seine-Maritime), France",
+  // "Limassol, Cyprus",
+  // "Mersin, Turkey",
+  // "Jawaharlal Nehru (MAHARASHTRA), India",
+  // "Port Said, Egypt",
+  // "Rotterdam (Zuid-Holland), Netherlands",
+  // "Southampton (Massachusetts), United States",
+  // "Port Said East, Egypt",
 ]; 
 
 function initializeTagsInput() {
@@ -170,7 +170,7 @@ async function playRecorded() {
       toLocations: destinations, // Use destinations array
       cargoType: document.getElementById("cargoType").value,
       weight: document.getElementById("weight").value,
-      date: document.getElementById("dateInput").value,
+      date: new Date().toISOString().split('T')[0],
     };
     
     console.log('Form data being sent:', formData);
@@ -182,5 +182,39 @@ async function playRecorded() {
   }
 }
 
-// Ensure event listeners are initialized when the page loads
-document.addEventListener('DOMContentLoaded', initializeTagsInput);
+function schedulePlayAllActions() {
+  const now = new Date();
+  const currentHour = now.getHours();
+  const currentMinute = now.getMinutes();
+
+  if (currentHour >= 9 && currentHour < 18) {
+    if (currentMinute === 0) { 
+      playRecorded().then(() => {
+        setTimeout(schedulePlayAllActions, 3 * 60 * 60 * 1000); 
+      });
+    } else {
+      setTimeout(schedulePlayAllActions, 60000); 
+    }
+  } else {
+    setTimeout(schedulePlayAllActions, 60 * 60 * 1000); 
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeTagsInput();
+  schedulePlayAllActions();
+});
+
+// async function playRecordedOOCL() {
+//   try {
+//     var formData = {
+//       fromLocation: "Shanghai, China",
+//       toLocations: "Singapore, Singapore", 
+//     };
+//     await window.electronAPI.minimizeWindow();
+//     await new Promise(resolve => setTimeout(resolve, 1000));
+//     await window.electronAPI.playAllActionsOOCL(formData);
+//   } catch (err) {
+//     console.error('Failed to play recorded actions:', err);
+//   }
+// }
