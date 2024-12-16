@@ -275,25 +275,10 @@ async function convertMSK(allEnrichedData) {
     return acc;
   }, {});
 
-  const dataDir = path.join(__dirname, 'route_data');
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir);
-  }
-
   for (const [routeName, routeData] of Object.entries(groupedByRoute)) {
     if (routeName && routeData.length > 0) {
       try {
-        const timestamp = moment().format('YYYY-MM-DD_HH-mm-ss');
-        const fileName = `${routeName}_${timestamp}.json`;
-        const filePath = path.join(dataDir, fileName);
-        
-        fs.writeFileSync(
-          filePath, 
-          JSON.stringify(routeData, null, 2)
-        );
-        console.log(`Saved data for route ${routeName} to ${fileName}`);
-
-         const response = await axios.post('https://71854e34.r11.cpolar.top/interface/freight/saveBychrome', 
+         const response = await axios.post('https://www.dadaex.cn/api/interface/freight/saveBychrome', 
            { results: routeData }
          );
         console.log(`Data sent successfully for route ${routeName}:`, response.data);
