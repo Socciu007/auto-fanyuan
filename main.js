@@ -5,6 +5,7 @@ const robot = require('robotjs');
 const fetch = require('node-fetch');
 const axios = require('axios');
 let robotProcess = null;  // 存储子进程的引用
+const cron = require('node-cron');
 
 const moment = require('moment');
 const { convertMSK } = require('./mskConverter');
@@ -130,7 +131,9 @@ function createWindow() {
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
-
+cron.schedule('0 9-18/2 * * *', () => {
+  mainWindow.webContents.send('auto-start');
+});
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
@@ -225,13 +228,12 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
 async function navigateAndWait(url, retryCount = 0) {
   return new Promise(async (resolve, reject) => {
     try {
-      // Định nghĩa handleNavigationFailure trước khi sử dụng
+
       const handleNavigationFailure = async () => {
         if (retryCount < 1) {
           clearTimeout(timeout);
           console.log('Navigation timeout, attempting retry...');
           
-          // Kiểm tra xem trang đã load thành công chưa trước khi retry
           const currentURL = webWindow.webContents.getURL();
           if (currentURL === url) {
             console.log('Page already loaded successfully');
@@ -698,10 +700,10 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         
         allSailing.push(enrichedData);
         totalSailing.push(enrichedData);
-        // if(allSailing.length > 5){
-        //   await priceMSKAPI(allSailing);
-        //   allSailing.length = 0;
-        // }
+        if(allSailing.length > 5){
+          await priceMSKAPI(allSailing);
+          allSailing.length = 0;
+        }
         
         console.log(`Completed processing destination: ${destination}`);
 
@@ -719,6 +721,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     const convertedData = await convertMSK(totalSailing);
     console.log("results:",convertedData);
   } finally {
+    await navigateAndWait('https://www.maersk.com.cn/book/');
     isReplaying = false;
     shouldStopReplay = false;
   }
