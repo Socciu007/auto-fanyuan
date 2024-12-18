@@ -131,7 +131,10 @@ function createWindow() {
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
-cron.schedule('0 9-18/2 * * *', () => {
+// cron.schedule('0 9-18/2 * * *', () => {
+//   mainWindow.webContents.send('auto-start');
+// });
+cron.schedule('0 9-17 * * *', () => {
   mainWindow.webContents.send('auto-start');
 });
 // This method will be called when Electron has finished
@@ -468,37 +471,37 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 140, y: 270 }
   ];
   let dynamicBookingActions2 = [
-    { type: 'click', x: 155, y: 657 },
+    { type: 'click', x: 155, y: 588 },
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 144, y: 712 },
+    { type: 'click', x: 144, y: 644 },
     { type: 'click', x: 1180, y: 569 },
-    { type: 'click', x: 170, y: 263 },
+    { type: 'click', x: 192, y: 195 },
     { type: 'text', content: '20 Dry Standard'},
-    { type:'click', x: 179, y: 347},
-    { type:'click', x: 629, y: 286},
+    { type:'click', x: 179, y: 280},
+    { type:'click', x: 629, y: 220},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 605, y: 514},
-    { type:'click', x: 171, y: 600},
+    { type:'click', x: 605, y: 442},
+    { type:'click', x: 171, y: 533},
     { type: 'text', content: '40 Dry Standard'},
-    { type:'click', x: 193, y: 689},
-    { type:'click', x: 623, y: 626},
+    { type:'click', x: 193, y: 620},
+    { type:'click', x: 623, y: 557},
     { type: 'text', content: formData.weight },
     { type:'click', x: 1181, y: 760},
-    { type:'click', x: 565, y: 216},
-    { type:'click', x: 207, y: 260},
+    { type:'click', x: 565, y: 146},
+    { type:'click', x: 207, y: 192},
     { type: 'text', content: '40 Dry High'},
-    { type:'click', x: 175, y: 345},
-    { type:'click', x: 620, y: 283},
+    { type:'click', x: 175, y: 272},
+    { type:'click', x: 620, y: 213},
     { type: 'text', content: formData.weight },
-    { type:'click', x: 71, y: 672},
+    { type:'click', x: 71, y: 602},
     { type:'click', x: 1183, y: 760},
-    { type:'click', x: 195, y: 426},
-    { type:'click', x: 222, y: 122},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y - 215},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y - 215},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y - 215},
+    { type:'click', x: 195, y: 361},
+    { type:'click', x: 222, y: 399},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y + 65},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 65},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 65},
     // { type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 140, y: 600}
+    { type: 'click', x: 140, y: 523}
   ];
   let dynamicBookingActions3 = [
     { type: 'click', x: 107, y: 699 },  
