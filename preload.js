@@ -15,5 +15,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   fetchPortSuggestions: (query) => ipcRenderer.invoke('fetch-port-suggestions', query),
   // playAllActionsOOCL: (formData) => ipcRenderer.invoke('play-all-actions-oocl', formData),
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
-  onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
+  onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback())
 });
