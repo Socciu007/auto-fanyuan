@@ -6,7 +6,6 @@ const fetch = require('node-fetch');
 const axios = require('axios');
 const cron = require('node-cron');
 let robotProcess = null;  // 存储子进程的引用
-const cron = require('node-cron');
 
 const moment = require('moment');
 const { convertMSK } = require('./mskConverter');
