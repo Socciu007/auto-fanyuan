@@ -1,3 +1,4 @@
+
 let destinations = [
   "Alexandria Dekheila, Egypt",
   // "Antwerp (Antwerp), Belgium",
@@ -182,28 +183,10 @@ async function playRecorded() {
   }
 }
 
-function schedulePlayAllActions() {
-  const now = new Date();
-  const currentHour = now.getHours();
-  const currentMinute = now.getMinutes();
-
-  if (currentHour >= 9 && currentHour < 18) {
-    if (currentMinute === 0) { 
-      playRecorded().then(() => {
-        setTimeout(schedulePlayAllActions, 3 * 60 * 60 * 1000); 
-      });
-    } else {
-      setTimeout(schedulePlayAllActions, 60000); 
-    }
-  } else {
-    setTimeout(schedulePlayAllActions, 60 * 60 * 1000); 
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  initializeTagsInput();
-  schedulePlayAllActions();
+window.electronAPI.onAutoStart(() => {
+  playRecorded();
 });
+
 
 // async function playRecordedOOCL() {
 //   try {

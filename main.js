@@ -4,6 +4,7 @@ const path = require('node:path')
 const robot = require('robotjs');
 const fetch = require('node-fetch');
 const axios = require('axios');
+const cron = require('node-cron');
 let robotProcess = null;  // 存储子进程的引用
 
 const moment = require('moment');
@@ -130,6 +131,10 @@ function createWindow() {
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
+cron.schedule('0 9-18/2 * * *', () => {
+  mainWindow.webContents.send('auto-start');
+});
+
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
