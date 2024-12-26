@@ -504,37 +504,37 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 140, y: 523}
   ];
   let dynamicBookingActions3 = [
-    { type: 'click', x: 107, y: 699 },  
+    { type: 'click', x: 107, y: 635 },  
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 170, y: 750 },
+    { type: 'click', x: 170, y: 686 },
     { type: 'click', x: 1181, y: 628 },
-    { type: 'click', x: 193, y: 303 },
+    { type: 'click', x: 193, y: 237 },
     { type: 'text', content: '20 Dry Standard'},
-    { type: 'click', x: 216, y: 388 },
-    { type: 'click', x: 629, y: 326 },
+    { type: 'click', x: 216, y: 321 },
+    { type: 'click', x: 629, y: 256 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 608, y: 553 },
-    { type: 'click', x: 186, y: 642 },
+    { type: 'click', x: 608, y: 480 },
+    { type: 'click', x: 186, y: 571 },
     { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 218, y: 728 },
-    { type: 'click', x: 628, y: 667 },
+    { type: 'click', x: 218, y: 660 },
+    { type: 'click', x: 628, y: 600 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1185, y: 732 },
-    { type: 'click', x: 590, y: 255 },
-    { type: 'click', x: 210, y: 298 },
+    { type: 'click', x: 590, y: 191 },
+    { type: 'click', x: 210, y: 230 },
     { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 189, y: 388 },
-    { type: 'click', x: 634, y: 322 },
+    { type: 'click', x: 189, y: 317 },
+    { type: 'click', x: 634, y: 260 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 70, y: 713 },
+    { type: 'click', x: 70, y: 644 },
     { type: 'click', x: 1184, y: 732 },
-    { type: 'click', x: 208, y: 467},
-    { type:'click', x: 222, y: 164},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y -175},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y -175},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y -175},
+    { type: 'click', x: 208, y: 403},
+    { type:'click', x: 222, y: 441},
+    { type: 'click', x: yearCoords.x , y: yearCoords.y +105},
+    { type: 'click', x: monthCoords.x, y: monthCoords.y +105},
+    { type: 'click', x: dateCoords.x, y: dateCoords.y +105},
     //{ type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 131, y: 635 }
+    { type: 'click', x: 131, y: 564 }
   ];
   
   let isFirstIteration = true;
@@ -573,7 +573,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
         if (isShowPopUp) {
-          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 490);
+          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 445);
           if(isShowPopUp2){
             for (const action of dynamicBookingActions3) {
               if (shouldStopReplay) break;
