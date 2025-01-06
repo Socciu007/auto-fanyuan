@@ -260,7 +260,8 @@ async function convertMSK(allEnrichedData) {
           schedule: dateOfWeek,
           gp20: gp20,
           gp40: gp40,
-          hq40: hq40  
+          hq40: hq40,
+          uid: 4433
         });
       }
     }
