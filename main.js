@@ -13,25 +13,25 @@ const fs = require('fs');
 
 //year index
 let yearindex = [
-  {x: 140, y: 425 }, 
-  {x: 270, y: 425 }, 
-  {x: 140, y: 450 },
-  {x: 270, y: 450 },
+  { x: 140, y: 425 },
+  { x: 270, y: 425 },
+  { x: 140, y: 450 },
+  { x: 270, y: 450 },
 ];
 //month index
 let monthindex = [
-  {x: 115, y: 370 },  
-  {x: 205, y: 370 }, 
-  {x: 295, y: 370 }, 
-  {x: 115, y: 400 },
-  {x: 205, y: 400 },
-  {x: 295, y: 400 },
-  {x: 115, y: 425 },
-  {x: 205, y: 425 },
-  {x: 295, y: 425 },
-  {x: 115, y: 450 },
-  {x: 205, y: 450 },
-  {x: 295, y: 450 }
+  { x: 115, y: 370 },
+  { x: 205, y: 370 },
+  { x: 295, y: 370 },
+  { x: 115, y: 400 },
+  { x: 205, y: 400 },
+  { x: 295, y: 400 },
+  { x: 115, y: 425 },
+  { x: 205, y: 425 },
+  { x: 295, y: 425 },
+  { x: 115, y: 450 },
+  { x: 205, y: 450 },
+  { x: 295, y: 450 }
 ];
 //date index
 let dateindex = [
@@ -111,7 +111,7 @@ function createWindow() {
     },
 
   });
-  
+
   //webWindow.loadURL('https://accounts.maersk.com/ocean-maeu-cn/auth/login');
   webWindow.loadURL('https://www.maersk.com.cn/book/')
   // Create the browser window.
@@ -178,7 +178,7 @@ function getDateCoordinates(day, month, year) {
 
   // Create a Date object for the first day of the month
   const firstDayOfMonth = new Date(year, month - 1, 1);
-  
+
   // Determine the day of the week for the first day of the month (0: Sunday, 1: Monday, ..., 6: Saturday)
   const startDayOfWeek = (firstDayOfMonth.getDay() + 6) % 7; // Adjust to make Monday 0 and Sunday 6
 
@@ -186,16 +186,16 @@ function getDateCoordinates(day, month, year) {
   const positionInGrid = startDayOfWeek + (day - 1);
   let row = Math.floor(positionInGrid / 7);
   const column = positionInGrid % 7;
-  
+
   // Increment row by 1 if startDayOfWeek is 0 (Sunday)
   if (startDayOfWeek === 0) {
-      row += 1;
+    row += 1;
   }
 
   // Determine the index in the `dateindex` array
   const index = row * 7 + column;
   const coordinates = dateindex[index];
-  
+
   // Return coordinates if they exist; otherwise, return null
   return coordinates ? { x: coordinates.x, y: coordinates.y } : null;
 }
@@ -204,12 +204,12 @@ function getDateCoordinates(day, month, year) {
 //check show pop up
 async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   const startTime = Date.now();
-  const checkInterval = 500; 
+  const checkInterval = 500;
   console.log('Start check pop up');
-  
+
   while (Date.now() - startTime < timeout) {
     if (shouldStopReplay) break;
-    
+
     try {
       const color = robot.getPixelColor(x, y);
       if (color === expectedButtonColor) {
@@ -220,10 +220,10 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
     } catch (error) {
       console.log('Error checking pixel color:', error);
     }
-    
+
     await new Promise(resolve => setTimeout(resolve, checkInterval));
   }
-  
+
   console.log('Not found pop up');
   return false;
 }
@@ -236,16 +236,16 @@ async function navigateAndWait(url, retryCount = 0) {
         if (retryCount < 1) {
           clearTimeout(timeout);
           console.log('Navigation timeout, attempting retry...');
-          
+
           const currentURL = webWindow.webContents.getURL();
           if (currentURL === url) {
             console.log('Page already loaded successfully');
             resolve();
             return;
           }
-          
+
           await new Promise(resolve => setTimeout(resolve, 2000));
-          
+
           try {
             const result = await navigateAndWait(url, retryCount + 1);
             resolve(result);
@@ -298,7 +298,7 @@ ipcMain.handle('minimize-window', () => {
 ipcMain.handle('fetch-port-suggestions', async (event, query) => {
   try {
     const encodedQuery = encodeURIComponent(query).replace(/%20/g, '+');
-    
+
     const response = await fetch(
       `https://api.maersk.com/synergy/reference-data/geography/locations?cityName=${encodedQuery}&pageSize=30&sort=cityName&type=city`,
       {
@@ -336,24 +336,24 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   const monthCoords = monthindex[month - 1];
 
   let dynamicBookingActions5 = [
-    { type: 'click', x: 155, y: 361},  
+    { type: 'click', x: 155, y: 361 },
     { type: 'text', content: formData.cargoType },
     { type: 'click', x: 155, y: 425 },
     { type: 'click', x: 155, y: 619 },
-    { type: 'text', content: '20 Dry Standard'},
+    { type: 'text', content: '20 Dry Standard' },
     { type: 'click', x: 155, y: 704 },
     { type: 'click', x: 625, y: 642 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1180, y: 648 },
     { type: 'click', x: 608, y: 224 },
     { type: 'click', x: 232, y: 314 },
-    { type: 'text', content: '40 Dry Standard'},
+    { type: 'text', content: '40 Dry Standard' },
     { type: 'click', x: 195, y: 402 },
     { type: 'click', x: 625, y: 337 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 584, y: 574 },
     { type: 'click', x: 193, y: 619 },
-    { type: 'text', content: '40 Dry High'},
+    { type: 'text', content: '40 Dry High' },
     { type: 'click', x: 200, y: 700 },
     { type: 'click', x: 619, y: 644 },
     { type: 'text', content: formData.weight },
@@ -361,10 +361,10 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 72, y: 385 },
     { type: 'click', x: 1180, y: 740 },
     { type: 'click', x: 195, y: 143 },
-    { type:'click', x: 223, y: 185},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y -155},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y -155},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y -155},
+    { type: 'click', x: 223, y: 185 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y - 155 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y - 155 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y - 155 },
     { type: 'click', x: 186, y: 313 }
   ];
   let dynamicBookingActions6 = [
@@ -373,74 +373,74 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 144, y: 683 },
     { type: 'click', x: 1180, y: 569 },
     { type: 'click', x: 144, y: 235 },
-    { type: 'text', content: '20 Dry Standard'},
-    { type:'click', x: 179, y: 323},
-    { type:'click', x: 625, y: 261},
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'click', x: 179, y: 323 },
+    { type: 'click', x: 625, y: 261 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 605, y: 487},
-    { type:'click', x: 171, y: 573},
-    { type: 'text', content: '40 Dry Standard'},
-    { type:'click', x: 193, y: 661},
-    { type:'click', x: 625, y: 230},
+    { type: 'click', x: 605, y: 487 },
+    { type: 'click', x: 171, y: 573 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'click', x: 193, y: 661 },
+    { type: 'click', x: 625, y: 230 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 1181, y: 760},
-    { type:'click', x: 615, y: 191},
-    { type:'click', x: 207, y: 234},
-    { type: 'text', content: '40 Dry High'},
-    { type:'click', x: 175, y: 318},
-    { type:'click', x: 625, y: 257},
+    { type: 'click', x: 1181, y: 760 },
+    { type: 'click', x: 615, y: 191 },
+    { type: 'click', x: 207, y: 234 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'click', x: 175, y: 318 },
+    { type: 'click', x: 625, y: 257 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 71, y: 645},
-    { type:'click', x: 1183, y: 760},
-  
-    { type:'click', x: 195, y: 399},
-    { type:'click', x: 222, y: 442},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y + 105},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105},
-    { type: 'click', x: 140, y: 569}
+    { type: 'click', x: 71, y: 645 },
+    { type: 'click', x: 1183, y: 760 },
+
+    { type: 'click', x: 195, y: 399 },
+    { type: 'click', x: 222, y: 442 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 105 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105 },
+    { type: 'click', x: 140, y: 569 }
   ];
   let dynamicBookingActions7 = [
-    { type: 'click', x: 107, y: 676 },  
+    { type: 'click', x: 107, y: 676 },
     { type: 'text', content: formData.cargoType },
     { type: 'click', x: 170, y: 764 },
     { type: 'click', x: 1181, y: 628 },
     { type: 'click', x: 193, y: 304 },
-    { type: 'text', content: '20 Dry Standard'},
+    { type: 'text', content: '20 Dry Standard' },
     { type: 'click', x: 216, y: 389 },
     { type: 'click', x: 472, y: 401 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 608, y: 613 },
     { type: 'click', x: 186, y: 737 },
-    { type: 'text', content: '40 Dry Standard'},
+    { type: 'text', content: '40 Dry Standard' },
     { type: 'click', x: 1184, y: 685 },
     { type: 'click', x: 218, y: 179 },
     { type: 'click', x: 456, y: 195 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 590, y: 476 },
     { type: 'click', x: 210, y: 533 },
-    { type: 'text', content: '40 Dry High'},
+    { type: 'text', content: '40 Dry High' },
     { type: 'click', x: 189, y: 612 },
     { type: 'click', x: 465, y: 634 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1184, y: 690 },
     { type: 'click', x: 70, y: 374 },
-    { type: 'click', x: 208, y: 775},
-    { type:'click', x: 222, y: 470},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y + 130},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y +130},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y +130},
+    { type: 'click', x: 208, y: 775 },
+    { type: 'click', x: 222, y: 470 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 130 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 130 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 130 },
     { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 131, y: 298 }
   ];
-  
+
   let dynamicBookingActions1 = [
-    { type: 'click', x: 155, y: 323 },  
+    { type: 'click', x: 155, y: 323 },
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 155, y: 402 },
+    { type: 'enter' },
     { type: 'click', x: 155, y: 581 },
-    { type: 'text', content: '20 Dry Standard'},
-    { type: 'click', x: 155, y: 660 },
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'enter' },
     //{ type: 'click', x: 470, y: 675 },
     { type: 'click', x: 634, y: 605 },
     { type: 'text', content: formData.weight },
@@ -448,24 +448,23 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     //{ type: 'click', x: 608, y: 244 },
     { type: 'click', x: 613, y: 187 },
     { type: 'click', x: 140, y: 276 },
-    { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 195, y: 362 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'enter' },
     { type: 'click', x: 628, y: 300 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 595, y: 532 },
     { type: 'click', x: 206, y: 578 },
-    { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 200, y: 661 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'enter' },
     { type: 'click', x: 632, y: 601 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1182, y: 675 },
     { type: 'click', x: 72, y: 346 },
-    
     { type: 'click', x: 205, y: 746 },
-    { type:'click', x: 218, y: 439},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y + 105},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105},
+    { type: 'click', x: 218, y: 439 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 105 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105 },
     { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 140, y: 270 }
   ];
@@ -475,69 +474,102 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'enter' },
     { type: 'click', x: 1180, y: 641 },
     { type: 'click', x: 192, y: 195 },
-    { type: 'text', content: '20 Dry Standard'},
-    { type:'click', x: 179, y: 280},
-    { type:'click', x: 629, y: 220},
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 629, y: 220 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 605, y: 442},
-    { type:'click', x: 171, y: 533},
-    { type: 'text', content: '40 Dry Standard'},
-    { type:'click', x: 193, y: 620},
-    { type:'click', x: 623, y: 557},
+    { type: 'click', x: 605, y: 442 },
+    { type: 'click', x: 171, y: 533 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 623, y: 557 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 1181, y: 760},
-    { type:'click', x: 565, y: 146},
-    { type:'click', x: 207, y: 192},
-    { type: 'text', content: '40 Dry High'},
-    { type:'click', x: 175, y: 272},
-    { type:'click', x: 620, y: 213},
+    { type: 'click', x: 1181, y: 760 },
+    { type: 'click', x: 565, y: 146 },
+    { type: 'click', x: 207, y: 192 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'enter' },
+    { type: 'click', x: 620, y: 213 },
     { type: 'text', content: formData.weight },
-    { type:'click', x: 71, y: 602},
-    { type:'click', x: 1183, y: 760},
-    { type:'click', x: 195, y: 361},
-    { type:'click', x: 222, y: 399},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y + 65},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y + 65},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y + 65},
+    { type: 'click', x: 71, y: 602 },
+    { type: 'click', x: 1183, y: 760 },
+    { type: 'click', x: 195, y: 361 },
+    { type: 'click', x: 222, y: 399 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 65 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 65 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 65 },
     // { type: 'click', x: 1184, y: 752 },
-    { type: 'click', x: 140, y: 523}
+    { type: 'click', x: 140, y: 523 }
   ];
   let dynamicBookingActions3 = [
-    { type: 'click', x: 107, y: 635 },  
+    { type: 'click', x: 107, y: 630 },
     { type: 'text', content: formData.cargoType },
-    { type: 'click', x: 170, y: 686 },
+    { type: 'enter' },
     { type: 'click', x: 1181, y: 628 },
     { type: 'click', x: 193, y: 237 },
-    { type: 'text', content: '20 Dry Standard'},
-    { type: 'click', x: 216, y: 321 },
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'enter' },
     { type: 'click', x: 629, y: 256 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 608, y: 480 },
     { type: 'click', x: 186, y: 571 },
-    { type: 'text', content: '40 Dry Standard'},
-    { type: 'click', x: 218, y: 660 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'enter' },
     { type: 'click', x: 628, y: 600 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1185, y: 732 },
     { type: 'click', x: 590, y: 191 },
     { type: 'click', x: 210, y: 230 },
-    { type: 'text', content: '40 Dry High'},
-    { type: 'click', x: 189, y: 317 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'enter' },
     { type: 'click', x: 634, y: 260 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 70, y: 644 },
     { type: 'click', x: 1184, y: 732 },
-    { type: 'click', x: 208, y: 403},
-    { type:'click', x: 222, y: 441},
-    { type: 'click', x: yearCoords.x , y: yearCoords.y +105},
-    { type: 'click', x: monthCoords.x, y: monthCoords.y +105},
-    { type: 'click', x: dateCoords.x, y: dateCoords.y +105},
+    { type: 'click', x: 208, y: 403 },
+    { type: 'click', x: 222, y: 441 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 105 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 105 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 105 },
     //{ type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 131, y: 564 }
   ];
-  
+
+  let dynamicBookingActions4 = [
+    { type: 'click', x: 107, y: 655 },
+    { type: 'text', content: formData.cargoType },
+    { type: 'enter' },
+    { type: 'click', x: 1181, y: 628 },
+    { type: 'click', x: 193, y: 263 },
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 629, y: 287 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 608, y: 510 },
+    { type: 'click', x: 186, y: 601 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 628, y: 626 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 1185, y: 732 },
+    { type: 'click', x: 590, y: 212 },
+    { type: 'click', x: 210, y: 259 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'enter' },
+    { type: 'click', x: 627, y: 284 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 72, y: 671 },
+    { type: 'click', x: 1184, y: 732 },
+    { type: 'click', x: 195, y: 433 },
+    { type: 'click', x: 222, y: 124 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 215 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 215 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 215 },
+    { type: 'click', x: 141, y: 593 }
+  ];
+
   let isFirstIteration = true;
-  
+
   let allSailing = [];
   let totalSailing = [];
 
@@ -549,7 +581,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     // }
     await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
 
-    for (const destination of formData.toLocations){
+    for (const destination of formData.toLocations) {
       try {
         //gotoBookingAction
         await navigateAndWait('https://www.maersk.com.cn/book/');
@@ -581,19 +613,27 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
         if (isShowPopUp) {
-          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 465);
-          if(isShowPopUp2){
-            for (const action of dynamicBookingActions3) {
-              if (shouldStopReplay) break;
-              await executeAction(action, actionDelay);
+          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 435);
+          if (isShowPopUp2) {
+            const isShowPopUp3 = await checkShowPopUp(5000, 'd3ecf9', 543, 465);
+            if (isShowPopUp3) {
+              for (const action of dynamicBookingActions4) {
+                if (shouldStopReplay) break;
+                await executeAction(action, actionDelay);
+              }
+            } else {
+              for (const action of dynamicBookingActions3) {
+                if (shouldStopReplay) break;
+                await executeAction(action, actionDelay);
+              }
             }
-          }else{
+          } else {
             for (const action of dynamicBookingActions2) {
               if (shouldStopReplay) break;
               await executeAction(action, actionDelay);
             }
           }
-          
+
         } else {
           for (const action of dynamicBookingActions1) {
             if (shouldStopReplay) break;
@@ -702,35 +742,35 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   }
 })();
         `);
-        
+
         const enrichedData = {
           fromLocation: formData.fromLocation,
           toLocation: destination,
           sailings: sailingData
         };
-        
+
         allSailing.push(enrichedData);
         totalSailing.push(enrichedData);
-        if(allSailing.length > 5){
+        if (allSailing.length > 5) {
           await priceMSKAPI(allSailing);
           allSailing.length = 0;
         }
-        
+
         console.log(`Completed processing destination: ${destination}`);
 
       } catch (error) {
         console.error(`Error processing destination ${destination}:`, error);
-        continue; 
+        continue;
       }
     }
-    
-    if(allSailing.length > 0){
+
+    if (allSailing.length > 0) {
       await priceMSKAPI(allSailing);
     }
-    
+
     await new Promise(resolve => setTimeout(resolve, 10000));
     const convertedData = await convertMSK(totalSailing);
-    console.log("results:",convertedData);
+    console.log("results:", convertedData);
   } finally {
     await navigateAndWait('https://www.maersk.com.cn');
     isReplaying = false;
@@ -739,9 +779,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
 });
 
 // Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
-async function priceMSKAPI(data){
+async function priceMSKAPI(data) {
   try {
-    
+
     const response = await axios.post('https://www.dadaex.cn/api/vn/masker/createMaskFreight', data);
     await axios.post('https://vn.dadaex.cn/api/binapi/msk-prices', data);
 
