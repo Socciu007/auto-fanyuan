@@ -1,4 +1,3 @@
-
 let destinations = [
   "Alexandria Dekheila, Egypt",
   "Antwerp (Antwerp), Belgium",
@@ -25,6 +24,11 @@ let destinations = [
   "Southampton (Massachusetts), United States",
   "Port Said East, Egypt",
 ]; 
+
+let fromLocations = [
+  "Shanghai (Shanghai), China",
+  "Shenzhen (Guangdong), China"
+];
 
 function initializeTagsInput() {
   const input = document.getElementById('toLocation');
@@ -166,18 +170,20 @@ function initializeTagsInput() {
 
 async function playRecorded() {
   try {
-    var formData = {
-      fromLocation: document.getElementById("fromLocation").value,
-      toLocations: destinations, // Use destinations array
-      cargoType: document.getElementById("cargoType").value,
-      weight: document.getElementById("weight").value,
-      date: new Date().toISOString().split('T')[0],
-    };
-    
-    console.log('Form data being sent:', formData);
-    await window.electronAPI.minimizeWindow();
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    await window.electronAPI.playAllActions(formData);
+    for (const fromLocation of fromLocations) {
+        var formData = {
+          fromLocation: fromLocation,
+          toLocations: destinations,
+          cargoType: document.getElementById("cargoType").value,
+          weight: document.getElementById("weight").value,
+          date: new Date().toISOString().split('T')[0],
+        };
+        
+        console.log('Form data being sent:', formData);
+        await window.electronAPI.minimizeWindow();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await window.electronAPI.playAllActions(formData);
+    }
   } catch (err) {
     console.error('Failed to play recorded actions:', err);
   }
