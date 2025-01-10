@@ -23,11 +23,32 @@ let destinations = [
   "Rotterdam (Zuid-Holland), Netherlands",
   "Southampton (Massachusetts), United States",
   "Port Said East, Egypt",
-]; 
+];
+
+let destinationsShekou = [
+  "Genoa (Genova), Italy",
+  "Istanbul, Turkey",
+  "Poti, Georgia",
+  "Haifa, Israel",
+  "Gemlik, Turkey",
+  "Koper, Slovenia",
+  "Piraeus, Greece",
+  "Rijeka, Croatia",
+  "Limassol, Cyprus",
+  "Dublin, Ireland",
+  "Lisbon, Portugal",
+  "Bremerhaven (Bremen), Germany"
+];
+
+let destinationsYantian = [
+  "Fos sur Mer (Bouches-du-Rhone), France",
+  "Gdansk, Poland"
+];
 
 let fromLocations = [
   "Shanghai (Shanghai), China",
-  "Shenzhen (Guangdong), China"
+  "Shekou (Guangdong), China",
+  "Yantian (Guangdong), China"
 ];
 
 function initializeTagsInput() {
@@ -37,11 +58,11 @@ function initializeTagsInput() {
   let debounceTimer;
 
   // Handle input to display suggestions
-  input.addEventListener('input', async function() {
+  input.addEventListener('input', async function () {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(async () => {
       const query = this.value.trim();
-      
+
       if (query.length < 2) {
         suggestionsDiv.style.display = 'none';
         return;
@@ -62,7 +83,7 @@ function initializeTagsInput() {
   function showSuggestions(cities) {
     suggestionsDiv.innerHTML = '';
     let firstItem = null;
-    
+
     if (!cities || !Array.isArray(cities) || cities.length === 0) {
       const notFoundDiv = document.createElement('div');
       notFoundDiv.className = 'suggestion-item not-found';
@@ -71,7 +92,7 @@ function initializeTagsInput() {
       suggestionsDiv.style.display = 'block';
       return;
     }
-  
+
     cities.forEach((city, index) => {
       if (city && city.cityName && city.countryName) {
         const div = document.createElement('div');
@@ -80,30 +101,30 @@ function initializeTagsInput() {
           div.className += ' selected';
           firstItem = div;
         }
-  
+
         // Format location with regionName if available
         let locationText = city.cityName;
         if (city.regionName) {
           locationText += ` (${city.regionName})`;
         }
         locationText += `, ${city.countryName}`;
-        
+
         div.textContent = locationText;
-        
+
         div.addEventListener('click', () => {
           addDestination(locationText);
         });
-        
+
         div.addEventListener('mouseover', () => {
           const selected = suggestionsDiv.querySelector('.selected');
           if (selected) selected.classList.remove('selected');
           div.classList.add('selected');
         });
-        
+
         suggestionsDiv.appendChild(div);
       }
     });
-    
+
     suggestionsDiv.style.display = 'block';
   }
 
@@ -116,15 +137,15 @@ function initializeTagsInput() {
         ${value}
         <span class="tag-close">&times;</span>
       `;
-      
-      tagElement.querySelector('.tag-close').addEventListener('click', function() {
+
+      tagElement.querySelector('.tag-close').addEventListener('click', function () {
         const index = destinations.indexOf(value);
         if (index > -1) {
           destinations.splice(index, 1);
         }
         tagElement.remove();
       });
-      
+
       tagsDisplay.appendChild(tagElement);
       input.value = '';
       suggestionsDiv.style.display = 'none';
@@ -132,7 +153,7 @@ function initializeTagsInput() {
   }
 
   // Handle Enter to add tag
-  input.addEventListener('keydown', function(e) {
+  input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();
       const selected = suggestionsDiv.querySelector('.selected');
@@ -144,7 +165,7 @@ function initializeTagsInput() {
       const items = suggestionsDiv.querySelectorAll('.suggestion-item:not(.not-found)');
       const selected = suggestionsDiv.querySelector('.selected');
       let nextIndex = 0;
-      
+
       items.forEach((item, index) => {
         if (item === selected) {
           if (e.key === 'ArrowDown') {
@@ -154,7 +175,7 @@ function initializeTagsInput() {
           }
         }
       });
-      
+
       if (selected) selected.classList.remove('selected');
       items[nextIndex].classList.add('selected');
     }
@@ -171,18 +192,24 @@ function initializeTagsInput() {
 async function playRecorded() {
   try {
     for (const fromLocation of fromLocations) {
-        var formData = {
-          fromLocation: fromLocation,
-          toLocations: destinations,
-          cargoType: document.getElementById("cargoType").value,
-          weight: document.getElementById("weight").value,
-          date: new Date().toISOString().split('T')[0],
-        };
-        
-        console.log('Form data being sent:', formData);
-        await window.electronAPI.minimizeWindow();
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await window.electronAPI.playAllActions(formData);
+      let toLocations;
+      if (fromLocation.includes("Shanghai")) {
+        toLocations = destinations;
+      } else if (fromLocation.includes("Shekou")) {
+        toLocations = destinationsShekou;
+      } else if (fromLocation.includes("Yantian")) {
+        toLocations = destinationsYantian;
+      }
+      var formData = {
+        fromLocation: fromLocation,
+        toLocations: toLocations,
+        cargoType: document.getElementById("cargoType").value,
+        weight: document.getElementById("weight").value,
+        date: new Date().toISOString().split('T')[0],
+      };
+      await window.electronAPI.minimizeWindow();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await window.electronAPI.playAllActions(formData);
     }
   } catch (err) {
     console.error('Failed to play recorded actions:', err);
@@ -198,7 +225,7 @@ window.electronAPI.onAutoStart(() => {
 //   try {
 //     var formData = {
 //       fromLocation: "Shanghai, China",
-//       toLocations: "Singapore, Singapore", 
+//       toLocations: "Singapore, Singapore",
 //     };
 //     await window.electronAPI.minimizeWindow();
 //     await new Promise(resolve => setTimeout(resolve, 1000));

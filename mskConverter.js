@@ -9,8 +9,9 @@ const portMap = {
   "TUGHLAKABAD": "ICD TUGHLAKABAD",
   "GUAYAQUIL URBAN PERIMETER": "GUAYAQUIL",
   "JAWAHARLAL NEHRU": "NHAVA SHEVA",
-  "PORT SAID EAST" : "PORT SAID",
-  "ALEXANDRIA DEKHEILA": "ALEXANDRIA"
+  "PORT SAID EAST": "PORT SAID",
+  "ALEXANDRIA DEKHEILA": "ALEXANDRIA",
+  "FOS SUR MER": "FOS"
 };
 
 const routeNameMap = {
@@ -21,7 +22,16 @@ const routeNameMap = {
   "LIMASSOL": "地中海线",
   "MERSIN": "地中海线",
   "PORT SAID": "地中海线",
-  
+  "GENOA": "地中海线",
+  "FOS": "地中海线",
+  "ISTANBUL": "地中海线",
+  "KOPER": "地中海线",
+  "POTI": "地中海线",
+  "PIRAEUS": "地中海线",
+  "RIJEKA": "地中海线",
+  "HAIFA": "地中海线",
+  "GEMLIK": "地中海线",
+
   "ANTWERP": "欧洲线",
   "BREMERHAVEN": "欧洲线",
   "FELIXSTOWE": "欧洲线",
@@ -29,20 +39,22 @@ const routeNameMap = {
   "LE HAVRE": "欧洲线",
   "ROTTERDAM": "欧洲线",
   "SOUTHAMPTON": "欧洲线",
-  
+  "DUBLIN": "欧洲线",
+  "LISBON": "欧洲线",
+
   "BIRGUNJ": "印巴线",
   "COLOMBO": "印巴线",
   "KARACHI": "印巴线",
   "NHAVA SHEVA": "印巴线",
-  
+
   "CAPE TOWN": "非洲线",
   "DURBAN": "非洲线",
-  
+
   "GUAYAQUIL": "南美线",
   "IQUIQUE": "南美线",
   "KINGSTON,AU": "南美线",
   "MANZANILLO": "南美线",
-  
+
   "JEBEL ALI": "中东线"
 };
 
@@ -146,7 +158,7 @@ async function fetchMaerskData(from, to, date) {
 
 async function convertMSK(allEnrichedData) {
   const results = [];
-  
+
   for (const enrichedData of allEnrichedData) {
     for (const sailingData of enrichedData.sailings) {
       const toLocation = enrichedData.toLocation;
@@ -207,11 +219,11 @@ async function convertMSK(allEnrichedData) {
           if (product.schedules && Array.isArray(product.schedules)) {
             for (const schedule of product.schedules) {
               const scheduleDetails = schedule.scheduleDetails;
-          
+
               if (Array.isArray(scheduleDetails)) {
                 for (const detail of scheduleDetails) {
-                  if (detail.transport?.voyageNumber === voyageNumber && 
-                      detail.fromLocation?.date === formattedDate) {
+                  if (detail.transport?.voyageNumber === voyageNumber &&
+                    detail.fromLocation?.date === formattedDate) {
                     serviceName = detail.serviceName || "";
                     break;
                   }
@@ -234,10 +246,21 @@ async function convertMSK(allEnrichedData) {
       const gp40 = Math.round(totalChargesByBasis['Container\n40 Dry Standard']);
       const hq40 = Math.round(totalChargesByBasis['Container\n40 Dry High']);
 
-      const startPort = portMap[startPortCode[0].toUpperCase()] || startPortCode[0].toUpperCase();
+      let startPort = portMap[startPortCode[0].toUpperCase()] || startPortCode[0].toUpperCase();
       const endPort = portMap[endPortCode[0].toUpperCase()] || endPortCode[0].toUpperCase();
 
       const routeName = routeNameMap[endPort] || "";
+      let startPortPier = "";
+
+      if (startPort === "SHANGHAI") {
+        startPortPier = "YANGSHAN"
+      } else if (startPort === "SHEKOU") {
+        startPort = "SHENZHEN"
+        startPortPier = "SHEKOU"
+      } else if (startPort === "YANTIAN") {
+        startPort = "SHENZHEN"
+        startPortPier = "YANTIAN"
+      }
 
       if (gp20 !== 0 && serviceName && serviceName.trim() !== "") {
         results.push({
@@ -245,7 +268,7 @@ async function convertMSK(allEnrichedData) {
           endPort: endPort,
           shipCompany: "MAERSK",
           transferPort: transferPort,
-          startPortPier: "",
+          startPortPier: startPortPier,
           endPortPier: "",
           routeName: routeName,
           code: serviceName,
@@ -279,9 +302,9 @@ async function convertMSK(allEnrichedData) {
   for (const [routeName, routeData] of Object.entries(groupedByRoute)) {
     if (routeName && routeData.length > 0) {
       try {
-         const response = await axios.post('https://www.dadaex.cn/api/interface/freight/saveBychrome', 
-           { results: routeData }
-         );
+        const response = await axios.post('https://www.dadaex.cn/api/interface/freight/saveBychrome',
+          { results: routeData }
+        );
         console.log(`Data sent successfully for route ${routeName}:`, response.data);
         await new Promise(resolve => setTimeout(resolve, 5000));
       } catch (error) {

@@ -1,5 +1,5 @@
-// Modules to control application life and create native browser window
-const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen } = require('electron')
+
+const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session } = require('electron')
 const path = require('node:path')
 const robot = require('robotjs');
 const fetch = require('node-fetch');
@@ -114,6 +114,9 @@ function createWindow() {
 
   //webWindow.loadURL('https://accounts.maersk.com/ocean-maeu-cn/auth/login');
   webWindow.loadURL('https://www.maersk.com.cn/book/')
+  session.defaultSession.on('will-download', (event, item, webContents) => {
+    event.preventDefault();
+  });
   // Create the browser window.
   mainWindow = new BrowserWindow({
     width: 800,
@@ -329,7 +332,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   isReplaying = true;
   shouldStopReplay = false;
   const delayBetweenArrays = 5000;
-  const actionDelay = 2000;
+  const actionDelay = 3000;
   const [year, month, day] = formData.date.split('-').map(Number);
   const dateCoords = getDateCoordinates(day, month, year);
   const yearCoords = yearindex[year - 2024];
@@ -585,7 +588,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
       try {
         //gotoBookingAction
         await navigateAndWait('https://www.maersk.com.cn/book/');
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise(resolve => setTimeout(resolve, 8000));
 
         let typeLocationActions = [
           { type: 'click', x: 142, y: 578 },
@@ -772,7 +775,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     const convertedData = await convertMSK(totalSailing);
     console.log("results:", convertedData);
   } finally {
-    await navigateAndWait('https://www.maersk.com.cn');
+    await navigateAndWait('https://www.maersk.com.cn/book/');
     isReplaying = false;
     shouldStopReplay = false;
   }
