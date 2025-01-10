@@ -337,7 +337,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   isReplaying = true;
   shouldStopReplay = false;
   const delayBetweenArrays = 5000;
-  const actionDelay = 3000;
+  const actionDelay = 2000;
   const [year, month, day] = formData.date.split('-').map(Number);
   const dateCoords = getDateCoordinates(day, month, year);
   const yearCoords = yearindex[year - 2024];
@@ -593,7 +593,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
       try {
         //gotoBookingAction
         await navigateAndWait('https://www.maersk.com.cn/book/');
-        await new Promise(resolve => setTimeout(resolve, 8000));
+        await new Promise(resolve => setTimeout(resolve, 5000));
 
         let typeLocationActions = [
           { type: 'click', x: 142, y: 578 },
