@@ -115,7 +115,12 @@ function createWindow() {
   //webWindow.loadURL('https://accounts.maersk.com/ocean-maeu-cn/auth/login');
   webWindow.loadURL('https://www.maersk.com.cn/book/')
   session.defaultSession.on('will-download', (event, item, webContents) => {
+    console.log("Blocked a new window request.");
     event.preventDefault();
+  });
+  webWindow.webContents.setWindowOpenHandler(() => {
+    console.log("Blocked a new window request.");
+    return { action: 'deny' };
   });
   // Create the browser window.
   mainWindow = new BrowserWindow({
