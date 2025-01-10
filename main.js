@@ -476,6 +476,39 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 140, y: 270 }
   ];
+  let dynamicBookingActions1_5 = [
+    { type: 'click', x: 155, y: 562 },
+    { type: 'text', content: formData.cargoType },
+    { type: 'enter' },
+    { type: 'click', x: 1180, y: 641 },
+    { type: 'click', x: 192, y: 171 },
+    { type: 'text', content: '20 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 629, y: 194 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 605, y: 414 },
+    { type: 'click', x: 171, y: 507 },
+    { type: 'text', content: '40 Dry Standard' },
+    { type: 'enter' },
+    { type: 'click', x: 623, y: 530 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 1181, y: 760 },
+    { type: 'click', x: 565, y: 121 },
+    { type: 'click', x: 207, y: 167 },
+    { type: 'text', content: '40 Dry High' },
+    { type: 'enter' },
+    { type: 'click', x: 620, y: 191 },
+    { type: 'text', content: formData.weight },
+    { type: 'click', x: 71, y: 582 },
+    { type: 'click', x: 1183, y: 760 },
+    { type: 'click', x: 195, y: 337 },
+    { type: 'click', x: 222, y: 378 },
+    { type: 'click', x: yearCoords.x, y: yearCoords.y + 40 },
+    { type: 'click', x: monthCoords.x, y: monthCoords.y + 40 },
+    { type: 'click', x: dateCoords.x, y: dateCoords.y + 40 },
+    // { type: 'click', x: 1184, y: 752 },
+    { type: 'click', x: 140, y: 500 }
+  ];
   let dynamicBookingActions2 = [
     { type: 'click', x: 155, y: 588 },
     { type: 'text', content: formData.cargoType },
@@ -621,27 +654,34 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
         if (isShowPopUp) {
-          const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 435);
-          if (isShowPopUp2) {
-            const isShowPopUp3 = await checkShowPopUp(5000, 'd3ecf9', 543, 465);
-            if (isShowPopUp3) {
-              for (const action of dynamicBookingActions4) {
-                if (shouldStopReplay) break;
-                await executeAction(action, actionDelay);
+          const isShowPopUp1_5 = await checkShowPopUp(5000, 'new_id', 543, 400);
+          if (isShowPopUp1_5) {
+            const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 435);
+            if (isShowPopUp2) {
+              const isShowPopUp3 = await checkShowPopUp(5000, 'd3ecf9', 543, 465);
+              if (isShowPopUp3) {
+                for (const action of dynamicBookingActions4) {
+                  if (shouldStopReplay) break;
+                  await executeAction(action, actionDelay);
+                }
+              } else {
+                for (const action of dynamicBookingActions3) {
+                  if (shouldStopReplay) break;
+                  await executeAction(action, actionDelay);
+                }
               }
             } else {
-              for (const action of dynamicBookingActions3) {
+              for (const action of dynamicBookingActions2) {
                 if (shouldStopReplay) break;
                 await executeAction(action, actionDelay);
               }
             }
           } else {
-            for (const action of dynamicBookingActions2) {
+            for (const action of dynamicBookingActions1_5) {
               if (shouldStopReplay) break;
               await executeAction(action, actionDelay);
             }
           }
-
         } else {
           for (const action of dynamicBookingActions1) {
             if (shouldStopReplay) break;
