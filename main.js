@@ -134,7 +134,7 @@ function createWindow() {
 // cron.schedule('0 9-18/2 * * *', () => {
 //   mainWindow.webContents.send('auto-start');
 // });
-cron.schedule('0 9-17 * * *', () => {
+cron.schedule('0 9,11,13,15 * * *', () => {
   mainWindow.webContents.send('auto-start');
 });
 // This method will be called when Electron has finished
