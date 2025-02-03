@@ -443,14 +443,14 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   ];
 
   let dynamicBookingActions1 = [
-    { type: 'click', x: 155, y: 323 },
+    { type: 'click', x: 155, y: 340 },
     { type: 'text', content: formData.cargoType },
     { type: 'enter' },
-    { type: 'click', x: 155, y: 581 },
+    { type: 'click', x: 155, y: 590 },
     { type: 'text', content: '20 Dry Standard' },
     { type: 'enter' },
     //{ type: 'click', x: 470, y: 675 },
-    { type: 'click', x: 634, y: 605 },
+    { type: 'click', x: 634, y: 615 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1180, y: 648 },
     //{ type: 'click', x: 608, y: 244 },
