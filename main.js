@@ -654,7 +654,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
         if (isShowPopUp) {
-          const isShowPopUp1_5 = await checkShowPopUp(5000, 'new_id', 543, 400);
+          const isShowPopUp1_5 = await checkShowPopUp(5000, 'd3ecf9', 543, 400);
           if (isShowPopUp1_5) {
             const isShowPopUp2 = await checkShowPopUp(5000, 'd3ecf9', 543, 435);
             if (isShowPopUp2) {
