@@ -1,4 +1,3 @@
-
 const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session } = require('electron')
 const path = require('node:path')
 const robot = require('robotjs');
@@ -88,8 +87,6 @@ let dateindex = [
 //   { type: 'click', x: 306, y: 409 },
 // ];
 
-let isReplaying = false;
-let shouldStopReplay = false;
 let webWindow;
 let mainWindow;
 
@@ -143,10 +140,10 @@ app.whenReady().then(() => {
   createWindow()
 
   globalShortcut.register('CommandOrControl+Shift+E', () => {
-    if (isReplaying) {
-      shouldStopReplay = true;
-      console.log('stop replay');
-    }
+    const windows = BrowserWindow.getAllWindows();
+    windows.forEach(window => {
+        window.close();
+    });
   });
 
   //get mouse position when press CommandOrControl+Shift+X
@@ -201,7 +198,6 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   //check show pop up in "timeout"
   // console.log('check show pop up');
   while (Date.now() - startTime < timeout) {
-    if (shouldStopReplay) break;
     try {
       const color = robot.getPixelColor(x, y);
       if (color === expectedButtonColor) {
@@ -279,8 +275,6 @@ ipcMain.handle('minimize-window', () => {
 });
 
 ipcMain.handle('play-all-actions', async (event, formData) => {
-  isReplaying = true;
-  shouldStopReplay = false;
   const delayBetweenArrays = 5000;
   const actionDelay = 2000;
   const [year, month, day] = formData.date.split('-').map(Number);
@@ -480,7 +474,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
         //typeLocationActions
         for (const action of typeLocationActions) {
-          if (shouldStopReplay) break;
           await executeAction(action, actionDelay);
         }
         const isShowPopUp = await checkShowPopUp(5000, 'd3ecf9', 560, 281);
@@ -492,30 +485,25 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
               const isShowPopUp3 = await checkShowPopUp(5000, 'd3ecf9', 543, 465);
               if (isShowPopUp3) {
                 for (const action of dynamicBookingActions5) {
-                  if (shouldStopReplay) break;
                   await executeAction(action, actionDelay);
                 }
               } else {
                 for (const action of dynamicBookingActions4) {
-                  if (shouldStopReplay) break;
                   await executeAction(action, actionDelay);
                 }
               }
             } else {
               for (const action of dynamicBookingActions3) {
-                if (shouldStopReplay) break;
                 await executeAction(action, actionDelay);
               }
             }
           } else {
             for (const action of dynamicBookingActions2) {
-              if (shouldStopReplay) break;
               await executeAction(action, actionDelay);
             }
           }
         } else {
           for (const action of dynamicBookingActions1) {
-            if (shouldStopReplay) break;
             await executeAction(action, actionDelay);
           }
         }
@@ -644,8 +632,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     console.log("results:", convertedData);
   } finally {
     await navigateAndWait('https://www.maersk.com/book/');
-    isReplaying = false;
-    shouldStopReplay = false;
   }
 });
 
