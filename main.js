@@ -113,7 +113,7 @@ function createWindow() {
   });
 
   //webWindow.loadURL('https://accounts.maersk.com/ocean-maeu-cn/auth/login');
-  webWindow.loadURL('https://www.maersk.com.cn/book/')
+  webWindow.loadURL('https://www.maersk.com/book/')
   session.defaultSession.on('will-download', (event, item, webContents) => {
     console.log("Blocked a new window request.");
     event.preventDefault();
@@ -443,16 +443,16 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   ];
 
   let dynamicBookingActions1 = [
-    { type: 'click', x: 155, y: 340 },
+    { type: 'click', x: 155, y: 323 },
     { type: 'text', content: formData.cargoType },
     { type: 'enter' },
-    { type: 'click', x: 155, y: 590 },
+    { type: 'click', x: 155, y: 581 },
     { type: 'text', content: '20 Dry Standard' },
     { type: 'enter' },
     //{ type: 'click', x: 470, y: 675 },
-    { type: 'click', x: 634, y: 615 },
+    { type: 'click', x: 634, y: 605 },
     { type: 'text', content: formData.weight },
-    { type: 'click', x: 1180, y: 648 },
+    { type: 'click', x: 1182, y: 648 },
     //{ type: 'click', x: 608, y: 244 },
     { type: 'click', x: 613, y: 187 },
     { type: 'click', x: 140, y: 276 },
@@ -625,7 +625,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     for (const destination of formData.toLocations) {
       try {
         //gotoBookingAction
-        await navigateAndWait('https://www.maersk.com.cn/book/');
+        await navigateAndWait('https://www.maersk.com/book/');
         await new Promise(resolve => setTimeout(resolve, 5000));
 
         let typeLocationActions = [
@@ -820,7 +820,7 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     const convertedData = await convertMSK(totalSailing);
     console.log("results:", convertedData);
   } finally {
-    await navigateAndWait('https://www.maersk.com.cn/book/');
+    await navigateAndWait('https://www.maersk.com/book/');
     isReplaying = false;
     shouldStopReplay = false;
   }
