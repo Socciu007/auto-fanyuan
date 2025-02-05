@@ -13,6 +13,7 @@ You can learn more about each of these components in depth within the [Tutorial]
 ```bash
 # Install dependencies
 npm install
+if error, try remove package-lock.json and node_modules folder and run 'npm install' again
 # Run the app
 npm start
 ```
