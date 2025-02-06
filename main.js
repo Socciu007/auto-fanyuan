@@ -1,7 +1,6 @@
 const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session } = require('electron')
 const path = require('node:path')
 const robot = require('robotjs');
-const fetch = require('node-fetch');
 const axios = require('axios');
 const cron = require('node-cron');
 
@@ -104,8 +103,10 @@ function createWindow() {
       contextIsolation: true
     },
   });
-
+  
+  // 加载URL
   webWindow.loadURL('https://www.maersk.com/book/')
+  // 阻止下载新窗口
   session.defaultSession.on('will-download', (event, item, webContents) => {
     console.log("Blocked a new window request.");
     event.preventDefault();
@@ -142,7 +143,7 @@ app.whenReady().then(() => {
   globalShortcut.register('CommandOrControl+Shift+E', () => {
     const windows = BrowserWindow.getAllWindows();
     windows.forEach(window => {
-        window.close();
+      window.close();
     });
   });
 
@@ -171,6 +172,7 @@ app.on('window-all-closed', function () {
 })
 
 //get date index
+//获取日期索引
 function getDateCoordinates(day, month, year) {
   // Create a Date object for the first day of the month
   const firstDayOfMonth = new Date(year, month - 1, 1);
@@ -191,12 +193,12 @@ function getDateCoordinates(day, month, year) {
   return coordinates ? { x: coordinates.x, y: coordinates.y } : null;
 }
 
-//check show pop up
+//check color change
+//检测颜色变化
 async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   const startTime = Date.now();
   const checkInterval = 500;
   //check show pop up in "timeout"
-  // console.log('check show pop up');
   while (Date.now() - startTime < timeout) {
     try {
       const color = robot.getPixelColor(x, y);
@@ -214,14 +216,16 @@ async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
   return false;
 }
 
+//navigate to url
+//导航到url
 async function navigateAndWait(url, retryCount = 0) {
   return new Promise(async (resolve, reject) => {
     try {
       const handleNavigationFailure = async () => {
+        //retry for 1 time
         if (retryCount < 1) {
           clearTimeout(timeout);
           console.log('Navigation timeout, attempting retry...');
-
           const currentURL = webWindow.webContents.getURL();
           if (currentURL === url) {
             console.log('Page already loaded successfully');
@@ -282,6 +286,8 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   const yearCoords = yearindex[year - 2024];
   const monthCoords = monthindex[month - 1];
 
+  //if has different popup, using the corresponding procedure
+  //如果出现不同的弹窗，使用相应的程序
   let dynamicBookingActions1 = [
     { type: 'click', x: 155, y: 323 },
     { type: 'text', content: formData.cargoType },
@@ -289,11 +295,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: 155, y: 581 },
     { type: 'text', content: '20 Dry Standard' },
     { type: 'enter' },
-    //{ type: 'click', x: 470, y: 675 },
     { type: 'click', x: 634, y: 605 },
     { type: 'text', content: formData.weight },
     { type: 'click', x: 1182, y: 648 },
-    //{ type: 'click', x: 608, y: 244 },
     { type: 'click', x: 613, y: 187 },
     { type: 'click', x: 140, y: 276 },
     { type: 'text', content: '40 Dry Standard' },
@@ -346,7 +350,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: yearCoords.x, y: yearCoords.y + 40 },
     { type: 'click', x: monthCoords.x, y: monthCoords.y + 40 },
     { type: 'click', x: dateCoords.x, y: dateCoords.y + 40 },
-    // { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 140, y: 500 }
   ];
   let dynamicBookingActions3 = [
@@ -379,7 +382,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: yearCoords.x, y: yearCoords.y + 65 },
     { type: 'click', x: monthCoords.x, y: monthCoords.y + 65 },
     { type: 'click', x: dateCoords.x, y: dateCoords.y + 65 },
-    // { type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 140, y: 523 }
   ];
   let dynamicBookingActions4 = [
@@ -412,7 +414,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
     { type: 'click', x: yearCoords.x, y: yearCoords.y + 105 },
     { type: 'click', x: monthCoords.x, y: monthCoords.y + 105 },
     { type: 'click', x: dateCoords.x, y: dateCoords.y + 105 },
-    //{ type: 'click', x: 1184, y: 752 },
     { type: 'click', x: 131, y: 564 }
   ];
 
@@ -472,7 +473,6 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
         ];
 
         await new Promise(resolve => setTimeout(resolve, delayBetweenArrays));
-        //typeLocationActions
         for (const action of typeLocationActions) {
           await executeAction(action, actionDelay);
         }
@@ -635,7 +635,8 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   }
 });
 
-// Send data to MSK API (http://192.168.1.178:8000/api/binapi/msk-prices)
+// Send data to  API (http://192.168.1.178:8000/api/binapi/msk-prices)
+//发送数据到API (http://192.168.1.178:8000/api/binapi/msk-prices)
 async function priceMSKAPI(data) {
   try {
 
@@ -649,6 +650,7 @@ async function priceMSKAPI(data) {
 }
 
 // Execute each action
+//执行每个动作
 async function executeAction(action, delayTime) {
   robot.moveMouse(action.x, action.y);
   switch (action.type) {

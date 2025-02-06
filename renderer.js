@@ -1,3 +1,5 @@
+// Shanghai Port
+// 上海港
 let destinations = [
   "Alexandria Dekheila, Egypt",
   "Antwerp (Antwerp), Belgium",
@@ -25,6 +27,8 @@ let destinations = [
   "Port Said East, Egypt",
 ];
 
+// Shekou Port
+// 蛇口港
 let destinationsShekou = [
   "Genoa (Genova), Italy",
   "Istanbul, Turkey",
@@ -40,11 +44,14 @@ let destinationsShekou = [
   "Bremerhaven (Bremen), Germany"
 ];
 
+// Yantian Port
+// 盐田港
 let destinationsYantian = [
   "Fos sur Mer (Bouches-du-Rhone), France",
   "Gdansk, Poland"
 ];
 
+// 出发地
 let fromLocations = [
   "Shanghai (Shanghai), China",
   "Shekou (Guangdong), China",

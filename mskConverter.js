@@ -1,3 +1,5 @@
+// convert data to same format as eb
+// 将数据转换为与eb相同的格式
 const fetch = require('node-fetch');
 const moment = require('moment');
 const axios = require('axios');
