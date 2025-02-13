@@ -96,7 +96,7 @@ function createWindow() {
   console.log('app start', process.versions);
   //MSK window
   webWindow = new BrowserWindow({
-    width: 1500,
+    width: 1200,
     height: 800,
     x: 0,
     y: 0,
@@ -106,18 +106,34 @@ function createWindow() {
       contextIsolation: true
     },
   });
-  
+
   // 加载URL
   //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
   webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
   // 阻止下载新窗口
   session.defaultSession.on('will-download', (event, item, webContents) => {
-    console.log("Blocked a new window request.");
-    event.preventDefault();
-  });
-  webWindow.webContents.setWindowOpenHandler(() => {
-    console.log("Blocked a new window request.");
-    return { action: 'deny' };
+    const downloadDir = path.join(__dirname, 'downloads');
+    const filePath = path.join(downloadDir, item.getFilename());
+
+    if (!fs.existsSync(downloadDir)) {
+      fs.mkdirSync(downloadDir);
+    }
+
+    if (fs.existsSync(filePath)) {
+      console.log(`File ${item.getFilename()} already exists. Download canceled.`);
+      item.cancel();
+      return;
+    }
+
+    item.setSavePath(filePath);
+
+    item.once('done', (event, state) => {
+      if (state === 'completed') {
+        console.log('Download successfully');
+      } else {
+        console.log(`Download failed: ${state}`);
+      }
+    });
   });
   // Create the browser window.
   mainWindow = new BrowserWindow({
@@ -160,9 +176,7 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', () => {
-    const filePath = './WK2-WK5.xlsx'; 
-    const count = countRevisedETDColumns(filePath);
-    console.log(`Số lượng cột "REVISED ETD": ${count}`);
+    dowloadExcel()
     //OrderKMTC();
     //getCommodity("DISPOSABLE SYRINGE W/OUT NEEDLES\nUNDERPAD  40X40CM\nDRESSING TOWEL FOR DRESSING PACK\nWHITE STERILE FIELD 50X50CM PAPER/PE\n");
   });
@@ -184,25 +198,25 @@ app.on('window-all-closed', function () {
 
 function getContainerSize(cType) {
   const conSizeMapping = {
-      '0': '20GP',
-      '1': '40GP',
-      '2': '40HQ',
-      '3': '20FR',
-      '4': '40FR',
-      '5': '20RF',
-      '6': '40RF',
-      '7': '20OT',
-      '8': '40OT',
-      '9': '40OH',
-      '10': '20TK',
-      '11': '40TK',
-      '12': '20HT',
-      '13': '40HT',
-      '14': '45HQ',
-      '15': '20GD',
-      '16': '40GD'
+    '0': '20GP',
+    '1': '40GP',
+    '2': '40HQ',
+    '3': '20FR',
+    '4': '40FR',
+    '5': '20RF',
+    '6': '40RF',
+    '7': '20OT',
+    '8': '40OT',
+    '9': '40OH',
+    '10': '20TK',
+    '11': '40TK',
+    '12': '20HT',
+    '13': '40HT',
+    '14': '45HQ',
+    '15': '20GD',
+    '16': '40GD'
   };
-  return conSizeMapping[cType] || null; 
+  return conSizeMapping[cType] || null;
 }
 
 async function getOrderKMTC() {
@@ -225,15 +239,15 @@ async function getOrderKMTC() {
     const conSize = getContainerSize(response.data.data[0].sea_order.containner_vgms[0].cType);
     const conAmount = response.data.data[0].sea_order.containner_vgms.length;
 
-    return { startPort,transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement ,name, conSize, conAmount};
+    return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
   } catch (error) {
     console.error('Error fetching order KMTC:', error);
   }
 }
 
 async function OrderKMTC() {
-  const { startPort,transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name ,conSize, conAmount} = await getOrderKMTC();
-    console.log( conSize, conAmount);
+  const { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount } = await getOrderKMTC();
+  console.log(conSize, conAmount);
 }
 
 //check color change
@@ -332,10 +346,10 @@ async function convertExcel() {
     const row = jsonData[i];
     for (let j = 2; j < row.length; j++) {
       const shipName = row[j];
-      const date = jsonData[3][j]; 
+      const date = jsonData[3][j];
       if (shipName) {
         if (!result[date]) {
-          result[date] = []; 
+          result[date] = [];
         }
         result[date].push(shipName);
       }
@@ -346,10 +360,8 @@ async function convertExcel() {
   // const payload = { 
   //   content: `Dựa vào kết quả json sau đây ${JSON.stringify(result)} phân tích cho tôi tàu INS PANCON GLORY 2506E, dữ liệu trả về theo format sau: ${prompt}.Chú ý chỉ cần trả về đúng format, không được nói gì thêm, cargo dịch ra tiếng anh thay vì tiếng trung.` 
   // };
-
   // const response = await axios.post('http://198.11.173.71/backapi/chatGpt/chatgpt16k', payload);
   // console.log(response.data.data.choices[0].message.content);
-
   fs.writeFile('./data.txt', JSON.stringify(result, null, 2), (err) => {
     if (err) {
       console.error('Error writing to file', err);
@@ -358,28 +370,49 @@ async function convertExcel() {
     }
   });
 }
+cron.schedule('* * * * *', () => {
+  dowloadExcel();
+});
 
 async function dowloadExcel() {
-  await webWindow.webContents.executeJavaScript('')
-  return shipName;
+  try {
+    await webWindow.webContents.executeJavaScript(`
+      (async function() {
+        const excelPost = document.querySelectorAll("a");
+        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("(上海）WK")); 
+        
+        for (const link of excelLink) {
+          link.click();
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const links = Array.from(document.querySelectorAll("a"))
+            .filter(a => a.textContent.endsWith(".xlsx"));
+          if (links.length > 0) {
+            links[0].click();
+          }
+        } 
+      })();
+    `);
+  } catch (error) {
+    console.error('Error executing JavaScript:', error);
+  }
 }
 
 ipcMain.handle('play-all-actions', async (event, formData) => {
- 
+
   await new Promise(resolve => setTimeout(resolve, 2000));
-  
+
   await webWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
   const actionDelay = 2000;
   // const [year, month, day] = formData.date.split('-').map(Number);
   // const dateCoords = getDateCoordinates(day, month, year);
   // const yearCoords = yearindex[year - 2024];
   // const monthCoords = monthindex[month - 1];
-  
+
   for (const action of loginActions) {
     await executeAction(action, actionDelay);
   }
 
-  
+
 
 });
 
@@ -416,20 +449,16 @@ app.on('will-quit', () => {
 });
 
 function countRevisedETDColumns(filePath) {
-  // Đọc file Excel
   const workbook = xlsx.readFile(filePath);
   const sheetNames = workbook.SheetNames;
   let revisedETDCount = 0;
 
-  // Duyệt qua từng sheet
   sheetNames.forEach(sheetName => {
     const worksheet = workbook.Sheets[sheetName];
     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
 
-    // Lấy hàng đầu tiên (tiêu đề cột)
     const headers = jsonData[2];
 
-    // Đếm số lượng cột "REVISED ETD"
     headers.forEach(header => {
       if (header === "REVISED ETD") {
         revisedETDCount++;
