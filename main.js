@@ -6,80 +6,6 @@ const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 
-const { convertMSK } = require('./mskConverter');
-
-//year index
-let yearindex = [
-  { x: 140, y: 425 },
-  { x: 270, y: 425 },
-  { x: 140, y: 450 },
-  { x: 270, y: 450 },
-];
-//month index
-let monthindex = [
-  { x: 115, y: 370 },
-  { x: 205, y: 370 },
-  { x: 295, y: 370 },
-  { x: 115, y: 400 },
-  { x: 205, y: 400 },
-  { x: 295, y: 400 },
-  { x: 115, y: 425 },
-  { x: 205, y: 425 },
-  { x: 295, y: 425 },
-  { x: 115, y: 450 },
-  { x: 205, y: 450 },
-  { x: 295, y: 450 }
-];
-//date index
-let dateindex = [
-  { type: 'click', x: 90, y: 410 },
-  { type: 'click', x: 127, y: 410 },
-  { type: 'click', x: 167, y: 410 },
-  { type: 'click', x: 205, y: 410 },
-  { type: 'click', x: 240, y: 410 },
-  { type: 'click', x: 277, y: 410 },
-  { type: 'click', x: 317, y: 410 },
-
-  { type: 'click', x: 90, y: 445 },
-  { type: 'click', x: 127, y: 445 },
-  { type: 'click', x: 167, y: 445 },
-  { type: 'click', x: 205, y: 445 },
-  { type: 'click', x: 240, y: 445 },
-  { type: 'click', x: 277, y: 445 },
-  { type: 'click', x: 317, y: 445 },
-
-  { type: 'click', x: 90, y: 480 },
-  { type: 'click', x: 127, y: 480 },
-  { type: 'click', x: 167, y: 480 },
-  { type: 'click', x: 205, y: 480 },
-  { type: 'click', x: 240, y: 480 },
-  { type: 'click', x: 277, y: 480 },
-  { type: 'click', x: 317, y: 480 },
-
-  { type: 'click', x: 90, y: 515 },
-  { type: 'click', x: 127, y: 515 },
-  { type: 'click', x: 167, y: 515 },
-  { type: 'click', x: 205, y: 515 },
-  { type: 'click', x: 240, y: 515 },
-  { type: 'click', x: 277, y: 515 },
-  { type: 'click', x: 317, y: 515 },
-
-  { type: 'click', x: 90, y: 545 },
-  { type: 'click', x: 127, y: 545 },
-  { type: 'click', x: 167, y: 545 },
-  { type: 'click', x: 205, y: 545 },
-  { type: 'click', x: 240, y: 545 },
-  { type: 'click', x: 277, y: 545 },
-  { type: 'click', x: 317, y: 545 },
-
-  { type: 'click', x: 90, y: 581 },
-  { type: 'click', x: 127, y: 581 },
-  { type: 'click', x: 167, y: 581 },
-  { type: 'click', x: 205, y: 581 },
-  { type: 'click', x: 240, y: 581 },
-  { type: 'click', x: 277, y: 581 },
-  { type: 'click', x: 317, y: 581 },
-];
 let loginActions = [
   { type: 'click', x: 1369, y: 87 },
   { type: 'click', x: 1140, y: 174 },
@@ -96,7 +22,7 @@ function createWindow() {
   console.log('app start', process.versions);
   //MSK window
   webWindow = new BrowserWindow({
-    width: 1200,
+    width: 1500,
     height: 800,
     x: 0,
     y: 0,
@@ -108,8 +34,8 @@ function createWindow() {
   });
 
   // 加载URL
-  //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
-  webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
+  webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
+  //webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
   // 阻止下载新窗口
   session.defaultSession.on('will-download', (event, item, webContents) => {
     const downloadDir = path.join(__dirname, 'downloads');
@@ -137,8 +63,8 @@ function createWindow() {
   });
   // Create the browser window.
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 800,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,  // 推荐启用上下文隔离
@@ -146,7 +72,8 @@ function createWindow() {
     }
   })
   // and load the index.html of the app.
-  mainWindow.loadFile('index.html')
+  //mainWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
+   mainWindow.loadFile('index.html')
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
@@ -176,9 +103,11 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', () => {
-    dowloadExcel()
-    //OrderKMTC();
-    //getCommodity("DISPOSABLE SYRINGE W/OUT NEEDLES\nUNDERPAD  40X40CM\nDRESSING TOWEL FOR DRESSING PACK\nWHITE STERILE FIELD 50X50CM PAPER/PE\n");
+    OrderKMTC();
+    //convertExcel();
+    //checkDateforBooking();
+    //convertExcel2();
+    //getOrderKMTC();
   });
 
   app.on('activate', function () {
@@ -222,32 +151,38 @@ function getContainerSize(cType) {
 async function getOrderKMTC() {
   try {
     const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
-    const startPort = response.data.data[0].sea_order.startPortData.nameEn;
-    const endPort = response.data.data[0].sea_order.purposePortData.nameEn;
-    const transPort = response.data.data[0].sea_order.uploadPortsea.nameEn;
-    const contacts = response.data.data[0].sea_order.sea_order_contacts;
-    const shipName = contacts.find(contact => contact.type === false)?.master || null;
-    const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
-    const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
-    const cargoType = response.data.data[0].sea_order.goods[0].cargoType; //return boolean true or false
-    const amount = response.data.data[0].sea_order.goods[0].amount;
-    const unit = response.data.data[0].sea_order.goods[0].unit;
-    const grossWeight = response.data.data[0].sea_order.goods[0].weight;
-    const measurement = response.data.data[0].sea_order.goods[0].volume;
-    const name = response.data.data[0].sea_order.goods[0].name;
-    //const commodity = response.data.data[0].sea_order.goods[0].name;
-    const conSize = getContainerSize(response.data.data[0].sea_order.containner_vgms[0].cType);
-    const conAmount = response.data.data[0].sea_order.containner_vgms.length;
+    const orders = response.data.data.map(order => {
+      const startPort = order.sea_order.startPortData.nameEn;
+      const endPort = order.sea_order.purposePortData.nameEn;
+      const transPort = order.sea_order.uploadPortsea.nameEn;
+      const contacts = order.sea_order.sea_order_contacts;
+      const shipName = contacts.find(contact => contact.type === false)?.master || null;
+      const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
+      const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
+      const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
+      const amount = order.sea_order.goods[0].amount;
+      const unit = order.sea_order.goods[0].unit;
+      const grossWeight = order.sea_order.goods[0].weight;
+      const measurement = order.sea_order.goods[0].volume;
+      const name = order.sea_order.goods[0].name;
+      const conSize = getContainerSize(order.sea_order.containner_vgms[0].cType);
+      const conAmount = order.sea_order.containner_vgms.length;
 
-    return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
+      return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
+    });
+
+    // Ghi dữ liệu vào file
+    fs.writeFileSync('./orders.json', JSON.stringify(orders, null, 2), 'utf8');
+    
+    return orders;
   } catch (error) {
     console.error('Error fetching order KMTC:', error);
   }
 }
 
 async function OrderKMTC() {
-  const { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount } = await getOrderKMTC();
-  console.log(conSize, conAmount);
+  const orders = await getOrderKMTC();
+  console.log(orders);
 }
 
 //check color change
@@ -335,23 +270,86 @@ ipcMain.handle('minimize-window', () => {
   }
 });
 
+async function getLatestExcelFile() {
+  const downloadsDir = path.join(__dirname, 'downloads');
+  const files = fs.readdirSync(downloadsDir);
+  const excelFiles = files.filter(file => file.endsWith('.xlsx'));
+  if (excelFiles.length === 0) {
+    return null;
+  }
+  const latestFile = excelFiles
+    .map(file => ({
+      name: file,
+      time: fs.statSync(path.join(downloadsDir, file)).mtime
+    }))
+    .sort((a, b) => b.time - a.time)[0];
+
+  return path.join(downloadsDir, latestFile.name);
+}
+
 async function convertExcel() {
-  const workbook = xlsx.readFile('./WK7.xlsx');
+  const latestFilePath = await getLatestExcelFile();
+
+  if (!latestFilePath) {
+    console.error('not found excel file');
+    return;
+  }
+
+  const workbook = xlsx.readFile(latestFilePath);
   const sheetNames = workbook.SheetNames;
   const firstSheetName = sheetNames[0];
   const worksheet = workbook.Sheets[firstSheetName];
   const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-  const result = {};
-  for (let i = 4; i < 14; i++) {
-    const row = jsonData[i];
-    for (let j = 2; j < row.length; j++) {
-      const shipName = row[j];
-      const date = jsonData[3][j];
-      if (shipName) {
-        if (!result[date]) {
-          result[date] = [];
+  const result = [];
+
+  for (let j = 2; j < jsonData[0].length; j++) {
+    for (let i = 4; i < jsonData.length; i++) {
+      const row = jsonData[i];
+      const shipData = row[j];
+      let parts = [];
+      if (typeof shipData === 'string') {
+        parts = shipData.split("\n");
+      }
+      //get shipName
+      const shipName = parts[0];
+      let route = '';
+      let vessel = '';
+      let voyage = '';
+      if (typeof shipName === 'string') {
+        const match = shipName.match(/^([A-Z0-9/]+)\s+(.+?)\s+([A-Z]*\d+[A-Z]*)$/);
+        if (match) {
+          route = match[1].trim();
+          vessel = match[2].trim();
+          voyage = match[3].trim();
         }
-        result[date].push(shipName);
+      }
+
+      //get remark
+      const remark = parts[1];
+      let type = '';
+      let dateDanger = '';
+      if (typeof remark === 'string') {
+        if (remark.includes('非普货')) {
+          type = 'false';
+
+          const dateMatch = remark.match(/(\d+\/\d+)/);
+          if (dateMatch) {
+            dateDanger = dateMatch[0];
+          }
+        }
+        if (remark.includes('只接非普货')) {
+          type = 'true';
+        }
+      }
+
+      //get date
+      const datedata = jsonData[3][j];
+      const date = datedata.split(" ")[1].replace(/[()]/g, '');
+      const [day, month] = date.split('/');
+      const formattedDate = new Date(2025, month - 1, day);
+
+      if (shipName && remark && type !== '' && vessel !== '') {
+        result.push({ route, vessel, voyage, date, shipName, type, dateDanger });
       }
     }
   }
@@ -369,10 +367,39 @@ async function convertExcel() {
       console.log('Data written to file successfully');
     }
   });
+  return result;
 }
-cron.schedule('* * * * *', () => {
-  dowloadExcel();
-});
+
+async function checkDateforBooking() {
+  const { cargoType } = { cargoType: true };
+  const vessel = "SAWASDEE RIGEL";
+  const voyage = "2503S";
+  const latestFilePath = await getLatestExcelFile();
+  const lastedName = path.basename(latestFilePath);
+  let data;
+  if(lastedName.includes("-")){
+    data = await convertExcel2();
+  }else{
+    data = await convertExcel();
+  }
+  for (const item of data) {
+    if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
+      if (cargoType === true) {
+        if (item.type === 'true') {
+          console.log("date", item.date);
+        } else {
+          console.log("dateDanger", item.dateDanger);
+        }
+      } else {
+        console.log("date", item.date);
+      }
+    }
+  }
+}
+
+// cron.schedule('* * * * *', () => {
+//   dowloadExcel();
+// });
 
 async function dowloadExcel() {
   try {
@@ -407,12 +434,9 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   // const dateCoords = getDateCoordinates(day, month, year);
   // const yearCoords = yearindex[year - 2024];
   // const monthCoords = monthindex[month - 1];
-
   for (const action of loginActions) {
     await executeAction(action, actionDelay);
   }
-
-
 
 });
 
@@ -448,23 +472,53 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
 
-function countRevisedETDColumns(filePath) {
-  const workbook = xlsx.readFile(filePath);
+async function convertExcel2() {
+  const latestFilePath = await getLatestExcelFile();
+  const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
   const sheetNames = workbook.SheetNames;
-  let revisedETDCount = 0;
+  let excelData = [];
 
-  sheetNames.forEach(sheetName => {
-    const worksheet = workbook.Sheets[sheetName];
-    const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+  const worksheet = workbook.Sheets[sheetNames[0]];
+  console.log(sheetNames[0]);
+  const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+  const headers = jsonData[2];
 
-    const headers = jsonData[2];
+  jsonData.slice(3).forEach(row => {
+    for (let week = 0; week < jsonData.length/5; week++) { 
+      const routeIndex = week * 5 + 1; 
+      const vesselIndex = week * 5 + 2; 
+      const voyageIndex = week * 5 + 3; 
+      const dateIndex = week * 5 + 4; 
 
-    headers.forEach(header => {
-      if (header === "REVISED ETD") {
-        revisedETDCount++;
+      const route = row[routeIndex];
+      const vessel = row[vesselIndex];
+      const voyage = row[voyageIndex];
+      let date = row[dateIndex];
+      if(typeof date === 'number'){
+        date = date.toString().replace('.', '/');
       }
-    });
+
+      if (route && vessel && voyage && date) {
+        const shipName = `${route} ${vessel} ${voyage}`;
+        excelData.push({
+          route,
+          vessel,
+          voyage,
+          date,
+          shipName,
+          type: "false",
+          dateDanger: date 
+        });
+      }
+    }
   });
 
-  return revisedETDCount;
+  fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
+    if (err) {
+      console.error('Error writing to file', err);
+    } else {
+      console.log('Data written to file successfully');
+    }
+  });
+  return excelData;
 }
