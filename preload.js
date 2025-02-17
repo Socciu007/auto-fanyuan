@@ -11,9 +11,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  playAllActions: (formData) => ipcRenderer.invoke('play-all-actions', formData),
-  fetchPortSuggestions: (query) => ipcRenderer.invoke('fetch-port-suggestions', query),
-  // playAllActionsOOCL: (formData) => ipcRenderer.invoke('play-all-actions-oocl', formData),
+  playAllActions: () => ipcRenderer.invoke('play-all-actions'),
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
   onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback())
 });

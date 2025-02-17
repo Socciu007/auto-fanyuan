@@ -11,23 +11,20 @@
 
 <body>
   <h1>Auto</h1>
-    <div class="input-group">
-      <label>Cargo type:</label>
-      <input type="text" id="cargoType" value="Fabrics, textiles">
-    </div>
-    <div class="input-group">
-      <label>Weight:</label>
-      <input type="text" id="weight" value="5000">
-    </div>
-    <button id="playRecordedButton">Replay</button>
-    <!-- <button id="playRecordedOOCL">OOCL</button> -->
+  <button id="playRecordedButton">Replay</button>
+  <!-- <button id="playRecordedOOCL">OOCL</button> -->
   <div id="output"></div>
 
   <script src="./renderer.js"></script>
 
   <script>
-    document.getElementById('playRecordedButton').addEventListener('click', playRecorded)
-    document.getElementById('playRecordedOOCL').addEventListener('click', playRecordedOOCL)
+    let taskQueue = []; // Hàng đợi chứa các yêu cầu chạy
+    let isProcessing = false; // Trạng thái thực thi
+
+    document.getElementById('playRecordedButton').addEventListener('click', () => {
+      taskQueue.push(playRecorded); // Đẩy task vào hàng đợi
+      processQueue(); // Xử lý hàng đợi nếu chưa chạy
+    });
   </script>
 </body>
 

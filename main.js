@@ -5,6 +5,7 @@ const axios = require('axios');
 const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
+const moment = require('moment');
 
 let loginActions = [
   { type: 'click', x: 1369, y: 87 },
@@ -73,7 +74,7 @@ function createWindow() {
   })
   // and load the index.html of the app.
   //mainWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
-   mainWindow.loadFile('index.html')
+  mainWindow.loadFile('index.html')
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
@@ -173,16 +174,11 @@ async function getOrderKMTC() {
 
     // Ghi dữ liệu vào file
     fs.writeFileSync('./orders.json', JSON.stringify(orders, null, 2), 'utf8');
-    
+
     return orders;
   } catch (error) {
     console.error('Error fetching order KMTC:', error);
   }
-}
-
-async function OrderKMTC() {
-  const orders = await getOrderKMTC();
-  console.log(orders);
 }
 
 //check color change
@@ -269,6 +265,29 @@ ipcMain.handle('minimize-window', () => {
     mainWindow.minimize();
   }
 });
+
+async function dowloadExcel() {
+  try {
+    await webWindow.webContents.executeJavaScript(`
+      (async function() {
+        const excelPost = document.querySelectorAll("a");
+        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("(上海）WK")); 
+        
+        for (const link of excelLink) {
+          link.click();
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const links = Array.from(document.querySelectorAll("a"))
+            .filter(a => a.textContent.endsWith(".xlsx"));
+          if (links.length > 0) {
+            links[0].click();
+          }
+        } 
+      })();
+    `);
+  } catch (error) {
+    console.error('Error executing JavaScript:', error);
+  }
+}
 
 async function getLatestExcelFile() {
   const downloadsDir = path.join(__dirname, 'downloads');
@@ -370,16 +389,64 @@ async function convertExcel() {
   return result;
 }
 
-async function checkDateforBooking() {
-  const { cargoType } = { cargoType: true };
-  const vessel = "SAWASDEE RIGEL";
-  const voyage = "2503S";
+async function convertExcel2() {
+  const latestFilePath = await getLatestExcelFile();
+  const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
+  const sheetNames = workbook.SheetNames;
+  let excelData = [];
+
+  const worksheet = workbook.Sheets[sheetNames[0]];
+  console.log(sheetNames[0]);
+  const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+  const headers = jsonData[2];
+
+  jsonData.slice(3).forEach(row => {
+    for (let week = 0; week < jsonData.length / 5; week++) {
+      const routeIndex = week * 5 + 1;
+      const vesselIndex = week * 5 + 2;
+      const voyageIndex = week * 5 + 3;
+      const dateIndex = week * 5 + 4;
+
+      const route = row[routeIndex];
+      const vessel = row[vesselIndex];
+      const voyage = row[voyageIndex];
+      let date = row[dateIndex];
+      if (typeof date === 'number') {
+        date = date.toString().replace('.', '/');
+      }
+
+      if (route && vessel && voyage && date) {
+        const shipName = `${route} ${vessel} ${voyage}`;
+        excelData.push({
+          route,
+          vessel,
+          voyage,
+          date,
+          shipName,
+          type: "false",
+          dateDanger: date
+        });
+      }
+    }
+  });
+
+  fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
+    if (err) {
+      console.error('Error writing to file', err);
+    } else {
+      console.log('Data written to file successfully');
+    }
+  });
+  return excelData;
+}
+
+async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", cargoType = true) {
   const latestFilePath = await getLatestExcelFile();
   const lastedName = path.basename(latestFilePath);
   let data;
-  if(lastedName.includes("-")){
+  if (lastedName.includes("-")) {
     data = await convertExcel2();
-  }else{
+  } else {
     data = await convertExcel();
   }
   for (const item of data) {
@@ -387,13 +454,36 @@ async function checkDateforBooking() {
       if (cargoType === true) {
         if (item.type === 'true') {
           console.log("date", item.date);
+          return item.date;
         } else {
           console.log("dateDanger", item.dateDanger);
+          return item.dateDanger;
         }
       } else {
         console.log("date", item.date);
+        return item.date;
       }
     }
+  }
+}
+
+async function OrderKMTC() {
+  const today = moment().format("M/D");
+  const orders = await getOrderKMTC();
+  for (const order of orders) {
+    const date = await checkDateforBooking("SAWASDEE RIGEL","2503S",order.cargoType);
+    if(date === today){
+      console.log("booking today");
+      await playAllActions();
+    }else{
+      console.log("booking not today");
+    }
+  }
+}
+
+async function playAllActions(){
+  for(const action of loginActions){
+    await executeAction(action, 2000);
   }
 }
 
@@ -401,30 +491,8 @@ async function checkDateforBooking() {
 //   dowloadExcel();
 // });
 
-async function dowloadExcel() {
-  try {
-    await webWindow.webContents.executeJavaScript(`
-      (async function() {
-        const excelPost = document.querySelectorAll("a");
-        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("(上海）WK")); 
-        
-        for (const link of excelLink) {
-          link.click();
-          await new Promise(resolve => setTimeout(resolve, 5000));
-          const links = Array.from(document.querySelectorAll("a"))
-            .filter(a => a.textContent.endsWith(".xlsx"));
-          if (links.length > 0) {
-            links[0].click();
-          }
-        } 
-      })();
-    `);
-  } catch (error) {
-    console.error('Error executing JavaScript:', error);
-  }
-}
 
-ipcMain.handle('play-all-actions', async (event, formData) => {
+ipcMain.handle('play-all-actions', async (event) => {
 
   await new Promise(resolve => setTimeout(resolve, 2000));
 
@@ -437,7 +505,86 @@ ipcMain.handle('play-all-actions', async (event, formData) => {
   for (const action of loginActions) {
     await executeAction(action, actionDelay);
   }
-
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  //select port
+  await webWindow.webContents.executeJavaScript(`
+    let startPortInput = document.querySelectorAll("#autocomplete-form-input")[0];
+    startPortInput.value = "Shanghai, China (SHA)";
+    startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(() => {
+      let keyboardEvent = new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      });
+      startPortInput.dispatchEvent(keyboardEvent);
+    }, 2000);
+    setTimeout(() => {
+      let enterEvent = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      startPortInput.dispatchEvent(enterEvent);
+    }, 1000);
+  `)
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  //select end port
+  await webWindow.webContents.executeJavaScript(`
+    let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
+    endPortInput.value = "Port Kelang Westport, Malaysia (PKW)";
+    endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(() => {
+      let keyboardEvent = new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      });
+      endPortInput.dispatchEvent(keyboardEvent);
+    }, 2000);
+    setTimeout(() => {
+      let enterEvent = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      endPortInput.dispatchEvent(enterEvent);
+    }, 1000);
+  `)
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  await webWindow.webContents.executeJavaScript(`
+    document.querySelectorAll('a.button.blue.sh')[0].click()
+  `)
+  const vessel = "STARSHIP MERCURY";
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  //check color of vessel
+  const color = await webWindow.webContents.executeJavaScript(`
+    let links = document.querySelectorAll('a');
+    let foundColor = null;
+    links.forEach(link => {
+      if (link.textContent.trim() === "${vessel}") {
+        foundColor = window.getComputedStyle(link).color;
+        if(foundColor === 'rgb(0, 131, 223)'){
+            link.click();
+        } else {
+          console.log("close");
+        } 
+      }
+    });
+    foundColor;
+  `);
+  console.log(color);
+  if(color === 'rgb(0, 131, 223)'){
+    await new Promise(resolve => setTimeout(resolve, 10000));
+    await webWindow.webContents.executeJavaScript(`
+      Array.from(document.querySelectorAll("a.button.blue.lg"))
+        .filter(el => el.textContent.trim() === "Booking")[0].click();
+    `)
+  } else if(color === 'rgb(220, 88, 78)'){
+    console.log("vessel closed");
+  } else {
+    console.log("not found vessel");
+  }
 });
 
 // Execute each action
@@ -471,54 +618,3 @@ async function executeAction(action, delayTime) {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
-
-async function convertExcel2() {
-  const latestFilePath = await getLatestExcelFile();
-  const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
-  const sheetNames = workbook.SheetNames;
-  let excelData = [];
-
-  const worksheet = workbook.Sheets[sheetNames[0]];
-  console.log(sheetNames[0]);
-  const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-  const headers = jsonData[2];
-
-  jsonData.slice(3).forEach(row => {
-    for (let week = 0; week < jsonData.length/5; week++) { 
-      const routeIndex = week * 5 + 1; 
-      const vesselIndex = week * 5 + 2; 
-      const voyageIndex = week * 5 + 3; 
-      const dateIndex = week * 5 + 4; 
-
-      const route = row[routeIndex];
-      const vessel = row[vesselIndex];
-      const voyage = row[voyageIndex];
-      let date = row[dateIndex];
-      if(typeof date === 'number'){
-        date = date.toString().replace('.', '/');
-      }
-
-      if (route && vessel && voyage && date) {
-        const shipName = `${route} ${vessel} ${voyage}`;
-        excelData.push({
-          route,
-          vessel,
-          voyage,
-          date,
-          shipName,
-          type: "false",
-          dateDanger: date 
-        });
-      }
-    }
-  });
-
-  fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
-    if (err) {
-      console.error('Error writing to file', err);
-    } else {
-      console.log('Data written to file successfully');
-    }
-  });
-  return excelData;
-}
