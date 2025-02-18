@@ -1,5 +1,4 @@
-let queue = Promise.resolve();
-let isProcessing = false; // Trạng thái thực thi
+
 
 
 async function playRecorded() {

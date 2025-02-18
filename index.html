@@ -18,12 +18,8 @@
   <script src="./renderer.js"></script>
 
   <script>
-    let taskQueue = []; // Hàng đợi chứa các yêu cầu chạy
-    let isProcessing = false; // Trạng thái thực thi
-
     document.getElementById('playRecordedButton').addEventListener('click', () => {
-      taskQueue.push(playRecorded); // Đẩy task vào hàng đợi
-      processQueue(); // Xử lý hàng đợi nếu chưa chạy
+      playRecorded();
     });
   </script>
 </body>

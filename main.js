@@ -35,8 +35,8 @@ function createWindow() {
   });
 
   // 加载URL
-  webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
-  //webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
+  webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
+  //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
   // 阻止下载新窗口
   session.defaultSession.on('will-download', (event, item, webContents) => {
     const downloadDir = path.join(__dirname, 'downloads');
@@ -54,9 +54,16 @@ function createWindow() {
 
     item.setSavePath(filePath);
 
-    item.once('done', (event, state) => {
+    item.once('done', async (event, state) => {
       if (state === 'completed') {
         console.log('Download successfully');
+        const lastedName = path.basename(filePath);
+        let data;
+        if (lastedName.includes("-")) {
+          data = await convertExcel2();
+        } else {
+          data = await convertExcel();
+        }
       } else {
         console.log(`Download failed: ${state}`);
       }
@@ -73,7 +80,6 @@ function createWindow() {
     }
   })
   // and load the index.html of the app.
-  //mainWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
   mainWindow.loadFile('index.html')
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
@@ -166,10 +172,11 @@ async function getOrderKMTC() {
       const grossWeight = order.sea_order.goods[0].weight;
       const measurement = order.sea_order.goods[0].volume;
       const name = order.sea_order.goods[0].name;
-      const conSize = getContainerSize(order.sea_order.containner_vgms[0].cType);
       const conAmount = order.sea_order.containner_vgms.length;
+      const containerSize = getContainerSize(order.sea_order.containner_vgms[0].cType);
+      const [conSize, conType] = containerSize ? [containerSize.slice(0, 2), containerSize.slice(2)] : [null, null];
 
-      return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
+      return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conAmount, conSize, conType };
     });
 
     // Ghi dữ liệu vào file
@@ -347,6 +354,7 @@ async function convertExcel() {
       const remark = parts[1];
       let type = '';
       let dateDanger = '';
+      let additionalRemark = '';
       if (typeof remark === 'string') {
         if (remark.includes('非普货')) {
           type = 'false';
@@ -359,6 +367,9 @@ async function convertExcel() {
         if (remark.includes('只接非普货')) {
           type = 'true';
         }
+        if (remark.includes('只接')) {
+          additionalRemark = remark.match(/只接[^）]*/)?.[0] || '';
+        }
       }
 
       //get date
@@ -368,7 +379,7 @@ async function convertExcel() {
       const formattedDate = new Date(2025, month - 1, day);
 
       if (shipName && remark && type !== '' && vessel !== '') {
-        result.push({ route, vessel, voyage, date, shipName, type, dateDanger });
+        result.push({ route, vessel, voyage, date, shipName, type, dateDanger, additionalRemark });
       }
     }
   }
@@ -449,6 +460,11 @@ async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", 
   } else {
     data = await convertExcel();
   }
+  try {
+    await axios.post('http://localhost:3000/binapi/open-date-kmtc', data);
+  } catch (error) {
+    console.error('Error in send data to server:', error.response.data);
+  }
   for (const item of data) {
     if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
       if (cargoType === true) {
@@ -468,22 +484,184 @@ async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", 
 }
 
 async function OrderKMTC() {
-  const today = moment().format("M/D");
+  //const today = moment().format("M/D");
+  const today = "2/17";
   const orders = await getOrderKMTC();
   for (const order of orders) {
-    const date = await checkDateforBooking("SAWASDEE RIGEL","2503S",order.cargoType);
-    if(date === today){
+    const date = await checkDateforBooking("SAWASDEE RIGEL", "2503S", order.cargoType);
+    if (date === today) {
       console.log("booking today");
-      await playAllActions();
-    }else{
+      await playAllActions(order);
+    } else {
       console.log("booking not today");
     }
   }
 }
 
-async function playAllActions(){
-  for(const action of loginActions){
-    await executeAction(action, 2000);
+async function playAllActions(order) {
+  const vessel = "STARSHIP MERCURY";
+  const voyage = "2502S";
+  const actionDelay = 3000;
+
+  const bookingWindow = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+    x: 0,
+    y: 0
+  });
+  bookingWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg');
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  //return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
+  try {
+    for (const action of loginActions) {
+      await executeAction(action, 2000);
+    }
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
+    //select port
+    await bookingWindow.webContents.executeJavaScript(`
+      let startPortInput = document.querySelectorAll("#autocomplete-form-input")[0];
+      startPortInput.value = "${order.startPort}";
+      startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(() => {
+        let keyboardEvent = new KeyboardEvent("keydown", {
+          key: "ArrowDown",
+          bubbles: true,
+          cancelable: true,
+        });
+        startPortInput.dispatchEvent(keyboardEvent);
+      }, 2000);
+      setTimeout(() => {
+        let enterEvent = new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          cancelable: true,
+        });
+        startPortInput.dispatchEvent(enterEvent);
+      }, 1000);
+    `)
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    //select end port
+    await bookingWindow.webContents.executeJavaScript(`
+      let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
+      endPortInput.value = "Port Kelang Westport, Malaysia (PKW)";
+      endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(() => {
+        let keyboardEvent = new KeyboardEvent("keydown", {
+          key: "ArrowDown",
+          bubbles: true,
+          cancelable: true,
+        });
+        endPortInput.dispatchEvent(keyboardEvent);
+      }, 2000);
+      setTimeout(() => {
+        let enterEvent = new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          cancelable: true,
+        });
+        endPortInput.dispatchEvent(enterEvent);
+      }, 1000);
+    `)
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    await bookingWindow.webContents.executeJavaScript(`
+      document.querySelectorAll('a.button.blue.sh')[0].click()
+    `)
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    //check color of vessel
+    const color = await bookingWindow.webContents.executeJavaScript(`
+      let links = document.querySelectorAll('a');
+      let foundColor = null;
+      links.forEach(link => {
+        if (link.textContent.trim() === "${vessel}") {
+          foundColor = window.getComputedStyle(link).color;
+          if(foundColor === 'rgb(0, 131, 223)'){
+              link.click();
+          } else {
+            console.log("close");
+          } 
+        }
+      });
+      foundColor;
+    `);
+    console.log(color);
+    if (color === 'rgb(0, 131, 223)') {
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      await bookingWindow.webContents.executeJavaScript(`
+        Array.from(document.querySelectorAll("a.button.blue.lg"))
+          .filter(el => el.textContent.trim() === "Booking")[0].click();
+      `)
+      
+      await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
+
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      await bookingWindow.webContents.executeJavaScript(`
+        let shprCstEnm = document.getElementById("shprCstEnm");
+        shprCstEnm.focus();
+        shprCstEnm.value = "${order.shipName}";
+      `)
+      robot.keyTap('tab');
+
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let cneCstEnm = document.getElementById("cneCstEnm");
+        cneCstEnm.focus();
+        cneCstEnm.value = "${order.consigneeName}";
+      `)
+      robot.keyTap('tab');
+
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let ntifCstEnm = document.getElementById("ntifCstEnm");
+        ntifCstEnm.focus();
+        ntifCstEnm.value = "${order.notifierName}";
+      `)
+      robot.keyTap('tab');
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let cnePicNm = document.getElementById("cnePicNm");
+        cnePicNm.focus();
+        cnePicNm.value = "1";
+      `)
+      robot.keyTap('tab');
+
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let cnePicTelNo = document.getElementById("cnePicTelNo");
+        cnePicTelNo.focus();
+        cnePicTelNo.value = "1";
+      `)
+      robot.keyTap('tab');
+
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let cnePicFaxNo = document.getElementById("cnePicFaxNo");
+        cnePicFaxNo.focus();
+        cnePicFaxNo.value = "1";
+      `)
+      robot.keyTap('tab');
+
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let cnePicEmlAddr = document.getElementById("cnePicEmlAddr");
+        cnePicEmlAddr.focus();
+        cnePicEmlAddr.value = "JASMINE@SFYF.CN";
+      `)
+      robot.keyTap('tab');
+    } else if (color === 'rgb(220, 88, 78)') {
+      console.log("vessel closed");
+    } else {
+      console.log("not found vessel");
+    }
+
+  } catch (error) {
+    console.error('Error in playAllActions:', error);
+  } finally {
+    console.log("close booking window");
+    bookingWindow.close();
   }
 }
 
@@ -493,11 +671,22 @@ async function playAllActions(){
 
 
 ipcMain.handle('play-all-actions', async (event) => {
+  const bookingWindow = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+    x: 0,
+    y: 0
+  });
+  bookingWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg');
 
   await new Promise(resolve => setTimeout(resolve, 2000));
 
-  await webWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
-  const actionDelay = 2000;
+  await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
+  const actionDelay = 3000;
   // const [year, month, day] = formData.date.split('-').map(Number);
   // const dateCoords = getDateCoordinates(day, month, year);
   // const yearCoords = yearindex[year - 2024];
@@ -507,7 +696,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   }
   await new Promise(resolve => setTimeout(resolve, 2000));
   //select port
-  await webWindow.webContents.executeJavaScript(`
+  await bookingWindow.webContents.executeJavaScript(`
     let startPortInput = document.querySelectorAll("#autocomplete-form-input")[0];
     startPortInput.value = "Shanghai, China (SHA)";
     startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -530,7 +719,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   `)
   await new Promise(resolve => setTimeout(resolve, 5000));
   //select end port
-  await webWindow.webContents.executeJavaScript(`
+  await bookingWindow.webContents.executeJavaScript(`
     let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
     endPortInput.value = "Port Kelang Westport, Malaysia (PKW)";
     endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -552,13 +741,13 @@ ipcMain.handle('play-all-actions', async (event) => {
     }, 1000);
   `)
   await new Promise(resolve => setTimeout(resolve, 5000));
-  await webWindow.webContents.executeJavaScript(`
+  await bookingWindow.webContents.executeJavaScript(`
     document.querySelectorAll('a.button.blue.sh')[0].click()
   `)
   const vessel = "STARSHIP MERCURY";
   await new Promise(resolve => setTimeout(resolve, 5000));
   //check color of vessel
-  const color = await webWindow.webContents.executeJavaScript(`
+  const color = await bookingWindow.webContents.executeJavaScript(`
     let links = document.querySelectorAll('a');
     let foundColor = null;
     links.forEach(link => {
@@ -574,17 +763,74 @@ ipcMain.handle('play-all-actions', async (event) => {
     foundColor;
   `);
   console.log(color);
-  if(color === 'rgb(0, 131, 223)'){
+  if (color === 'rgb(0, 131, 223)') {
     await new Promise(resolve => setTimeout(resolve, 10000));
-    await webWindow.webContents.executeJavaScript(`
+    await bookingWindow.webContents.executeJavaScript(`
       Array.from(document.querySelectorAll("a.button.blue.lg"))
         .filter(el => el.textContent.trim() === "Booking")[0].click();
     `)
-  } else if(color === 'rgb(220, 88, 78)'){
+  } else if (color === 'rgb(220, 88, 78)') {
     console.log("vessel closed");
   } else {
     console.log("not found vessel");
   }
+
+  await new Promise(resolve => setTimeout(resolve, 10000));
+  await bookingWindow.webContents.executeJavaScript(`
+    let shprCstEnm = document.getElementById("shprCstEnm");
+    shprCstEnm.focus();
+    shprCstEnm.value = "${order.shipName}";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let cneCstEnm = document.getElementById("cneCstEnm");
+    cneCstEnm.focus();
+    cneCstEnm.value = "${order.consigneeName}";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let ntifCstEnm = document.getElementById("ntifCstEnm");
+    ntifCstEnm.focus();
+    ntifCstEnm.value = "${order.notifierName}";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let cnePicNm = document.getElementById("cnePicNm");
+    cnePicNm.focus();
+    cnePicNm.value = "1";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let cnePicTelNo = document.getElementById("cnePicTelNo");
+    cnePicTelNo.focus();
+    cnePicTelNo.value = "1";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let cnePicFaxNo = document.getElementById("cnePicFaxNo");
+    cnePicFaxNo.focus();
+    cnePicFaxNo.value = "1";
+  `)
+  robot.keyTap('tab');
+
+  await new Promise(resolve => setTimeout(resolve, actionDelay));
+  await bookingWindow.webContents.executeJavaScript(`
+    let cnePicEmlAddr = document.getElementById("cnePicEmlAddr");
+    cnePicEmlAddr.focus();
+    cnePicEmlAddr.value = "JASMINE@SFYF.CN";
+  `)
+  robot.keyTap('tab');
+
 });
 
 // Execute each action
