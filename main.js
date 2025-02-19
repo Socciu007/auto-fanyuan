@@ -64,6 +64,11 @@ function createWindow() {
         } else {
           data = await convertExcel();
         }
+        try {
+          await axios.post('http://localhost:3000/binapi/open-date-kmtc', data);
+        } catch (error) {
+          console.error('Error in send data to server:', error.response.data);
+        }
       } else {
         console.log(`Download failed: ${state}`);
       }
@@ -155,6 +160,45 @@ function getContainerSize(cType) {
   return conSizeMapping[cType] || null;
 }
 
+function unitCode(unit) {
+  const unitMapping = {
+    "BAGS": "B2",
+    "BALES": "B&",
+    "BARES": "B3",
+    "BUNDLES": "12",
+    "BOTTLES": "B0",
+    "BOXES": "BM",
+    "BULKS": "VO",
+    "CAGES": "14",
+    "CASKS": "19",
+    "CANS": "15",
+    "COILS": "24",
+    "CRATES": "27",
+    "CYLINDERS": "30",
+    "CARTONS": "17",
+    "DRUMS": "31",
+    //"PANELS": "",
+    "PACKAGES": "59",
+    //"PACKS": ""
+    "PALLETS": "61",
+    "PIECES": "PC",
+    "FRAMES": "39",
+    "RACKS": "RK",
+    "ROLLS": "71",
+    //"ISOTANKS": "",
+    //"IBC": "",
+    "INTERMEDIATE BULK CONTAINER": "IB",
+    "SACKS": "73",
+    "SET": "ST",
+    "SETS": "SY",
+    "SHEETS": "75",
+    "TANK": "TK",
+    "UNITS": "UN",
+    "WOODEN CASES": "7B",
+  };
+  return unitMapping[unit] || null;
+}
+
 async function getOrderKMTC() {
   try {
     const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
@@ -162,6 +206,8 @@ async function getOrderKMTC() {
       const startPort = order.sea_order.startPortData.nameEn;
       const endPort = order.sea_order.purposePortData.nameEn;
       const transPort = order.sea_order.uploadPortsea.nameEn;
+      const vessel = order.sea_order.shipName;
+      const voyage = order.sea_order.voyage;
       const contacts = order.sea_order.sea_order_contacts;
       const shipName = contacts.find(contact => contact.type === false)?.master || null;
       const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
@@ -176,7 +222,7 @@ async function getOrderKMTC() {
       const containerSize = getContainerSize(order.sea_order.containner_vgms[0].cType);
       const [conSize, conType] = containerSize ? [containerSize.slice(0, 2), containerSize.slice(2)] : [null, null];
 
-      return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conAmount, conSize, conType };
+      return { startPort, transPort, endPort, vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conAmount, conSize, conType };
     });
 
     // Ghi dữ liệu vào file
@@ -188,80 +234,7 @@ async function getOrderKMTC() {
   }
 }
 
-//check color change
-//检测颜色变化
-async function checkShowPopUp(timeout, expectedButtonColor, x, y) {
-  const startTime = Date.now();
-  const checkInterval = 500;
-  //check show pop up in "timeout"
-  while (Date.now() - startTime < timeout) {
-    try {
-      const color = robot.getPixelColor(x, y);
-      if (color === expectedButtonColor) {
-        console.log('found pop up!');
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        return true;
-      }
-    } catch (error) {
-      console.log('Error checking pixel color:', error);
-    }
-    await new Promise(resolve => setTimeout(resolve, checkInterval));
-  }
-  // console.log('Not found pop up');
-  return false;
-}
 
-//navigate to url
-//导航到url
-async function navigateAndWait(url, retryCount = 0) {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const handleNavigationFailure = async () => {
-        //retry for 1 time
-        if (retryCount < 1) {
-          clearTimeout(timeout);
-          console.log('Navigation timeout, attempting retry...');
-          const currentURL = webWindow.webContents.getURL();
-          if (currentURL === url) {
-            console.log('Page already loaded successfully');
-            resolve();
-            return;
-          }
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          try {
-            const result = await navigateAndWait(url, retryCount + 1);
-            resolve(result);
-          } catch (error) {
-            reject(error);
-          }
-        } else {
-          reject(new Error('Navigation failed after retry'));
-        }
-      };
-
-      const timeout = setTimeout(() => {
-        handleNavigationFailure();
-      }, 30000);
-      webWindow.webContents.once('did-finish-load', () => {
-        clearTimeout(timeout);
-        setTimeout(resolve, 2000);
-      });
-      webWindow.webContents.once('did-fail-load', async (event, errorCode, errorDescription) => {
-        if (errorCode === -501 && errorDescription.includes('ERR_BLOCKED_BY_CSP')) {
-          return;
-        }
-        await handleNavigationFailure();
-      });
-      await webWindow.loadURL(url);
-    } catch (error) {
-      if (retryCount < 1) {
-        await handleNavigationFailure();
-      } else {
-        reject(error);
-      }
-    }
-  });
-}
 
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.
@@ -451,7 +424,7 @@ async function convertExcel2() {
   return excelData;
 }
 
-async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", cargoType = true) {
+async function checkDateforBooking(vessel, voyage, cargoType) {
   const latestFilePath = await getLatestExcelFile();
   const lastedName = path.basename(latestFilePath);
   let data;
@@ -459,11 +432,6 @@ async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", 
     data = await convertExcel2();
   } else {
     data = await convertExcel();
-  }
-  try {
-    await axios.post('http://localhost:3000/binapi/open-date-kmtc', data);
-  } catch (error) {
-    console.error('Error in send data to server:', error.response.data);
   }
   for (const item of data) {
     if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
@@ -486,9 +454,68 @@ async function checkDateforBooking(vessel = "SAWASDEE RIGEL", voyage = "2503S", 
 async function OrderKMTC() {
   //const today = moment().format("M/D");
   const today = "2/17";
-  const orders = await getOrderKMTC();
+  //const orders = await getOrderKMTC();
+  const orders = [
+    {
+      "startPort": "SHANGHAI",
+      "transPort": "HAIPHONG",
+      "endPort": "HAIPHONG",
+      "vessel": "SKY TIARA",
+      "voyage": "2504S",
+      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+      "cargoType": false,
+      "amount": "50.000",
+      "unit": "PACKAGES",
+      "grossWeight": "15000.000",
+      "measurement": "40.000",
+      "name": "FABRIC",
+      "conAmount": 2,
+      "conSize": "40",
+      "conType": "HQ"
+    },
+    {
+      "startPort": "SHANGHAI",
+      "transPort": "HAIPHONG",
+      "endPort": "HAIPHONG",
+      "vessel": "SKY TIARA",
+      "voyage": "2503S",
+      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+      "cargoType": false,
+      "amount": "50.000",
+      "unit": "PACKAGES",
+      "grossWeight": "15000.000",
+      "measurement": "40.000",
+      "name": "FABRIC",
+      "conAmount": 2,
+      "conSize": "40",
+      "conType": "HQ"
+    },
+    {
+      "startPort": "SHANGHAI",
+      "transPort": "HAIPHONG",
+      "endPort": "HAIPHONG",
+      "vessel": "SKY TIARA",
+      "voyage": "2505S",
+      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+      "cargoType": false,
+      "amount": "50.000",
+      "unit": "PACKAGES",
+      "grossWeight": "15000.000",
+      "measurement": "40.000",
+      "name": "FABRIC",
+      "conAmount": 2,
+      "conSize": "40",
+      "conType": "HQ"
+    }
+  ]
   for (const order of orders) {
-    const date = await checkDateforBooking("SAWASDEE RIGEL", "2503S", order.cargoType);
+    const date = await checkDateforBooking("KMTC QINGDAO", "2502W", order.cargoType);
     if (date === today) {
       console.log("booking today");
       await playAllActions(order);
@@ -499,8 +526,6 @@ async function OrderKMTC() {
 }
 
 async function playAllActions(order) {
-  const vessel = "STARSHIP MERCURY";
-  const voyage = "2502S";
   const actionDelay = 3000;
 
   const bookingWindow = new BrowserWindow({
@@ -547,7 +572,7 @@ async function playAllActions(order) {
     //select end port
     await bookingWindow.webContents.executeJavaScript(`
       let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
-      endPortInput.value = "Port Kelang Westport, Malaysia (PKW)";
+      endPortInput.value = "${order.endPort}";
       endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(() => {
         let keyboardEvent = new KeyboardEvent("keydown", {
@@ -571,21 +596,65 @@ async function playAllActions(order) {
       document.querySelectorAll('a.button.blue.sh')[0].click()
     `)
     await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    const checkVessel = await bookingWindow.webContents.executeJavaScript(`
+      Array.from(document.querySelectorAll('a.td_underline'))
+        .filter(el => el.innerText.includes('${order.vessel}') && el.innerText.includes('${order.voyage}'))
+        .map(el => el.innerText);
+    `)
+    if (checkVessel.length === 0) {
+      await bookingWindow.webContents.executeJavaScript(`
+        document.getElementsByClassName('next')[0].click();
+      `);
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      const checkVesselNext = await bookingWindow.webContents.executeJavaScript(`
+        Array.from(document.querySelectorAll('a.td_underline'))
+        .filter(el => el.innerText.includes('${order.vessel}') && el.innerText.includes('${order.voyage}'))
+        .map(el => el.innerText);
+      `);
+      if (checkVesselNext.length === 0) {
+        console.log("not found vessel");
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 5000));
     //check color of vessel
     const color = await bookingWindow.webContents.executeJavaScript(`
       let links = document.querySelectorAll('a');
       let foundColor = null;
-      links.forEach(link => {
-        if (link.textContent.trim() === "${vessel}") {
-          foundColor = window.getComputedStyle(link).color;
-          if(foundColor === 'rgb(0, 131, 223)'){
-              link.click();
+      async function checkVessel() {
+        for (let i = 0; i < links.length; i++) {
+          if (links[i].textContent.trim() === "${order.vessel}") {
+            foundColor = window.getComputedStyle(links[i]).color;
+            if (foundColor === 'rgb(0, 131, 223)') {
+              links[i].click();
+              await new Promise(resolve => setTimeout(resolve, 5000));
+              const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
+                .filter(el => el.innerText.includes('${order.vessel}'))
+              const visibleElements = vesselName.filter(el => {
+                const rect = el.getBoundingClientRect();
+                const style = window.getComputedStyle(el);
+                return el.offsetParent !== null &&
+                  rect.width > 0 && rect.height > 0 &&
+                  style.display !== 'none' &&
+                  style.visibility !== 'hidden' &&
+                  style.opacity !== '0';
+              });
+              console.log(visibleElements[0].innerText);
+              console.log('${order.voyage}');
+              if (visibleElements[0].innerText.includes('${order.voyage}')) {
+                console.log("found vessel");
+                //return true;
+                break;
+              }
+            }
+            console.log(links[i]);
           } else {
             console.log("close");
-          } 
+          }
         }
-      });
-      foundColor;
+        return foundColor;
+      };
+      checkVessel();
     `);
     console.log(color);
     if (color === 'rgb(0, 131, 223)') {
@@ -594,7 +663,7 @@ async function playAllActions(order) {
         Array.from(document.querySelectorAll("a.button.blue.lg"))
           .filter(el => el.textContent.trim() === "Booking")[0].click();
       `)
-      
+
       await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
 
       await new Promise(resolve => setTimeout(resolve, 10000));
@@ -661,6 +730,7 @@ async function playAllActions(order) {
     console.error('Error in playAllActions:', error);
   } finally {
     console.log("close booking window");
+    await new Promise(resolve => setTimeout(resolve, 15000));
     bookingWindow.close();
   }
 }
@@ -721,7 +791,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   //select end port
   await bookingWindow.webContents.executeJavaScript(`
     let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
-    endPortInput.value = "Port Kelang Westport, Malaysia (PKW)";
+    endPortInput.value = "Haiphong, Vietnam (HPH)";
     endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
     setTimeout(() => {
       let keyboardEvent = new KeyboardEvent("keydown", {
@@ -744,17 +814,51 @@ ipcMain.handle('play-all-actions', async (event) => {
   await bookingWindow.webContents.executeJavaScript(`
     document.querySelectorAll('a.button.blue.sh')[0].click()
   `)
-  const vessel = "STARSHIP MERCURY";
   await new Promise(resolve => setTimeout(resolve, 5000));
+  const checkVessel = await bookingWindow.webContents.executeJavaScript(`
+    Array.from(document.querySelectorAll('a.td_underline'))
+      .filter(el => el.innerText.includes('SKY TIARA') && el.innerText.includes('2504S'))
+      .map(el => el.innerText);
+  `)
+  if (checkVessel.length === 0) {
+    await bookingWindow.webContents.executeJavaScript(`
+      document.getElementsByClassName('next')[0].click();
+    `);
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    const checkVesselNext = await bookingWindow.webContents.executeJavaScript(`
+      Array.from(document.querySelectorAll('a.td_underline'))
+      .filter(el => el.innerText.includes('SKY TIARA') && el.innerText.includes('2504S'))
+      .map(el => el.innerText);
+    `);
+    if (checkVesselNext.length === 0) {
+      console.log("not found vessel");
+    }
+  }
   //check color of vessel
   const color = await bookingWindow.webContents.executeJavaScript(`
     let links = document.querySelectorAll('a');
     let foundColor = null;
     links.forEach(link => {
-      if (link.textContent.trim() === "${vessel}") {
+      if (link.textContent.trim() === "SKY TIARA") {
         foundColor = window.getComputedStyle(link).color;
         if(foundColor === 'rgb(0, 131, 223)'){
-            link.click();
+          link.click();
+          setTimeout(() => {
+            const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
+              .filter(el => el.innerText.includes('SKY TIARA') )
+          const visibleElements = vesselName.filter(el => {
+            const rect = el.getBoundingClientRect();
+            const style = window.getComputedStyle(el);
+            return el.offsetParent !== null &&
+                  rect.width > 0 && rect.height > 0 &&
+                  style.display !== 'none' &&
+                  style.visibility !== 'hidden' &&
+                  style.opacity !== '0';
+          });
+          if(visibleElements[0].innerText.includes('2504S')){
+              return true;
+            }
+          }, 5000);
         } else {
           console.log("close");
         } 
@@ -779,7 +883,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   await bookingWindow.webContents.executeJavaScript(`
     let shprCstEnm = document.getElementById("shprCstEnm");
     shprCstEnm.focus();
-    shprCstEnm.value = "${order.shipName}";
+    shprCstEnm.value = "1";
   `)
   robot.keyTap('tab');
 
@@ -787,7 +891,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   await bookingWindow.webContents.executeJavaScript(`
     let cneCstEnm = document.getElementById("cneCstEnm");
     cneCstEnm.focus();
-    cneCstEnm.value = "${order.consigneeName}";
+    cneCstEnm.value = "1";
   `)
   robot.keyTap('tab');
 
@@ -795,7 +899,7 @@ ipcMain.handle('play-all-actions', async (event) => {
   await bookingWindow.webContents.executeJavaScript(`
     let ntifCstEnm = document.getElementById("ntifCstEnm");
     ntifCstEnm.focus();
-    ntifCstEnm.value = "${order.notifierName}";
+    ntifCstEnm.value = "1";
   `)
   robot.keyTap('tab');
 
