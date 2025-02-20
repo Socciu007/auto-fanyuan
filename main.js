@@ -6,6 +6,7 @@ const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
+let isPlaying = false;
 
 let loginActions = [
   { type: 'click', x: 1369, y: 87 },
@@ -114,8 +115,8 @@ app.whenReady().then(() => {
       window.webContents.send('mouse-position', mousePos);
     });
   });
-  globalShortcut.register('CommandOrControl+Shift+F', () => {
-    OrderKMTC();
+  globalShortcut.register('CommandOrControl+Shift+F', async () => {
+    await OrderKMTC();
     //convertExcel();
     //checkDateforBooking();
     //convertExcel2();
@@ -206,6 +207,7 @@ async function getOrderKMTC() {
       const startPort = order.sea_order.startPortData.nameEn;
       const endPort = order.sea_order.purposePortData.nameEn;
       const transPort = order.sea_order.uploadPortsea.nameEn;
+      const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
       const vessel = order.sea_order.shipName;
       const voyage = order.sea_order.voyage;
       const contacts = order.sea_order.sea_order_contacts;
@@ -213,7 +215,7 @@ async function getOrderKMTC() {
       const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
       const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
       const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
-      const amount = order.sea_order.goods[0].amount;
+      const amount = parseInt(order.sea_order.goods[0].amount).toString();
       const unit = order.sea_order.goods[0].unit;
       const grossWeight = order.sea_order.goods[0].weight;
       const measurement = order.sea_order.goods[0].volume;
@@ -222,7 +224,7 @@ async function getOrderKMTC() {
       const containerSize = getContainerSize(order.sea_order.containner_vgms[0].cType);
       const [conSize, conType] = containerSize ? [containerSize.slice(0, 2), containerSize.slice(2)] : [null, null];
 
-      return { startPort, transPort, endPort, vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conAmount, conSize, conType };
+      return { startPort, transPort, endPort, endPortPier, vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conAmount, conSize, conType };
     });
 
     // Ghi dữ liệu vào file
@@ -356,13 +358,6 @@ async function convertExcel() {
       }
     }
   }
-  // const prompt = `date: 30/01/2025,
-  //                 cargo: 非普货` 
-  // const payload = { 
-  //   content: `Dựa vào kết quả json sau đây ${JSON.stringify(result)} phân tích cho tôi tàu INS PANCON GLORY 2506E, dữ liệu trả về theo format sau: ${prompt}.Chú ý chỉ cần trả về đúng format, không được nói gì thêm, cargo dịch ra tiếng anh thay vì tiếng trung.` 
-  // };
-  // const response = await axios.post('http://198.11.173.71/backapi/chatGpt/chatgpt16k', payload);
-  // console.log(response.data.data.choices[0].message.content);
   fs.writeFile('./data.txt', JSON.stringify(result, null, 2), (err) => {
     if (err) {
       console.error('Error writing to file', err);
@@ -453,8 +448,8 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 
 async function OrderKMTC() {
   //const today = moment().format("M/D");
-  const today = "2/17";
-  //const orders = await getOrderKMTC();
+  const today = "2/18";
+  const orders1 = await getOrderKMTC();
   const orders = [
     {
       "startPort": "SHANGHAI",
@@ -466,11 +461,11 @@ async function OrderKMTC() {
       "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
       "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
       "cargoType": false,
-      "amount": "50.000",
-      "unit": "PACKAGES",
+      "amount": "50",
+      "unit": "PALLETS",
       "grossWeight": "15000.000",
       "measurement": "40.000",
-      "name": "FABRIC",
+      "name": "3-N-ETHYL-AMINO-PHENYL\n(BETA-SULFATOETHYL)-SULFONE\nS.T.C 16 PALLETS=400 BAGS\nSET TEMPERATURE: 20C\nSET VENT: CLOSE\n\n*CSL'S TRADE REGISTER NO:0105549068426\n",
       "conAmount": 2,
       "conSize": "40",
       "conType": "HQ"
@@ -485,7 +480,26 @@ async function OrderKMTC() {
       "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
       "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
       "cargoType": false,
-      "amount": "50.000",
+      "amount": "50",
+      "unit": "PACKAGES",
+      "grossWeight": "15000.000",
+      "measurement": "40.000",
+      "name": "FABRIC",
+      "conAmount": 2,
+      "conSize": "40",
+      "conType": "HQ"
+    },
+    {
+      "startPort": "SHANGHAI",
+      "transPort": "HAIPHONG",
+      "endPort": "HAIPHONG",
+      "vessel": "SKY TIARA",
+      "voyage": "2504S",
+      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+      "cargoType": true,
+      "amount": "50",
       "unit": "PACKAGES",
       "grossWeight": "15000.000",
       "measurement": "40.000",
@@ -504,7 +518,7 @@ async function OrderKMTC() {
       "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
       "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
       "cargoType": false,
-      "amount": "50.000",
+      "amount": "50",
       "unit": "PACKAGES",
       "grossWeight": "15000.000",
       "measurement": "40.000",
@@ -515,7 +529,7 @@ async function OrderKMTC() {
     }
   ]
   for (const order of orders) {
-    const date = await checkDateforBooking("KMTC QINGDAO", "2502W", order.cargoType);
+    const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
     if (date === today) {
       console.log("booking today");
       await playAllActions(order);
@@ -540,7 +554,7 @@ async function playAllActions(order) {
   });
   bookingWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg');
   await new Promise(resolve => setTimeout(resolve, 5000));
-  //return { startPort, transPort, endPort, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
+  //return { startPort, transPort, endPort,vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
   try {
     for (const action of loginActions) {
       await executeAction(action, 2000);
@@ -591,29 +605,31 @@ async function playAllActions(order) {
         endPortInput.dispatchEvent(enterEvent);
       }, 1000);
     `)
+    //select vessel
     await new Promise(resolve => setTimeout(resolve, 5000));
     await bookingWindow.webContents.executeJavaScript(`
       document.querySelectorAll('a.button.blue.sh')[0].click()
     `)
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    const checkVessel = await bookingWindow.webContents.executeJavaScript(`
+    await new Promise(resolve => setTimeout(resolve, 10000));
+    //check voyage
+    const checkVoyage = await bookingWindow.webContents.executeJavaScript(`
       Array.from(document.querySelectorAll('a.td_underline'))
         .filter(el => el.innerText.includes('${order.vessel}') && el.innerText.includes('${order.voyage}'))
         .map(el => el.innerText);
     `)
-    if (checkVessel.length === 0) {
+    if (checkVoyage.length === 0) {
       await bookingWindow.webContents.executeJavaScript(`
         document.getElementsByClassName('next')[0].click();
       `);
       await new Promise(resolve => setTimeout(resolve, 5000));
-      const checkVesselNext = await bookingWindow.webContents.executeJavaScript(`
+      const checkVoyageNext = await bookingWindow.webContents.executeJavaScript(`
         Array.from(document.querySelectorAll('a.td_underline'))
         .filter(el => el.innerText.includes('${order.vessel}') && el.innerText.includes('${order.voyage}'))
         .map(el => el.innerText);
       `);
-      if (checkVesselNext.length === 0) {
+      if (checkVoyageNext.length === 0) {
         console.log("not found vessel");
+        return;
       }
     }
     await new Promise(resolve => setTimeout(resolve, 5000));
@@ -647,7 +663,6 @@ async function playAllActions(order) {
                 break;
               }
             }
-            console.log(links[i]);
           } else {
             console.log("close");
           }
@@ -657,6 +672,7 @@ async function playAllActions(order) {
       checkVessel();
     `);
     console.log(color);
+    //click booking
     if (color === 'rgb(0, 131, 223)') {
       await new Promise(resolve => setTimeout(resolve, 10000));
       await bookingWindow.webContents.executeJavaScript(`
@@ -665,7 +681,7 @@ async function playAllActions(order) {
       `)
 
       await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
-
+      //type ship name
       await new Promise(resolve => setTimeout(resolve, 10000));
       await bookingWindow.webContents.executeJavaScript(`
         let shprCstEnm = document.getElementById("shprCstEnm");
@@ -673,7 +689,7 @@ async function playAllActions(order) {
         shprCstEnm.value = "${order.shipName}";
       `)
       robot.keyTap('tab');
-
+      //type cnee name
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cneCstEnm = document.getElementById("cneCstEnm");
@@ -681,7 +697,7 @@ async function playAllActions(order) {
         cneCstEnm.value = "${order.consigneeName}";
       `)
       robot.keyTap('tab');
-
+      //type notifier name
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let ntifCstEnm = document.getElementById("ntifCstEnm");
@@ -696,7 +712,7 @@ async function playAllActions(order) {
         cnePicNm.value = "1";
       `)
       robot.keyTap('tab');
-
+      //type cnee name
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicTelNo = document.getElementById("cnePicTelNo");
@@ -704,7 +720,7 @@ async function playAllActions(order) {
         cnePicTelNo.value = "1";
       `)
       robot.keyTap('tab');
-
+      //type cnee fax
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicFaxNo = document.getElementById("cnePicFaxNo");
@@ -712,14 +728,71 @@ async function playAllActions(order) {
         cnePicFaxNo.value = "1";
       `)
       robot.keyTap('tab');
-
+      //type cnee email
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicEmlAddr = document.getElementById("cnePicEmlAddr");
         cnePicEmlAddr.focus();
-        cnePicEmlAddr.value = "JASMINE@SFYF.CN";
       `)
+      robot.typeString("JASMINE@SFYF.CN");
       robot.keyTap('tab');
+      //select type danger or not
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      if(order.cargoType !== true){
+        await bookingWindow.webContents.executeJavaScript(`
+          document.getElementById('chemicalY').click()
+        `)
+      }else{
+        await bookingWindow.webContents.executeJavaScript(`
+          document.getElementById('chemicalN').click()
+        `)
+      }
+      //type amount
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let pkgQty = document.getElementById("pkgQty");
+        pkgQty.focus();
+      `)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      robot.typeString(order.amount);
+      robot.keyTap('tab');
+      //select unit
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      const unit = unitCode(order.unit);
+      await bookingWindow.webContents.executeJavaScript(`
+        let pkgCd = document.getElementById("pkgCd");
+        pkgCd.value = "${unit}";
+        const event = new Event('change');
+        pkgCd.dispatchEvent(event);
+      `)
+      //type gross weight
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let grsWt = document.getElementById("grsWt");
+        grsWt.focus();
+      `)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      robot.typeString(order.grossWeight);
+      robot.keyTap('tab');
+      //type measurement
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      await bookingWindow.webContents.executeJavaScript(`
+        let grsCbm = document.getElementById("grsCbm");
+        grsCbm.focus();
+      `)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      robot.typeString(order.measurement);
+      robot.keyTap('tab');
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
+      const commondity = order.name;
+      console.log(commondity);
+      await bookingWindow.webContents.executeJavaScript(`
+        let commondity = document.getElementById("autocomplete-form-input");
+        commondity.focus();
+        commondity.value = "${commondity}";
+      `)
+      robot.keyTap('enter');
+      
     } else if (color === 'rgb(220, 88, 78)') {
       console.log("vessel closed");
     } else {
