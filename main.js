@@ -116,11 +116,13 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
-    await OrderKMTC();
+    //await OrderKMTC();
     //convertExcel();
     //checkDateforBooking();
     //convertExcel2();
     //getOrderKMTC();
+    //dowloadExcel();
+    fetchVesselSchedule();
   });
 
   app.on('activate', function () {
@@ -421,6 +423,44 @@ async function convertExcel2() {
   return excelData;
 }
 
+async function fetchVesselSchedule(vessel = 'SITC QIMING', voyage = '2506S') {
+  try {
+    vessel = vessel.replace(/ /g, '+');
+    const response = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-schedule?vslNm=${vessel}&vslCd=JSQG&vslVoy=${voyage}`, {
+      headers: {
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Connection': 'keep-alive',
+        'Origin': 'https://www.ekmtc.com',
+        'Referer': 'https://www.ekmtc.com/',
+        'Sec-Fetch-Dest': 'empty',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Site': 'same-site',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
+        'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'selected-profile': '{}',
+        'service-ctrcd': 'CN',
+        'service-lang': 'CHN',
+        'service-path': '#/schedule/vessel'
+      }
+    });
+    
+    const shanghaiSchedules = response.data.vesselScheduleList.filter(schedule => schedule.portNm === 'SHANGHAI');
+    const departureMonths = shanghaiSchedules.map(schedule => {
+      const apoDate = schedule.dpoDt; 
+      return apoDate.substring(4, 6); 
+    });
+
+    console.log(departureMonths);
+    return departureMonths;
+  } catch (error) {
+    console.error('Error fetching vessel schedule:', error);
+    return null; 
+  }
+}
+
 async function checkDateforBooking(vessel, voyage, cargoType) {
   const latestFilePath = await getLatestExcelFile();
   const lastedName = path.basename(latestFilePath);
@@ -449,8 +489,7 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 }
 
 async function OrderKMTC() {
-  //const today = moment().format("M/D");
-  const today = "2/18";
+  
   const orders1 = await getOrderKMTC();
   const orders = [
     {
@@ -458,7 +497,7 @@ async function OrderKMTC() {
       "transPort": "HOCHIMINH",
       "endPort": "HAIPHONG",
       "vessel": "SKY TIARA",
-      "voyage": "2504S",
+      "voyage": "2505S",
       "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
       "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
       "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
@@ -517,9 +556,12 @@ async function OrderKMTC() {
       "santou": "N/M"
     }
   ]
+  //const today = moment().format("M/D");
+  const today = "2/18";
   for (const order of orders) {
     const date = await checkDateforBooking(order.vessel, "2504S", order.cargoType);
-    if (date === today) {
+    console.log(date);
+    if (date <= today) {
       console.log("booking today", date);
       await playAllActions(order);
     } else {
@@ -529,7 +571,7 @@ async function OrderKMTC() {
 }
 
 async function playAllActions(order) {
-  const actionDelay = 3000;
+  const actionDelay = 2000;
 
   const bookingWindow = new BrowserWindow({
     width: 1500,
@@ -546,7 +588,7 @@ async function playAllActions(order) {
   //return { startPort, transPort, endPort,vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
   try {
     for (const action of loginActions) {
-      await executeAction(action, 2000);
+      await executeAction(action, 1000);
     }
     await new Promise(resolve => setTimeout(resolve, actionDelay));
     //select port
@@ -571,7 +613,7 @@ async function playAllActions(order) {
         startPortInput.dispatchEvent(enterEvent);
       }, 1000);
     `)
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
     //select end port
     await bookingWindow.webContents.executeJavaScript(`
       let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
@@ -595,11 +637,14 @@ async function playAllActions(order) {
       }, 1000);
     `)
     //select vessel
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
     await bookingWindow.webContents.executeJavaScript(`
       document.querySelectorAll('a.button.blue.sh')[0].click()
     `)
-    await new Promise(resolve => setTimeout(resolve, 10000));
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
+    bookingWindow.webContents.executeJavaScript(`
+      window.scrollBy({ top: 500, behavior: 'smooth' });
+    `)
     //check voyage
     const checkVoyage = await bookingWindow.webContents.executeJavaScript(`
       Array.from(document.querySelectorAll('a.td_underline'))
@@ -610,7 +655,7 @@ async function playAllActions(order) {
       await bookingWindow.webContents.executeJavaScript(`
         document.getElementsByClassName('next')[0].click();
       `);
-      await new Promise(resolve => setTimeout(resolve, 5000));
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
       const checkVoyageNext = await bookingWindow.webContents.executeJavaScript(`
         Array.from(document.querySelectorAll('a.td_underline'))
         .filter(el => el.innerText.includes('${order.vessel}') && el.innerText.includes('${order.voyage}'))
@@ -621,7 +666,7 @@ async function playAllActions(order) {
         return;
       }
     }
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
     //check color of vessel
     const color = await bookingWindow.webContents.executeJavaScript(`
       let links = document.querySelectorAll('a');
@@ -632,7 +677,7 @@ async function playAllActions(order) {
             foundColor = window.getComputedStyle(links[i]).color;
             if (foundColor === 'rgb(0, 131, 223)') {
               links[i].click();
-              await new Promise(resolve => setTimeout(resolve, 5000));
+              await new Promise(resolve => setTimeout(resolve, 3000));
               const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
                 .filter(el => el.innerText.includes('${order.vessel}'))
               const visibleElements = vesselName.filter(el => {
@@ -663,7 +708,7 @@ async function playAllActions(order) {
     console.log(color);
     //click booking
     if (color === 'rgb(0, 131, 223)') {
-      await new Promise(resolve => setTimeout(resolve, 10000));
+      await new Promise(resolve => setTimeout(resolve, 5000));
       await bookingWindow.webContents.executeJavaScript(`
         Array.from(document.querySelectorAll("a.button.blue.lg"))
           .filter(el => el.textContent.trim() === "Booking")[0].click();
@@ -671,7 +716,7 @@ async function playAllActions(order) {
 
       await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
       //type ship name
-      await new Promise(resolve => setTimeout(resolve, 10000));
+      await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let shprCstEnm = document.getElementById("shprCstEnm");
         shprCstEnm.focus();
@@ -702,7 +747,6 @@ async function playAllActions(order) {
       await executeAction({ type: 'text', content: "1" }, 1000);
       robot.keyTap('tab');
       //type cnee name
-      await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicTelNo = document.getElementById("cnePicTelNo");
         cnePicTelNo.focus();
@@ -710,7 +754,6 @@ async function playAllActions(order) {
       await executeAction({ type: 'text', content: "1" }, 1000);
       robot.keyTap('tab');
       //type cnee fax
-      await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicFaxNo = document.getElementById("cnePicFaxNo");
         cnePicFaxNo.focus();
@@ -718,7 +761,6 @@ async function playAllActions(order) {
       await executeAction({ type: 'text', content: "1" }, 1000);
       robot.keyTap('tab');
       //type cnee email
-      await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
         let cnePicEmlAddr = document.getElementById("cnePicEmlAddr");
         cnePicEmlAddr.focus();
@@ -842,6 +884,7 @@ async function playAllActions(order) {
       //write remark
       await new Promise(resolve => setTimeout(resolve, actionDelay));
       await bookingWindow.webContents.executeJavaScript(`
+        document.getElementById('dscr_0').value = "";
         document.getElementById('dscr_0').focus();
       `)
       await executeAction({ type: 'text', content: order.name }, 1000);
