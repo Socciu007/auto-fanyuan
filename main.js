@@ -91,8 +91,12 @@ function createWindow() {
   // mainWindow.webContents.openDevTools()
 }
 
-cron.schedule('0 9,11,13,15 * * *', () => {
-  mainWindow.webContents.send('auto-start');
+cron.schedule('0 4 * * *', () => {
+  dowloadExcel();
+});
+
+cron.schedule('0 9 * * *', async () => {
+  await OrderKMTC();
 });
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
@@ -139,6 +143,25 @@ app.whenReady().then(() => {
 app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit()
 })
+
+function portMapping(port, endPortPier) {
+  const portMapping = {
+    "BANGKOK": "Bangkok, Thailand (BKK)",
+    "BOMBAY": "Mumbai, India (BOM)",
+    "CALCUTTA": "Kolkata, India (CCU)",
+    "INCHON": "Incheon, Korea (ICN)",
+    "LAT KRABANG": "Latkrabang, Thailand (LKB)",
+  };
+
+  if (port === "PORT KELANG" && endPortPier) {
+    if (endPortPier === "NORTH") {
+      return "Port Kelang Northport, Malaysia (PKG)"
+    }else if (endPortPier === "WEST") {
+      return "Port Kelang Westport, Malaysia (PKW)"
+    }
+  }
+  return portMapping[port] || port;
+}
 
 function getContainerSize(cType) {
   const conSizeMapping = {
@@ -487,17 +510,21 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
     const response = await axios.get(`http://localhost:3000/binapi/get-date-kmtc`);
     const data = response.data.data;
     for (const item of data) {
-    if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
-      if (cargoType === true) {
-        if (item.type === 'true') {
-          console.log("date", item.date);
-          return item.date;
-        } else {
-          console.log("dateDanger", item.dateDanger);
-          return item.dateDanger;
-          }
-        } else {
-          console.log("date", item.date);
+      // if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
+      //   if (cargoType === true) {
+      //     if (item.type === 'true') {
+      //       return item.date;
+      //     } else {
+      //       return item.dateDanger;
+      //     }
+      //   } else {
+      //     if (item.type === false) {
+      //       return item.date;
+      //     }
+      //   }
+      // }
+      if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage) && cargoType === false) {
+        if (item.type === false) {
           return item.date;
         }
       }
@@ -509,7 +536,7 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 }
 
 async function OrderKMTC() {
-  const orders1 = await getOrderKMTC();
+  //const orders = await getOrderKMTC();
   const orders = [
     {
       "startPort": "SHANGHAI",
@@ -575,17 +602,41 @@ async function OrderKMTC() {
       "santou": "N/M"
     }
   ]
-  const today = moment().format("M/D");
+  const today = moment()
   for (const order of orders) {
     const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-    console.log(date);
-    if (date <= today) {
+    const datemoment = moment(date, "M/D");
+    if (today.isAfter(datemoment)) {
       console.log("booking today", date);
       await playAllActions(order);
     } else {
       console.log("booking not today");
     }
   }
+}
+
+async function waitForLoadingToDisappear(callback, timeout = 20000, bookingWindow) {
+  const startTime = Date.now();
+  const checkInterval = setInterval(async () => {
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const loadingCount = await bookingWindow.webContents.executeJavaScript(`
+        document.getElementsByClassName('loading_wrap').length;
+      `);
+      if (loadingCount === 0) {
+        clearInterval(checkInterval);
+        callback();
+      } else if (Date.now() - startTime > timeout) {
+        clearInterval(checkInterval);
+        console.warn("timeout");
+        callback();
+      }
+    } catch (error) {
+      console.error('Error checking loading elements:', error);
+      clearInterval(checkInterval);
+      callback();
+    }
+  }, 500);
 }
 
 async function playAllActions(order) {
@@ -602,9 +653,14 @@ async function playAllActions(order) {
     y: 0
   });
   bookingWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg');
-  await new Promise(resolve => setTimeout(resolve, 5000));
+  await new Promise(resolve => setTimeout(resolve, 1000));
   //return { startPort, transPort, endPort,vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
   try {
+    await waitForLoadingToDisappear(() => {
+    }, 20000, bookingWindow);
+    
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
     for (const action of loginActions) {
       await executeAction(action, 1000);
     }
@@ -635,7 +691,7 @@ async function playAllActions(order) {
     //select end port
     await bookingWindow.webContents.executeJavaScript(`
       let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
-      endPortInput.value = "${order.endPort}";
+      endPortInput.value = "${portMapping(order.endPort,order.endPortPier)}";
       endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(() => {
         let keyboardEvent = new KeyboardEvent("keydown", {
@@ -659,15 +715,22 @@ async function playAllActions(order) {
     await bookingWindow.webContents.executeJavaScript(`
       document.querySelectorAll('a.button.blue.sh')[0].click()
     `)
+    await waitForLoadingToDisappear(() => {
+    }, 20000, bookingWindow);
     await new Promise(resolve => setTimeout(resolve, actionDelay));
+    bookingWindow.webContents.executeJavaScript(`
+      if (document.getElementsByClassName('e-alert-set1-btn1').length > 0) {
+        document.getElementsByClassName('e-alert-set1-btn1')[0].click();
+      } 
+    `);
     bookingWindow.webContents.executeJavaScript(`
       window.scrollBy({ top: 500, behavior: 'smooth' });
     `)
     //check voyage
     const currentMonth = moment().format('MM');
     const monthBooking = await fetchVesselSchedule(order.vessel, order.voyage);
-    if(monthBooking > currentMonth) {
-      for(let i = 0; i < monthBooking-currentMonth; i++) {
+    if (monthBooking > currentMonth) {
+      for (let i = 0; i < monthBooking - currentMonth; i++) {
         await bookingWindow.webContents.executeJavaScript(`
           document.getElementsByClassName('next')[0].click();
         `);
@@ -720,6 +783,9 @@ async function playAllActions(order) {
         Array.from(document.querySelectorAll("a.button.blue.lg"))
           .filter(el => el.textContent.trim() === "Booking")[0].click();
       `)
+
+      await waitForLoadingToDisappear(() => {
+      }, 20000, bookingWindow);
 
       await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
       //type ship name
@@ -911,8 +977,8 @@ async function playAllActions(order) {
   } catch (error) {
     console.error('Error in playAllActions:', error);
   } finally {
-    console.log("close booking window");
     await new Promise(resolve => setTimeout(resolve, 15000));
+    console.log("close booking window");
     bookingWindow.close();
   }
 }
