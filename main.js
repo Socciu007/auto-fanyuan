@@ -66,7 +66,7 @@ function createWindow() {
           data = await convertExcel();
         }
         try {
-          await axios.post('http://localhost:3000/binapi/open-date-kmtc', data);
+          await axios.post('https://vn.dadaex.cn/api/binapi/open-date-kmtc', data);
         } catch (error) {
           console.error('Error in send data to server:', error.response.data);
         }
@@ -121,12 +121,8 @@ app.whenReady().then(() => {
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
     await OrderKMTC();
-    //convertExcel();
-    //checkDateforBooking();
-    //convertExcel2();
-    //getOrderKMTC();
     //dowloadExcel();
-    //fetchVesselSchedule();
+    //cancelBooking("KMTCSHAN634218");
   });
 
   app.on('activate', function () {
@@ -156,7 +152,7 @@ function portMapping(port, endPortPier) {
   if (port === "PORT KELANG" && endPortPier) {
     if (endPortPier === "NORTH") {
       return "Port Kelang Northport, Malaysia (PKG)"
-    }else if (endPortPier === "WEST") {
+    } else if (endPortPier === "WEST") {
       return "Port Kelang Westport, Malaysia (PKW)"
     }
   }
@@ -280,7 +276,7 @@ async function dowloadExcel() {
     await webWindow.webContents.executeJavaScript(`
       (async function() {
         const excelPost = document.querySelectorAll("a");
-        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("(上海）WK")); 
+        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("WK")); 
         
         for (const link of excelLink) {
           link.click();
@@ -507,7 +503,7 @@ async function fetchVesselSchedule(vessel, voyage) {
 
 async function checkDateforBooking(vessel, voyage, cargoType) {
   try {
-    const response = await axios.get(`http://localhost:3000/binapi/get-date-kmtc`);
+    const response = await axios.get(`https://vn.dadaex.cn/api/binapi/get-date-kmtc`);
     const data = response.data.data;
     for (const item of data) {
       // if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
@@ -536,72 +532,72 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 }
 
 async function OrderKMTC() {
-  //const orders = await getOrderKMTC();
-  const orders = [
-    {
-      "startPort": "SHANGHAI",
-      "transPort": "NINGBO",
-      "endPort": "NINGBO",
-      "vessel": "SITC QIMING",
-      "voyage": "2506S",
-      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
-      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
-      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
-      "cargoType": false,
-      "amount": "50",
-      "unit": "PALLETS",
-      "grossWeight": "15000.000",
-      "measurement": "40.000",
-      "name": "FABRIC",
-      "conAmount": 2,
-      "conSize": "40",
-      "conType": "FR",
-      "selfCon": false,
-      "santou": "N/M"
-    },
-    {
-      "startPort": "SHANGHAI",
-      "transPort": "HAIPHONG",
-      "endPort": "HAIPHONG",
-      "vessel": "SKY TIARA",
-      "voyage": "2504S",
-      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
-      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
-      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
-      "cargoType": false,
-      "amount": "50",
-      "unit": "PACKAGES",
-      "grossWeight": "15000.000",
-      "measurement": "40.000",
-      "name": "FABRIC",
-      "conAmount": 2,
-      "conSize": "40",
-      "conType": "GP",
-      "selfCon": false,
-      "santou": "N/M"
-    },
-    {
-      "startPort": "SHANGHAI",
-      "transPort": "HAIPHONG",
-      "endPort": "HAIPHONG",
-      "vessel": "SKY TIARA",
-      "voyage": "2505S",
-      "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
-      "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
-      "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
-      "cargoType": true,
-      "amount": "50",
-      "unit": "PACKAGES",
-      "grossWeight": "15000.000",
-      "measurement": "40.000",
-      "name": "FABRIC",
-      "conAmount": 2,
-      "conSize": "40",
-      "conType": "GP",
-      "selfCon": false,
-      "santou": "N/M"
-    }
-  ]
+  const orders = await getOrderKMTC();
+  // const orders = [
+  //   {
+  //     "startPort": "SHANGHAI",
+  //     "transPort": "NINGBO",
+  //     "endPort": "NINGBO",
+  //     "vessel": "SITC QIMING",
+  //     "voyage": "2506S",
+  //     "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+  //     "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+  //     "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+  //     "cargoType": false,
+  //     "amount": "50",
+  //     "unit": "PALLETS",
+  //     "grossWeight": "15000.000",
+  //     "measurement": "40.000",
+  //     "name": "FABRIC",
+  //     "conAmount": 2,
+  //     "conSize": "40",
+  //     "conType": "FR",
+  //     "selfCon": false,
+  //     "santou": "N/M"
+  //   },
+  //   {
+  //     "startPort": "SHANGHAI",
+  //     "transPort": "HAIPHONG",
+  //     "endPort": "HAIPHONG",
+  //     "vessel": "SKY TIARA",
+  //     "voyage": "2504S",
+  //     "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+  //     "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+  //     "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+  //     "cargoType": false,
+  //     "amount": "50",
+  //     "unit": "PACKAGES",
+  //     "grossWeight": "15000.000",
+  //     "measurement": "40.000",
+  //     "name": "FABRIC",
+  //     "conAmount": 2,
+  //     "conSize": "40",
+  //     "conType": "GP",
+  //     "selfCon": false,
+  //     "santou": "N/M"
+  //   },
+  //   {
+  //     "startPort": "SHANGHAI",
+  //     "transPort": "HAIPHONG",
+  //     "endPort": "HAIPHONG",
+  //     "vessel": "SKY TIARA",
+  //     "voyage": "2505S",
+  //     "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
+  //     "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
+  //     "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
+  //     "cargoType": true,
+  //     "amount": "50",
+  //     "unit": "PACKAGES",
+  //     "grossWeight": "15000.000",
+  //     "measurement": "40.000",
+  //     "name": "FABRIC",
+  //     "conAmount": 2,
+  //     "conSize": "40",
+  //     "conType": "GP",
+  //     "selfCon": false,
+  //     "santou": "N/M"
+  //   }
+  // ]
   const today = moment()
   for (const order of orders) {
     const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
@@ -658,7 +654,7 @@ async function playAllActions(order) {
   try {
     await waitForLoadingToDisappear(() => {
     }, 20000, bookingWindow);
-    
+
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     for (const action of loginActions) {
@@ -691,7 +687,7 @@ async function playAllActions(order) {
     //select end port
     await bookingWindow.webContents.executeJavaScript(`
       let endPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
-      endPortInput.value = "${portMapping(order.endPort,order.endPortPier)}";
+      endPortInput.value = "${portMapping(order.endPort, order.endPortPier)}";
       endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(() => {
         let keyboardEvent = new KeyboardEvent("keydown", {
@@ -980,6 +976,53 @@ async function playAllActions(order) {
     await new Promise(resolve => setTimeout(resolve, 15000));
     console.log("close booking window");
     bookingWindow.close();
+  }
+}
+
+async function cancelBooking(blNo) {
+  const cancelWindow = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+    x: 0,
+    y: 0
+  });
+  cancelWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  try {
+    await waitForLoadingToDisappear(() => {
+    }, 20000, cancelWindow);
+    for (const action of loginActions.slice(1)) {
+      await executeAction(action, 1000);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    await cancelWindow.webContents.executeJavaScript(`
+      const kind = document.getElementById('kind');
+      kind.value = "02";
+      const event = new Event('change');
+      kind.dispatchEvent(event);
+    `)
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await cancelWindow.webContents.executeJavaScript(`
+      document.getElementById('keyword').focus();
+    `)
+    await executeAction({ type: 'text', content: blNo }, 1000);
+    
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await cancelWindow.webContents.executeJavaScript(`
+      document.querySelectorAll('a.button.blue.sh')[0].click()
+    `)
+    //click cancel
+    
+  } catch (error) {
+    console.error('Error in playAllActions:', error);
+  } finally {
+    console.log("close cancel window");
+    //cancelWindow.close();
   }
 }
 
