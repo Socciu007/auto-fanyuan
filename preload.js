@@ -11,7 +11,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  playAllActions: () => ipcRenderer.invoke('play-all-actions'),
+  orderKMTC: (ebNo) => ipcRenderer.invoke('order-kmtc', ebNo),
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
-  onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback())
+  onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
+  sendVGM: (blNo, filePath) => ipcRenderer.invoke('send-vgm', blNo, filePath),
+  submitSI: (blNo, filePath) => ipcRenderer.invoke('submit-si', blNo, filePath),
 });
