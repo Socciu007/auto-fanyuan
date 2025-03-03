@@ -120,9 +120,10 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
-    await OrderKMTC();
+    //await OrderKMTC();
     //dowloadExcel();
     //cancelBooking("KMTCSHAN634218");
+    checkingOrder("KMTCSHAN634218");
   });
 
   app.on('activate', function () {
@@ -1011,18 +1012,124 @@ async function cancelBooking(blNo) {
       document.getElementById('keyword').focus();
     `)
     await executeAction({ type: 'text', content: blNo }, 1000);
-    
+
     await new Promise(resolve => setTimeout(resolve, 1000));
     await cancelWindow.webContents.executeJavaScript(`
       document.querySelectorAll('a.button.blue.sh')[0].click()
     `)
     //click cancel
-    
+
   } catch (error) {
     console.error('Error in playAllActions:', error);
   } finally {
     console.log("close cancel window");
-    //cancelWindow.close();
+    cancelWindow.close();
+  }
+}
+
+async function getCaptchacode(base64img) {
+  try {
+    const formData = new FormData();
+    formData.append('user', 'nfwyst');
+    formData.append('pass', 'daisikia');
+    formData.append('softid', '898124');
+    formData.append('codetype', '4004');
+    formData.append('file_base64', base64img);
+    //const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
+    console.log(response.data);
+    fs.writeFileSync('response.json', JSON.stringify(response.data, null, 2));
+    return response.data.pic_str;
+  } catch (error) {
+    console.error('Error in getCaptchacode:', error);
+    return null;
+  }
+}
+
+
+async function checkingOrder(blNo) {
+  const checkingWindow = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+    x: 0,
+    y: 0
+  });
+
+  checkingWindow.loadURL('https://eeir.sipg.com.cn/information.html?v=45cf5567ba#!/container');
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  try {
+    await checkingWindow.webContents.executeJavaScript(`
+      document.getElementById('billNbr').focus();
+    `)
+    await executeAction({ type: 'text', content: blNo }, 1000);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await checkingWindow.webContents.executeJavaScript(`
+      document.getElementById('searchBtn').click();
+    `)
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const url = await checkingWindow.webContents.getURL();
+    //check if login page
+    if (url.includes('eeir.sipg.com.cn/signIn.html')) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      await checkingWindow.webContents.executeJavaScript(`
+        document.querySelector('input[name="userName"]').focus();
+      `)
+      await executeAction({ type: 'text', content: "13818787354" }, 1000);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await checkingWindow.webContents.executeJavaScript(`
+        document.querySelector('input[name="Password"]').focus();
+      `)
+      await executeAction({ type: 'text', content: "Hll200112*" }, 1000);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const base64img = await checkingWindow.webContents.executeJavaScript(`
+        document.getElementsByClassName("code-img")[0].src.split(',')[1];
+      `);
+      const code = await getCaptchacode(base64img);
+      console.log(code);
+      await checkingWindow.webContents.executeJavaScript(`
+        document.querySelector('input[name="yzm"]').focus();
+      `)
+      await executeAction({ type: 'text', content: code }, 1000);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await checkingWindow.webContents.executeJavaScript(`
+        document.getElementById('login').click();
+      `)
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      await checkingWindow.webContents.executeJavaScript(`
+        document.getElementById('billNbr').focus();
+      `)
+      await executeAction({ type: 'text', content: blNo }, 1000);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await checkingWindow.webContents.executeJavaScript(`
+        document.getElementById('searchBtn').click();
+      `)
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    
+    const hasData = await checkingWindow.webContents.executeJavaScript(`
+      const cells = document.querySelectorAll('#tableView-data .cell');
+      cells.forEach(cell => {
+        if (cell.textContent.trim().includes("${blNo}")) {
+          return true;
+        }
+      });
+      return false;
+    `)
+    if (hasData) {
+      console.log("has data");
+    } else {
+      console.log("no data");
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  } catch (error) {
+    console.error('Error in playAllActions:', error);
+  } finally {
+    console.log("close checking window");
+    //checkingWindow.close();
   }
 }
 
