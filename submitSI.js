@@ -52,7 +52,7 @@ async function getSIData(blNo, filePath) {
     }
   }
   
-export async function inputSIData(window, blNo, filePath) {
+async function inputSIData(window, blNo, filePath) {
     try {
       const siData = await getSIData(blNo, filePath);
       if (!siData) {
@@ -121,3 +121,7 @@ export async function inputSIData(window, blNo, filePath) {
       console.error('inputSIData error:', error);
     }
   }
+
+module.exports = {
+    inputSIData
+}

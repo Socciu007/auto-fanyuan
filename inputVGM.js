@@ -39,7 +39,7 @@ async function getVGMData(blNo, filePath, url) {
     }
 }
 
-export async function inputVGM(window, blNo, filePath) {
+async function inputVGM(window, blNo, filePath) {
     try {
       await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
   
@@ -69,4 +69,8 @@ export async function inputVGM(window, blNo, filePath) {
     } catch (error) {
       console.error('inputVGM error:', error);
     }
+}
+
+module.exports = {
+    inputVGM
 }
