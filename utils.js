@@ -23,9 +23,9 @@ async function autoLogin(window) {
 }
   
 async function executeAction(action, delayTime, window = null) {
-    robot.moveMouse(action.x, action.y);
-    switch (action.type) {
-      case 'click':
+  switch (action.type) {
+    case 'click':
+        robot.moveMouse(action.x, action.y);
         robot.mouseClick();
         // console.log(`click ${action.selector} success`);
         break;
