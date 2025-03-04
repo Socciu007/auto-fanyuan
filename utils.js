@@ -3,7 +3,7 @@ const clipboard = require('electron');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function autoLogin(window) {
+async function autoLogin(window) {
     try {
       const loginActions = [
         { type: 'html-input', selector: '#id', content: process.env.ID},
@@ -19,8 +19,7 @@ export async function autoLogin(window) {
     }
 }
   
-
-export async function executeAction(action, delayTime, window = null) {
+async function executeAction(action, delayTime, window = null) {
     robot.moveMouse(action.x, action.y);
     switch (action.type) {
       case 'click':
@@ -148,4 +147,9 @@ export async function executeAction(action, delayTime, window = null) {
         break;
     }
     await delay(delayTime);
+}
+
+module.exports = {
+  autoLogin,
+  executeAction
 }
