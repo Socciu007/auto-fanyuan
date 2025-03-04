@@ -1,0 +1,151 @@
+const robot = require('robotjs');
+const clipboard = require('electron');
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function autoLogin(window) {
+    try {
+      const loginActions = [
+        { type: 'html-input', selector: '#id', content: process.env.ID},
+        { type: 'html-input', selector: '#pw', content: process.env.PASSWORD},
+        { type: 'html-click', selector: 'a.button.blue.sm'},
+      ];
+      for (const action of loginActions) {
+        await executeAction(action, 1000, window);
+      }
+      console.log('Login success');
+    } catch (error) {
+      console.error('autoLogin error:', error);
+    }
+}
+  
+
+export async function executeAction(action, delayTime, window = null) {
+    robot.moveMouse(action.x, action.y);
+    switch (action.type) {
+      case 'click':
+        robot.mouseClick();
+        // console.log(`click ${action.selector} success`);
+        break;
+      case 'text':
+        clipboard.writeText(action.content);
+        if (process.platform === 'darwin') {
+          robot.keyToggle('command', 'down');
+          robot.keyTap('a');
+          robot.keyTap('v');
+          robot.keyToggle('command', 'up');
+        } else {
+          robot.keyToggle('control', 'down');
+          robot.keyTap('a');
+          robot.keyTap('v');
+          robot.keyToggle('control', 'up');
+        }
+        console.log(`text ${action.content} success`);
+        break;
+      case 'html-input':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise(resolve => {
+          try {
+            const input = document.querySelector('${action.selector}');
+            if (input) {
+              input.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+              // Trigger Angular/React/Vue change detection
+              const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+              input.dispatchEvent(evt);
+            }
+              resolve(true);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        })
+        `, true);
+        console.log(`html-input ${action.content} success`);
+        await delay(delayTime);
+        break;
+      case 'html-input-append':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          try {
+            const input = document.querySelector('${action.selector}');
+            if (input) {
+              input.value = input.value ? input.value + '\\n' + \`${action.content?.replace(/\\n/g, '\n')}\` : \`${action.content?.replace(/\\n/g, '\n')}\`;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+              // Trigger Angular/React/Vue change detection
+              const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+              input.dispatchEvent(evt);
+            }
+            true;
+          } catch (err) {
+            console.error('Script error:', err);
+            false;
+          }
+        `, true);
+        console.log(`html-input-append ${action.content} success`);
+        await delay(delayTime);
+        break;
+      case 'html-compare':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          try {
+            const portSelect = document.getElementById('${action.selector}');
+            const selectedPort = portSelect.value;
+            if (selectedPort !== '${action.content}') {
+              alert('${action.field}: Selected port (' + selectedPort + ') does not match with SI data port (${action.content})');
+            }
+            true;
+          } catch (err) {
+            console.error('Port check error:', err);
+            false;
+          }
+        `, true);
+        await delay(delayTime);
+        break;
+      case 'html-click':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          document.querySelector('${action.selector}').click();
+          `);
+          await delay(delayTime);
+          break;
+      case 'html-click-2':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          try {
+            const links = Array.from(document.querySelectorAll('${action.selector}'));
+            const targetLink = links.find(link => link.innerText === '${action.text}');
+            if (targetLink) {
+              targetLink.click();
+              true;
+            } else {
+              throw new Error('Link not found: ${action.text}');
+            }
+          } catch (error) {
+            console.error('Click error:', error);
+            throw error;
+          }
+        `, true);
+        await delay(delayTime);
+        break;
+      case 'enter':
+        robot.keyTap('enter');
+        break;
+      default:
+        break;
+    }
+    await delay(delayTime);
+}

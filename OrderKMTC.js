@@ -6,6 +6,7 @@ const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
+const { executeAction, autoLogin } = require('./utils');
 
 let loginActions = [
     { type: 'click', x: 1369, y: 87 },
@@ -630,10 +631,9 @@ function portMapping(port, endPortPier) {
       }, 20000, bookingWindow);
   
       await new Promise(resolve => setTimeout(resolve, 1000));
-  
-      for (const action of loginActions) {
-        await executeAction(action, 1000);
-      }
+      
+      await autoLogin(bookingWindow);
+      
       await new Promise(resolve => setTimeout(resolve, 5000));
       //select port
       await bookingWindow.webContents.executeJavaScript(`
@@ -1118,34 +1118,6 @@ function portMapping(port, endPortPier) {
       console.log("close checking window");
       //checkingWindow.close();
     }
-  }
-
-  // Execute each action
-//执行每个动作
-async function executeAction(action, delayTime) {
-    robot.moveMouse(action.x, action.y);
-    switch (action.type) {
-      case 'click':
-        robot.mouseClick();
-        break;
-      case 'text':
-        clipboard.writeText(action.content);
-        if (process.platform === 'darwin') {
-          robot.keyToggle('command', 'down');
-          robot.keyTap('v');
-          robot.keyToggle('command', 'up');
-        } else {
-          robot.keyToggle('control', 'down');
-          robot.keyTap('v');
-          robot.keyToggle('control', 'up');
-        }
-        break;
-      case 'enter':
-        robot.keyTap('enter');
-        break;
-    }
-  
-    await new Promise(resolve => setTimeout(resolve, delayTime));
   }
 
   module.exports = {
