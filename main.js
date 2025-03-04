@@ -18,56 +18,56 @@ let mainWindow;
 function createWindow() {
   console.log('app start', process.versions);
   //MSK window
-  webWindow = new BrowserWindow({
-    width: 1500,
-    height: 800,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      nodeIntegration: false,
-      contextIsolation: true
-    },
-  });
+  // webWindow = new BrowserWindow({
+  //   width: 1500,
+  //   height: 800,
+  //   webPreferences: {
+  //     preload: path.join(__dirname, 'preload.js'),
+  //     nodeIntegration: false,
+  //     contextIsolation: true
+  //   },
+  // });
 
-  // 加载URL
-  webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
-  //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
-  // 阻止下载新窗口
-  session.defaultSession.on('will-download', (event, item, webContents) => {
-    const downloadDir = path.join(__dirname, 'downloads');
-    const filePath = path.join(downloadDir, item.getFilename());
+  // // 加载URL
+  // webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
+  // //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
+  // // 阻止下载新窗口
+  // session.defaultSession.on('will-download', (event, item, webContents) => {
+  //   const downloadDir = path.join(__dirname, 'downloads');
+  //   const filePath = path.join(downloadDir, item.getFilename());
 
-    if (!fs.existsSync(downloadDir)) {
-      fs.mkdirSync(downloadDir);
-    }
+  //   if (!fs.existsSync(downloadDir)) {
+  //     fs.mkdirSync(downloadDir);
+  //   }
 
-    if (fs.existsSync(filePath)) {
-      console.log(`File ${item.getFilename()} already exists. Download canceled.`);
-      item.cancel();
-      return;
-    }
+  //   if (fs.existsSync(filePath)) {
+  //     console.log(`File ${item.getFilename()} already exists. Download canceled.`);
+  //     item.cancel();
+  //     return;
+  //   }
 
-    item.setSavePath(filePath);
+  //   item.setSavePath(filePath);
 
-    item.once('done', async (event, state) => {
-      if (state === 'completed') {
-        console.log('Download successfully');
-        const lastedName = path.basename(filePath);
-        let data;
-        if (lastedName.includes("-")) {
-          data = await convertExcel2();
-        } else {
-          data = await convertExcel();
-        }
-        try {
-          await axios.post('https://vn.dadaex.cn/api/binapi/open-date-kmtc', data);
-        } catch (error) {
-          console.error('Error in send data to server:', error.response.data);
-        }
-      } else {
-        console.log(`Download failed: ${state}`);
-      }
-    });
-  });
+  //   item.once('done', async (event, state) => {
+  //     if (state === 'completed') {
+  //       console.log('Download successfully');
+  //       const lastedName = path.basename(filePath);
+  //       let data;
+  //       if (lastedName.includes("-")) {
+  //         data = await convertExcel2();
+  //       } else {
+  //         data = await convertExcel();
+  //       }
+  //       try {
+  //         await axios.post('https://vn.dadaex.cn/api/binapi/open-date-kmtc', data);
+  //       } catch (error) {
+  //         console.error('Error in send data to server:', error.response.data);
+  //       }
+  //     } else {
+  //       console.log(`Download failed: ${state}`);
+  //     }
+  //   });
+  // });
   // Create the browser window.
   mainWindow = new BrowserWindow({
     width: 800,
