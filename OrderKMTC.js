@@ -917,23 +917,6 @@ async function cancelBooking(blNo) {
     }
 }
 
-async function getCaptchacode(base64img) {
-    try {
-        const formData = new FormData();
-        formData.append('user', 'nfwyst');
-        formData.append('pass', 'daisikia');
-        formData.append('softid', '898124');
-        formData.append('codetype', '4004');
-        formData.append('file_base64', base64img);
-        const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
-        return response.data.pic_str;
-    } catch (error) {
-        console.error('Error in getCaptchacode:', error);
-        return null;
-    }
-}
-
-
 async function checkingOrder(blNo) {
     const checkingWindow = new BrowserWindow({
         width: 1500,

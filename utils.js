@@ -38,6 +38,22 @@ async function searchBooking(window, blNo) {
     console.error('searchBooking error:', error);
   }
 }
+
+async function getCaptchacode(base64img) {
+  try {
+      const formData = new FormData();
+      formData.append('user', 'nfwyst');
+      formData.append('pass', 'daisikia');
+      formData.append('softid', '898124');
+      formData.append('codetype', '4004');
+      formData.append('file_base64', base64img);
+      const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
+      return response.data.pic_str;
+  } catch (error) {
+      console.error('Error in getCaptchacode:', error);
+      return null;
+  }
+}
   
 async function executeAction(action, delayTime, window = null) {
   switch (action.type) {
@@ -61,6 +77,7 @@ async function executeAction(action, delayTime, window = null) {
         }
         console.log(`text ${action.content} success`);
         break;
+      // input text
       case 'html-input':
         if (!window) {
           throw new Error('WebWindow is not created');
@@ -87,6 +104,7 @@ async function executeAction(action, delayTime, window = null) {
         console.log(`html-input ${action.content} success`);
         await delay(delayTime);
         break;
+      // append text
       case 'html-input-append':
         if (!window) {
           throw new Error('WebWindow is not created');
@@ -111,6 +129,7 @@ async function executeAction(action, delayTime, window = null) {
         console.log(`html-input-append ${action.content} success`);
         await delay(delayTime);
         break;
+      // compare with text
       case 'html-compare':
         if (!window) {
           throw new Error('WebWindow is not created');
@@ -130,6 +149,7 @@ async function executeAction(action, delayTime, window = null) {
         `, true);
         await delay(delayTime);
         break;
+      // click with selector
       case 'html-click':
         if (!window) {
           throw new Error('WebWindow is not created');
@@ -139,6 +159,7 @@ async function executeAction(action, delayTime, window = null) {
           `);
           await delay(delayTime);
           break;
+      // search and click with text
       case 'html-click-2':
         if (!window) {
           throw new Error('WebWindow is not created');
@@ -173,5 +194,6 @@ module.exports = {
   autoLogin,
   executeAction,
   searchBooking,
-  delay
+  delay,
+  getCaptchacode
 }
