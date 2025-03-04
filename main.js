@@ -133,6 +133,7 @@ app.on('window-all-closed', function () {
 // });
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
+  console.log("order-kmtc", ebNo);
   const orders = await getOrderKMTC();
   for (const order of orders) {
     if (order.ebNo === ebNo) {

@@ -1,5 +1,8 @@
 const robot = require('robotjs');
-const clipboard = require('electron');
+const {clipboard} = require('electron');
+const dotenv = require('dotenv');
+
+dotenv.config();
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
