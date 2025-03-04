@@ -21,6 +21,23 @@ async function autoLogin(window) {
       console.error('autoLogin error:', error);
     }
 }
+
+async function searchBooking(window, blNo) {
+  const searchActions = [
+    { type: 'html-input', selector: '#kind', content: "02" },
+    { type: 'html-input', selector: '#keyword', content: blNo },
+    { type: 'html-click', selector: 'a.button.blue.sh'},
+    // { type: 'enter' },
+  ];
+  try {
+    for (const action of searchActions) {
+      await executeAction(action, 1000, window);
+    }
+    console.log('Search success');
+  } catch (error) {
+    console.error('searchBooking error:', error);
+  }
+}
   
 async function executeAction(action, delayTime, window = null) {
   switch (action.type) {
@@ -154,5 +171,7 @@ async function executeAction(action, delayTime, window = null) {
 
 module.exports = {
   autoLogin,
-  executeAction
+  executeAction,
+  searchBooking,
+  delay
 }

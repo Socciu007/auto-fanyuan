@@ -1,7 +1,9 @@
 const XLSX = require('xlsx');
 const { executeAction } = require('./utils');
 
-async function getVGMData(blNo, filePath, url) {
+const url = "https://www.dadaex.cn/api/seaOrder/getKmtcOrder";
+
+async function getVGMData(blNo, filePath) {
     try {
       if (!filePath) {
         const response = await fetch(`${url}?blNo=${blNo}`);
@@ -39,7 +41,7 @@ async function getVGMData(blNo, filePath, url) {
     }
 }
 
-export async function inputVGM(window, blNo, filePath) {
+async function inputVGM(window, blNo, filePath) {
     try {
       await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
   
@@ -63,10 +65,20 @@ export async function inputVGM(window, blNo, filePath) {
       }
   
       await executeAction({ x: 716, y: 590 }, 1000);
+      console.log('VGM input successfully!');
       //click save button
-      // await executeAction({ type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Save'}, 1000, window);
-      console.log('Input VGM success');
+      await window.webContents.executeJavaScript(`
+        alert('VGM data has been input successfully!');
+      `);
+      
     } catch (error) {
+      await window.webContents.executeJavaScript(`
+        alert('Error while inputting VGM data: ' + '${error.message}');
+      `);
       console.error('inputVGM error:', error);
     }
+}
+
+module.exports = {
+    inputVGM
 }
