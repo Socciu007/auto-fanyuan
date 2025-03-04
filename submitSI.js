@@ -117,7 +117,13 @@ async function inputSIData(window, blNo, filePath) {
         }
       }
       console.log('Input SI data success');
+      await window.webContents.executeJavaScript(`
+        alert('SI data has been input successfully!');
+      `);
     } catch (error) {
+      await window.webContents.executeJavaScript(`
+        alert('Error while inputting SI data: ' + '${error.message}');
+      `);
       console.error('inputSIData error:', error);
     }
   }

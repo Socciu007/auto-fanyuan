@@ -9,7 +9,9 @@ const moment = require('moment');
 let isPlaying = false;
 
 const { cancelBooking, checkingOrder, getOrderKMTC,playAllActions } = require('./OrderKMTC');
-
+const { delay, autoLogin, searchBooking } = require('./utils');
+const { inputVGM } = require('./inputVGM');
+const { inputSIData } = require('./submitSI');
 let webWindow;
 let mainWindow;
 
@@ -19,8 +21,6 @@ function createWindow() {
   webWindow = new BrowserWindow({
     width: 1500,
     height: 800,
-    x: 0,
-    y: 0,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -70,8 +70,8 @@ function createWindow() {
   });
   // Create the browser window.
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 800,
+    height: 600,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,  // 推荐启用上下文隔离
@@ -84,6 +84,24 @@ function createWindow() {
   // mainWindow.webContents.openDevTools()
 }
 
+async function createWebWindow(url) {
+  webWindow = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+  });
+  webWindow.loadURL(url)
+
+  webWindow.on('closed', () => {
+    webWindow = null;
+  });
+
+  return webWindow;
+}
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
@@ -157,7 +175,52 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
   console.log("not found order");
 });
 
+ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
+  try {
+    const url = "https://www.ekmtc.com/index.html#/working/progress";
+    const window = await createWebWindow(url);
 
+    await delay(3000);
+    await autoLogin(window);
+    await delay(3000);
+    await searchBooking(window, blNo);
+    await delay(3000);
+    await inputVGM(window, blNo, filePath);
+
+    await delay(2000);
+    
+    await new Promise(resolve => {
+      window.webContents.once('did-finish-load',  resolve);
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error in send-vgm:', error);
+  }
+
+});
+
+ipcMain.handle('submit-si', async (event, blNo, filePath) => {
+  try {
+    const url = "https://www.ekmtc.com/index.html#/working/progress";
+    const window = await createWebWindow(url);
+
+    await delay(3000);
+    await autoLogin(window);
+    await delay(3000);
+    await searchBooking(window, blNo);
+    await delay(3000);
+    await inputSIData(window, blNo, filePath);
+
+    await delay(2000);
+    
+    await new Promise(resolve => {
+      window.webContents.once('did-finish-load',  resolve);
+    });
+  } catch (error) {
+    console.error('Error in submit-si:', error);
+  }
+});
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
