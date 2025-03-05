@@ -5,7 +5,43 @@ async function orderKMTC() {
     return;
   }
   try {
-    await window.electronAPI.orderKMTC(ebNo);
+    const orderResult = await window.electronAPI.orderKMTC(ebNo);
+    if (orderResult.success) {
+      alert('Order successfully!');
+    } else {
+      alert('Order failed!');
+    }
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
+async function checkingOrder() {
+  const blNo = document.getElementById('blNo').value;
+  if(!blNo) {
+    alert('BL No. is required');
+    return;
+  }
+  try {
+    const checkingResult = await window.electronAPI.checkingOrder(blNo);
+    if (checkingResult.success) {
+      alert('Checking successfully!');
+    } else {
+      alert('Checking failed!');
+    }
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
+async function cancelBooking() {
+  const blNo = document.getElementById('blNo').value;
+  if(!blNo) {
+    alert('BL No. is required');
+    return;
+  }
+  try {
+    await window.electronAPI.cancelBooking(blNo);
   } catch (error) {
     alert('Error: ' + error.message);
   }

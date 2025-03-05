@@ -2,13 +2,12 @@ const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session,
 const path = require('node:path')
 const robot = require('robotjs');
 const axios = require('axios');
-const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 
-const { cancelBooking, checkingOrder, getOrderKMTC,playAllActions } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -153,9 +152,10 @@ app.on('window-all-closed', function () {
 // });
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
-  console.log("order-kmtc", ebNo);
-  const orders = await getOrderKMTC(ebNo);
-  for (const order of orders) {
+  try {
+    console.log("order-kmtc", ebNo);
+    const orders = await getOrderKMTC(ebNo);
+    for (const order of orders) {
       // const today = moment()
       // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
       // const datemoment = moment(date, "M/D");
@@ -170,9 +170,32 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       //   });
       // }
       await playAllActions(order);
-      return;
+      return { success: true };
+    }
+  } catch (error) {
+    console.error('Error in order-kmtc:', error);
+    return { success: false };
   }
-  console.log("not found order");
+});
+
+ipcMain.handle('cancel-booking', async (event, blNo, ebNo) => {
+  try {
+    await cancelBooking(blNo);
+    return { success: true };
+  } catch (error) {
+    console.error('Error in cancel-booking:', error);
+    return { success: false };
+  }
+});
+
+ipcMain.handle('checking-order', async (event, blNo) => {
+  try {
+    await checkingOrder(blNo);
+    return { success: true };
+  } catch (error) {
+    console.error('Error in checking-order:', error);
+    return { success: false };
+  }
 });
 
 ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
@@ -188,9 +211,9 @@ ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
     await inputVGM(window, blNo, filePath);
 
     await delay(2000);
-    
+
     await new Promise(resolve => {
-      window.webContents.once('did-finish-load',  resolve);
+      window.webContents.once('did-finish-load', resolve);
     });
 
     return { success: true };
@@ -213,9 +236,9 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
     await inputSIData(window, blNo, filePath);
 
     await delay(2000);
-    
+
     await new Promise(resolve => {
-      window.webContents.once('did-finish-load',  resolve);
+      window.webContents.once('did-finish-load', resolve);
     });
   } catch (error) {
     console.error('Error in submit-si:', error);
@@ -230,7 +253,7 @@ ipcMain.handle('manifest', async (event, blNo) => {
   await loginAgency(window);
 
   await new Promise(resolve => {
-    window.webContents.once('did-finish-load',  resolve);
+    window.webContents.once('did-finish-load', resolve);
   });
 });
 

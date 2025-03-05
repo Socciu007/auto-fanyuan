@@ -2,20 +2,11 @@ const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session,
 const path = require('node:path')
 const robot = require('robotjs');
 const axios = require('axios');
-const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
-const { executeAction, autoLogin , getCaptchacode} = require('./utils');
-
-let loginActions = [
-    { type: 'click', x: 1369, y: 87 },
-    { type: 'click', x: 1140, y: 174 },
-    { type: 'text', content: "SFYC011" },
-    { type: 'click', x: 1140, y: 202 },
-    { type: 'text', content: "Aa12345678" },
-    { type: 'click', x: 1280, y: 266 },
-];
+const nodemailer = require('nodemailer');
+const { executeAction, autoLogin, getCaptchacode, searchBooking } = require('./utils');
 
 function portMapping(port, endPortPier) {
     const portMapping = {
@@ -139,14 +130,14 @@ function processContainerTypes(containner_vgms) {
 
     const selfContainers = [];
     const nonSelfContainers = [];
-    
+
     const selfContainerCounts = {};
     const nonSelfContainerCounts = {};
-    
+
     containner_vgms.forEach(container => {
         if (container.self === true) {
             selfContainers.push(container);
-            
+
             if (selfContainerCounts[container.cType]) {
                 selfContainerCounts[container.cType]++;
             } else {
@@ -154,7 +145,7 @@ function processContainerTypes(containner_vgms) {
             }
         } else {
             nonSelfContainers.push(container);
-            
+
             if (nonSelfContainerCounts[container.cType]) {
                 nonSelfContainerCounts[container.cType]++;
             } else {
@@ -588,7 +579,68 @@ async function waitForLoadingToDisappear(callback, timeout = 20000, bookingWindo
     }, 500);
 }
 
+async function cutText(text, maxLength = 50) {
+    if (text.length <= maxLength) {
+        return {
+            cutPart: text,
+            remaining: ''
+        };
+    }
+
+    let cutPart = text.substring(0, maxLength);
+    const lastSpaceIndex = cutPart.lastIndexOf(' ');
+
+    if (lastSpaceIndex !== -1) {
+        cutPart = cutPart.substring(0, lastSpaceIndex);
+        const remaining = text.substring(lastSpaceIndex + 1);
+        return {
+            cutPart,
+            remaining
+        };
+    }
+
+    return {
+        cutPart,
+        remaining: text.substring(maxLength)
+    };
+}
+
 async function playAllActions(order) {
+    order = {
+        "ebNo": "HEJK000001-57737",
+        "startPort": "SHANGHAI",
+        "transPort": "SINGAPORE",
+        "endPort": "PORT KELANG",
+        "endPortPier": "NORTH",
+        "vessel": "KMTC PENANG",
+        "voyage": "2504S",
+        "routeCode": "",
+        "shipName": "ZHENYUN INTERNATIONAL LOGISTICS\n(SHENZHEN) LIMITED 1231231 ADSF ASDFASDF A SDF\nASDASD FAS A DF  ASDFSDF        A   DFASDADFDSFS  \n123333333333333333333333333333333333333 12333331",
+        "consigneeName": "GLOBAL ALLIANCE LOGISTICS PTE LTD ZHENYUN\nINTERNATIONAL LOGISTICS\n(SHENZHEN) LIMITED 1231231 ADSF ASDFASDF A SDF\nASDASD FAS A DF  ASDFSDF        A   DFASDADFDSFS  \n123333333333333333333333333333333333333 12333331",
+        "notifierName": "SAME AS CONSIGNEE",
+        "cargoType": false,
+        "amount": "38",
+        "unit": "PACKAGES",
+        "grossWeight": "550.000",
+        "measurement": "10545.600",
+        "name": "EXERCISE EQUIPMENT",
+        "conAmount": 4,
+        "containerInfo": [
+            {
+                "conSize": "20",
+                "containerType": "GP",
+                "quantity": 1,
+                "selfCon": false
+            },
+            {
+                "conSize": "40",
+                "containerType": "GP",
+                "quantity": 3,
+                "selfCon": false
+            }
+        ],
+        "santou": "N/M"
+    }
     const actionDelay = 3000;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
@@ -754,14 +806,28 @@ async function playAllActions(order) {
             await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
             //type ship name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: order.shipName }, 1000, bookingWindow);
+            console.log(order.shipName);
+            const shipperParts = await cutText(order.shipName);
+            console.log(shipperParts);
+            await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, bookingWindow);
+            if (shipperParts.remaining) {
+                await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, bookingWindow);
+            }
             //type cnee name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: order.consigneeName.replace(/\n/g, ' ') }, 1000, bookingWindow);
+            const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
+            await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, bookingWindow);
+            if (consigneeParts.remaining) {
+                await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, bookingWindow);
+            }
             //type notifier name
             bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: order.notifierName.replace(/\n/g, ' ') }, 1000, bookingWindow);
+            const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
+            await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, bookingWindow);
+            if (notifierParts.remaining) {
+                await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, bookingWindow);
+            }
             await executeAction({ type: 'html-input', selector: '#cnePicNm', content: "1" }, 1000, bookingWindow);
             //type cnee name
             await executeAction({ type: 'html-input', selector: '#cnePicTelNo', content: "1" }, 1000, bookingWindow);
@@ -819,7 +885,7 @@ async function playAllActions(order) {
                 const today = moment().format('YYYY.MM.DD');
                 await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, bookingWindow);
                 //click pick up place
-                await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co"   }, 2000, bookingWindow);
+                await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, bookingWindow);
                 if (i < order.containerInfo.length - 1) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementsByClassName('tbl_icon plus')[0].click()
@@ -849,8 +915,7 @@ async function playAllActions(order) {
     } catch (error) {
         console.error('Error in playAllActions:', error);
     } finally {
-        await new Promise(resolve => setTimeout(resolve, 15000));
-        console.log("close booking window");
+        console.log("booking done");
         //bookingWindow.close();
     }
 }
@@ -871,34 +936,15 @@ async function cancelBooking(blNo) {
     try {
         await waitForLoadingToDisappear(() => {
         }, 20000, cancelWindow);
-        for (const action of loginActions.slice(1)) {
-            await executeAction(action, 1000);
-        }
-
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        await cancelWindow.webContents.executeJavaScript(`
-        const kind = document.getElementById('kind');
-        kind.value = "02";
-        const event = new Event('change');
-        kind.dispatchEvent(event);
-      `)
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await cancelWindow.webContents.executeJavaScript(`
-        document.getElementById('keyword').focus();
-      `)
-        await executeAction({ type: 'text', content: blNo }, 1000);
-
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await cancelWindow.webContents.executeJavaScript(`
-        document.querySelectorAll('a.button.blue.sh')[0].click()
-      `)
+        await autoLogin(cancelWindow);
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        await searchBooking(cancelWindow, blNo);
         //click cancel
 
     } catch (error) {
         console.error('Error in playAllActions:', error);
     } finally {
         console.log("close cancel window");
-        cancelWindow.close();
     }
 }
 
@@ -917,52 +963,31 @@ async function checkingOrder(blNo) {
     checkingWindow.loadURL('https://eeir.sipg.com.cn/information.html?v=45cf5567ba#!/container');
     await new Promise(resolve => setTimeout(resolve, 2000));
     try {
-        await checkingWindow.webContents.executeJavaScript(`
-        document.getElementById('billNbr').focus();
-      `)
-        await executeAction({ type: 'text', content: blNo }, 1000);
+        await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
         await new Promise(resolve => setTimeout(resolve, 1000));
-        await checkingWindow.webContents.executeJavaScript(`
-        document.getElementById('searchBtn').click();
-      `)
+        await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
         await new Promise(resolve => setTimeout(resolve, 5000));
         const url = await checkingWindow.webContents.getURL();
         //check if login page
         if (url.includes('eeir.sipg.com.cn/signIn.html')) {
             await new Promise(resolve => setTimeout(resolve, 3000));
-            await checkingWindow.webContents.executeJavaScript(`
-          document.querySelector('input[name="userName"]').focus();
-        `)
-            await executeAction({ type: 'text', content: "13818787354" }, 1000);
+            await executeAction({ type: 'html-input', selector: 'input[name="userName"]', content: "13818787354" }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
-            await checkingWindow.webContents.executeJavaScript(`
-          document.querySelector('input[name="Password"]').focus();
-        `)
-            await executeAction({ type: 'text', content: "Hll200112*" }, 1000);
+            await executeAction({ type: 'html-input', selector: 'input[name="Password"]', content: "Hll200112*" }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
             const base64img = await checkingWindow.webContents.executeJavaScript(`
-          document.getElementsByClassName("code-img")[0].src.split(',')[1];
-        `);
+                document.getElementsByClassName("code-img")[0].src.split(',')[1];
+            `);
             await new Promise(resolve => setTimeout(resolve, 5000));
             const code = await getCaptchacode(base64img);
             console.log(code);
-            await checkingWindow.webContents.executeJavaScript(`
-              document.querySelector('input[name="yzm"]').focus();
-            `)
-            await executeAction({ type: 'text', content: code }, 1000);
+            await executeAction({ type: 'html-input', selector: 'input[name="yzm"]', content: code }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
-            await checkingWindow.webContents.executeJavaScript(`
-          document.getElementById('login').click();
-        `)
+            await executeAction({ type: 'html-click', selector: '#login' }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 10000));
-            await checkingWindow.webContents.executeJavaScript(`
-          document.getElementById('billNbr').focus();
-        `)
-            await executeAction({ type: 'text', content: blNo }, 1000);
+            await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
-            await checkingWindow.webContents.executeJavaScript(`
-          document.getElementById('searchBtn').click();
-        `)
+            await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 5000));
         }
 
@@ -984,6 +1009,22 @@ async function checkingOrder(blNo) {
     } finally {
         console.log("close checking window");
         //checkingWindow.close();
+    }
+}
+
+async function sendEmail(order) {
+    try {
+        const transport = nodemailer.createTransport({
+            host: 'smtp.163.com',
+            port: 465,
+            secure: true,
+            auth: {
+                user: 'cqb@sfyf.cn',
+                pass: 'Aa123456@#'
+            }
+        });
+    } catch (error) {
+        console.error('Error in sendEmail:', error);
     }
 }
 

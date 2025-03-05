@@ -17,4 +17,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendVGM: (blNo, filePath) => ipcRenderer.invoke('send-vgm', blNo, filePath),
   submitSI: (blNo, filePath) => ipcRenderer.invoke('submit-si', blNo, filePath),
   manifest: (blNo) => ipcRenderer.invoke('manifest', blNo),
+  cancelBooking: (blNo) => ipcRenderer.invoke('cancel-booking', blNo),
+  checkingOrder: (blNo) => ipcRenderer.invoke('checking-order', blNo),
 });
