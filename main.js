@@ -240,6 +240,8 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
     await new Promise(resolve => {
       window.webContents.once('did-finish-load', resolve);
     });
+
+    return { success: true };
   } catch (error) {
     console.error('Error in submit-si:', error);
   }
@@ -255,6 +257,8 @@ ipcMain.handle('manifest', async (event, blNo) => {
   await new Promise(resolve => {
     window.webContents.once('did-finish-load', resolve);
   });
+
+  return { success: true };
 });
 
 app.on('will-quit', () => {

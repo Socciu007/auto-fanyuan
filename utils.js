@@ -90,10 +90,18 @@ async function executeAction(action, delayTime, window = null) {
             if (input) {
               input.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
               input.dispatchEvent(new Event('input', { bubbles: true }));
-              input.dispatchEvent(new Event('change', { bubbles: true }));
+
+              if(${action.blur}) {
+                setTimeout(() => {
+                  input.dispatchEvent(new Event('blur', { bubbles: true }));
+                }, 1000);
+              } else {
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+              }
               // Trigger Angular/React/Vue change detection
               const evt = new InputEvent('input', { bubbles: true, cancelable: true });
               input.dispatchEvent(evt);
+              // input.focus();
             }
               resolve(true);
           } catch (err) {
@@ -114,7 +122,7 @@ async function executeAction(action, delayTime, window = null) {
           try {
             const input = document.querySelector('${action.selector}');
             if (input) {
-              input.value = input.value ? input.value + '\\n' + \`${action.content?.replace(/\\n/g, '\n')}\` : \`${action.content?.replace(/\\n/g, '\n')}\`;
+              input.value = input.value ? input.value  + \`${action.content?.replace(/\\n/g, '\n')}\` : \`${action.content?.replace(/\\n/g, '\n')}\`;
               input.dispatchEvent(new Event('input', { bubbles: true }));
               input.dispatchEvent(new Event('change', { bubbles: true }));
               // Trigger Angular/React/Vue change detection
@@ -182,6 +190,30 @@ async function executeAction(action, delayTime, window = null) {
         `, true);
         await delay(delayTime);
         break;
+      // click with selector
+      case 'html-click-3':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise((resolve) => {
+            try {
+              const buttons = document.querySelectorAll('${action.selector}');
+              if (buttons && buttons.length > ${action.index-1}) {
+                buttons[${action.index-1}].click();
+                resolve(true);
+              } else {
+                console.error('Button not found');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Click error:', err);
+              resolve(false);
+            }
+          })
+        `);
+        await delay(delayTime);
+        break;
       // get attribute
       case 'get-attribute':
         if (!window) {
@@ -203,6 +235,84 @@ async function executeAction(action, delayTime, window = null) {
           })
         `, true);
         return result;
+      // get text
+      case 'get-text':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        const text = await window.webContents.executeJavaScript(`
+          (async () => {
+            try {
+              const element = document.querySelector('${action.selector}');
+              if (element) {
+                return element.innerHTML
+                  .replace(/<br\\/?>/gi, '\\n')
+                  .replace(/\\s+\\n/g, '\\n')
+                  .replace(/\\n\\s+/g, '\\n')
+                  .trim();
+              }
+              return '';
+            } catch (err) {
+              console.error('Get text error:', err);
+              return '';
+            }
+          })()
+        `);
+        return text;
+      case 'get-text-2':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        const text2 = await window.webContents.executeJavaScript(`
+          (async () => {
+            try {
+              const element = document.querySelector('${action.selector}');
+              if (element) {
+                return element.value
+                  .replace(/\\s+\\n/g, '\\n')
+                  .replace(/\\n\\s+/g, '\\n')
+                  .trim();
+              }
+              return '';
+            } catch (err) {
+              console.error('Get text error:', err);
+              return '';
+            }
+          })()
+        `);
+        return text2;
+      // search and input
+      case 'html-search-input':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise(resolve => {
+          try {
+            const select = document.querySelector('${action.selector}');
+            if (select) {
+              // Tìm option có value khớp sau khi bỏ dấu :
+              const option = Array.from(select.options).find(opt => 
+                opt.value.replace(':', '') === '${action.text}'
+              );
+              if (option) {
+                select.value = option.value;
+                select.dispatchEvent(new Event('input', { bubbles: true }));
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                // Trigger Angular/React/Vue change detection
+                const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+                select.dispatchEvent(evt);
+              }
+            }
+            resolve(true);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        })
+        `, true);
+        console.log(`html-search-input ${action.text} success`);
+        await delay(delayTime);
         break;
       case 'enter':
         robot.keyTap('enter');
