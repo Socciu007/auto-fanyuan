@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
   sendVGM: (blNo, filePath) => ipcRenderer.invoke('send-vgm', blNo, filePath),
   submitSI: (blNo, filePath) => ipcRenderer.invoke('submit-si', blNo, filePath),
+  manifest: (blNo) => ipcRenderer.invoke('manifest', blNo),
 });

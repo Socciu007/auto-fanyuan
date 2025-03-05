@@ -55,6 +55,19 @@ async function submitSI() {
   }
 }
 
+async function manifest() {
+  const blNo = document.getElementById('blNo').value;
+  // if(!blNo) {
+  //   alert('BL No. is required');
+  //   return;
+  // }
+  try {
+    await window.electronAPI.manifest(blNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
 function resetData() {
   const file = document.getElementById('file');
   file.value = '';

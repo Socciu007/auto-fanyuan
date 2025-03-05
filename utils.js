@@ -1,6 +1,7 @@
 const robot = require('robotjs');
 const {clipboard} = require('electron');
 const dotenv = require('dotenv');
+const axios = require('axios');
 
 dotenv.config();
 
@@ -180,6 +181,28 @@ async function executeAction(action, delayTime, window = null) {
           }
         `, true);
         await delay(delayTime);
+        break;
+      // get attribute
+      case 'get-attribute':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        const result = await window.webContents.executeJavaScript(`
+          new Promise(resolve => {
+            try {
+              const element = document.querySelector('${action.selector}');
+              if (element) {
+                resolve(element.getAttribute('${action.attribute}'));
+              } else {
+                resolve(null);
+              }
+            } catch (err) {
+              console.error('Get attribute error:', err);
+              resolve(null);
+            }
+          })
+        `, true);
+        return result;
         break;
       case 'enter':
         robot.keyTap('enter');

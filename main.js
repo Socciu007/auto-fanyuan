@@ -12,6 +12,8 @@ const { cancelBooking, checkingOrder, getOrderKMTC,playAllActions } = require('.
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
+const { loginAgency } = require('./manifest');
+
 let webWindow;
 let mainWindow;
 
@@ -220,6 +222,18 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
   } catch (error) {
     console.error('Error in submit-si:', error);
   }
+});
+
+ipcMain.handle('manifest', async (event, blNo) => {
+  const url = "https://e-sinotrans.sinotrans.com/loginservices2/";
+  const window = await createWebWindow(url);
+
+  await delay(3000);
+  await loginAgency(window);
+
+  await new Promise(resolve => {
+    window.webContents.once('did-finish-load',  resolve);
+  });
 });
 
 app.on('will-quit', () => {
