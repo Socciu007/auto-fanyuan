@@ -6,7 +6,7 @@ const cron = require('node-cron');
 const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
-const { executeAction, autoLogin } = require('./utils');
+const { executeAction, autoLogin , getCaptchacode} = require('./utils');
 
 let loginActions = [
     { type: 'click', x: 1369, y: 87 },
@@ -75,9 +75,10 @@ function unitCode(unit) {
     return unitMapping[unit] || null;
 }
 
-async function getOrderKMTC() {
+async function getOrderKMTC(ebNo) {
     try {
-        const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
+        //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
+        const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
         const orders = response.data.data.map(order => {
             const ebNo = order.sea_order.ebNo;
             const startPort = order.sea_order.startPortData.nameEn;
@@ -136,23 +137,34 @@ function processContainerTypes(containner_vgms) {
         '16': '40GD'
     };
 
-    // Đếm số lượng mỗi loại container
-    const containerCounts = {};
-    let selfCon = false;
+    const selfContainers = [];
+    const nonSelfContainers = [];
+    
+    const selfContainerCounts = {};
+    const nonSelfContainerCounts = {};
+    
     containner_vgms.forEach(container => {
-        if (containerCounts[container.cType]) {
-            containerCounts[container.cType]++;
-        } else {
-            containerCounts[container.cType] = 1;
-        }
         if (container.self === true) {
-            selfCon = true;
+            selfContainers.push(container);
+            
+            if (selfContainerCounts[container.cType]) {
+                selfContainerCounts[container.cType]++;
+            } else {
+                selfContainerCounts[container.cType] = 1;
+            }
+        } else {
+            nonSelfContainers.push(container);
+            
+            if (nonSelfContainerCounts[container.cType]) {
+                nonSelfContainerCounts[container.cType]++;
+            } else {
+                nonSelfContainerCounts[container.cType] = 1;
+            }
         }
     });
 
-    // Chuyển đổi thành format mong muốn
     const result = [];
-    for (const [cType, count] of Object.entries(containerCounts)) {
+    for (const [cType, count] of Object.entries(selfContainerCounts)) {
         const containerCode = containerTypeMap[cType] || 'Unknown';
         const conSize = containerCode.slice(0, 2);
         let containerType = containerCode.slice(2);
@@ -164,7 +176,23 @@ function processContainerTypes(containner_vgms) {
             conSize,
             containerType,
             quantity: count,
-            selfCon: selfCon
+            selfCon: true
+        });
+    }
+
+    for (const [cType, count] of Object.entries(nonSelfContainerCounts)) {
+        const containerCode = containerTypeMap[cType] || 'Unknown';
+        const conSize = containerCode.slice(0, 2);
+        let containerType = containerCode.slice(2);
+        if (containerType === "HQ") {
+            containerType = "GP";
+        }
+
+        result.push({
+            conSize,
+            containerType,
+            quantity: count,
+            selfCon: false
         });
     }
 
@@ -561,49 +589,6 @@ async function waitForLoadingToDisappear(callback, timeout = 20000, bookingWindo
 }
 
 async function playAllActions(order) {
-    order = {
-        "ebNo": "FYEB075493-105584",
-        "startPort": "SHANGHAI",
-        "transPort": "HAIPHONG",
-        "endPort": "HOCHIMINH",
-        "endPortPier": "CAT LAI",
-        "vessel": "POS LAEMCHABANG",
-        "voyage": "1018W",
-        "routeCode": "VTX",
-        "shipName": "ASIAN LINES SHIPPING COMPANY LIMITED",
-        "consigneeName": "#0309962080\nWPC VIETNAM CO., LTD",
-        "notifierName": "#0309962080\nWPC VIETNAM CO., LTD",
-        "paymentType": true,
-        "appointNumber": "12312313",
-        "cargoType": false,
-        "amount": "53",
-        "unit": "CARTONS",
-        "grossWeight": "101600.000",
-        "measurement": "75.000",
-        "name": "CONSOL",
-        "conAmount": 5,
-        "containerInfo": [
-            {
-                "conSize": "20",
-                "containerType": "GP",
-                "quantity": 2,
-                "selfCon": false
-            },
-            {
-                "conSize": "40",
-                "containerType": "GP",
-                "quantity": 3,
-                "selfCon": false
-            },
-            {
-                "conSize": "45",
-                "containerType": "GP",
-                "quantity": 1,
-                "selfCon": true
-            }
-        ],
-        "santou": "N/M"
-    }
     const actionDelay = 3000;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
@@ -959,12 +944,12 @@ async function checkingOrder(blNo) {
           document.getElementsByClassName("code-img")[0].src.split(',')[1];
         `);
             await new Promise(resolve => setTimeout(resolve, 5000));
-            // const code = await getCaptchacode(base64img);
-            // console.log(code);
-            // await checkingWindow.webContents.executeJavaScript(`
-            //   document.querySelector('input[name="yzm"]').focus();
-            // `)
-            // await executeAction({ type: 'text', content: code }, 1000);
+            const code = await getCaptchacode(base64img);
+            console.log(code);
+            await checkingWindow.webContents.executeJavaScript(`
+              document.querySelector('input[name="yzm"]').focus();
+            `)
+            await executeAction({ type: 'text', content: code }, 1000);
             await new Promise(resolve => setTimeout(resolve, 1000));
             await checkingWindow.webContents.executeJavaScript(`
           document.getElementById('login').click();

@@ -154,9 +154,8 @@ app.on('window-all-closed', function () {
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   console.log("order-kmtc", ebNo);
-  const orders = await getOrderKMTC();
+  const orders = await getOrderKMTC(ebNo);
   for (const order of orders) {
-    if (order.ebNo === ebNo) {
       // const today = moment()
       // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
       // const datemoment = moment(date, "M/D");
@@ -172,7 +171,6 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       // }
       await playAllActions(order);
       return;
-    }
   }
   console.log("not found order");
 });
