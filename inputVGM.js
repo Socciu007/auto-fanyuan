@@ -1,5 +1,5 @@
 const XLSX = require('xlsx');
-const { executeAction } = require('./utils');
+const { executeAction, showToast } = require('./utils');
 
 const url = "https://www.dadaex.cn/api/seaOrder/getKmtcOrder";
 
@@ -43,7 +43,7 @@ async function getVGMData(blNo, filePath) {
 
 async function inputVGM(window, blNo, filePath) {
     try {
-      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
+      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
   
       const vgmDataList = await getVGMData(blNo, filePath);
       if (!vgmDataList) {
@@ -60,21 +60,17 @@ async function inputVGM(window, blNo, filePath) {
         ];
   
         for (const action of inputActions) {
-          await executeAction(action, 1000, window);
+          await executeAction(action, 500, window);
         }
       }
   
-      await executeAction({ x: 716, y: 590 }, 1000);
+      await executeAction({ x: 716, y: 590 }, 500);
       console.log('VGM input successfully!');
       //click save button
-      await window.webContents.executeJavaScript(`
-        alert('VGM data has been input successfully!');
-      `);
+      await showToast(window, 'VGM data has been input successfully!', 'success');
       
     } catch (error) {
-      await window.webContents.executeJavaScript(`
-        alert('Error while inputting VGM data: ' + '${error.message}');
-      `);
+      await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
       console.error('inputVGM error:', error);
     }
 }

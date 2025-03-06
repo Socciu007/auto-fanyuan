@@ -7,20 +7,56 @@ dotenv.config();
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function checkLogin(window) {
+  try {
+    const hasJWT = await window.webContents.executeJavaScript(`
+      new Promise((resolve) => {
+        try {
+          const accessToken = sessionStorage.getItem('access_token');
+          if (accessToken) {
+            // check if token is expired
+            const payload = JSON.parse(atob(accessToken.split('.')[1]));
+            const expTime = payload.exp * 1000; // Convert to milliseconds
+            if (expTime > Date.now()) {
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          } else {
+            resolve(false);
+          }
+        } catch (err) {
+          console.error('Check login error:', err);
+          resolve(false);
+        }
+      })
+    `);
+    return hasJWT;
+  } catch (error) {
+    console.error('Check login error:', error);
+    return false;
+  }
+}
+
 async function autoLogin(window) {
-    try {
-      const loginActions = [
-        { type: 'html-input', selector: '#id', content: process.env.ID},
-        { type: 'html-input', selector: '#pw', content: process.env.PASSWORD},
-        { type: 'html-click', selector: 'a.button.blue.sm'},
-      ];
-      for (const action of loginActions) {
-        await executeAction(action, 1000, window);
-      }
-      console.log('Login success');
-    } catch (error) {
-      console.error('autoLogin error:', error);
+  try {
+    const isLoggedIn = await checkLogin(window);
+    if (isLoggedIn) {
+      console.log('Already logged in');
+      return;
     }
+    const loginActions = [
+      { type: 'html-input', selector: '#id', content: process.env.ID},
+      { type: 'html-input', selector: '#pw', content: process.env.PASSWORD},
+      { type: 'html-click', selector: 'a.button.blue.sm'},
+    ];
+    for (const action of loginActions) {
+      await executeAction(action, 500, window);
+    }
+    console.log('Login success');
+  } catch (error) {
+    console.error('autoLogin error:', error);
+  }
 }
 
 async function searchBooking(window, blNo) {
@@ -32,7 +68,7 @@ async function searchBooking(window, blNo) {
   ];
   try {
     for (const action of searchActions) {
-      await executeAction(action, 1000, window);
+      await executeAction(action, 500, window);
     }
     console.log('Search success');
   } catch (error) {
@@ -86,21 +122,27 @@ async function executeAction(action, delayTime, window = null) {
         await window.webContents.executeJavaScript(`
           new Promise(resolve => {
           try {
-            const input = document.querySelector('${action.selector}');
-            if (input) {
-              input.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
-              input.dispatchEvent(new Event('input', { bubbles: true }));
+            const element = document.querySelector('${action.selector}');
+            if (element) {
+              element.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
+
+              element.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
+              element.dispatchEvent(new Event('input', { bubbles: true }));
 
               if(${action.blur}) {
                 setTimeout(() => {
-                  input.dispatchEvent(new Event('blur', { bubbles: true }));
+                  element.dispatchEvent(new Event('blur', { bubbles: true }));
                 }, 1000);
               } else {
-                input.dispatchEvent(new Event('change', { bubbles: true }));
+                element.dispatchEvent(new Event('change', { bubbles: true }));
               }
               // Trigger Angular/React/Vue change detection
               const evt = new InputEvent('input', { bubbles: true, cancelable: true });
-              input.dispatchEvent(evt);
+              element.dispatchEvent(evt);
               // input.focus();
             }
               resolve(true);
@@ -120,14 +162,19 @@ async function executeAction(action, delayTime, window = null) {
         }
         await window.webContents.executeJavaScript(`
           try {
-            const input = document.querySelector('${action.selector}');
-            if (input) {
-              input.value = input.value ? input.value  + \`${action.content?.replace(/\\n/g, '\n')}\` : \`${action.content?.replace(/\\n/g, '\n')}\`;
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-              input.dispatchEvent(new Event('change', { bubbles: true }));
+            const element = document.querySelector('${action.selector}');
+            if (element) {
+              element.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
+              element.value = element.value ? element.value  + \`${action.content?.replace(/\\n/g, '\n')}\` : \`${action.content?.replace(/\\n/g, '\n')}\`;
+              element.dispatchEvent(new Event('input', { bubbles: true }));
+              element.dispatchEvent(new Event('change', { bubbles: true }));
               // Trigger Angular/React/Vue change detection
               const evt = new InputEvent('input', { bubbles: true, cancelable: true });
-              input.dispatchEvent(evt);
+              element.dispatchEvent(evt);
             }
             true;
           } catch (err) {
@@ -145,12 +192,120 @@ async function executeAction(action, delayTime, window = null) {
         }
         await window.webContents.executeJavaScript(`
           try {
-            const portSelect = document.getElementById('${action.selector}');
-            const selectedPort = portSelect.value;
-            if (selectedPort !== '${action.content}') {
-              alert('${action.field}: Selected port (' + selectedPort + ') does not match with SI data port (${action.content})');
+            const element = document.querySelector('${action.selector}');
+            if (element) {
+              element.scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+              });
+              const selectedPort = element.value;
+              if (selectedPort !== '${action.content}') {
+                // initialize container if not exists
+                let toastContainer = document.getElementById('toast-container');
+                if (!toastContainer) {
+                  toastContainer = document.createElement('div');
+                  toastContainer.id = 'toast-container';
+                  toastContainer.style.cssText = \`
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    max-height: 80vh;
+                    overflow-y: auto;
+                    z-index: 9999;
+                    scrollbar-width: thin;
+                    scrollbar-color: rgba(155, 155, 155, 0.5) transparent;
+                  \`;
+                  document.body.appendChild(toastContainer);
+                }
+
+                // limit toast (max 5 toast)
+                const MAX_TOASTS = 5;
+                if (toastContainer.children.length >= MAX_TOASTS) {
+                  const oldestToast = toastContainer.lastElementChild;
+                  oldestToast.remove();
+                }
+
+                // create new toast
+                const toast = document.createElement('div');
+                toast.style.cssText = \`
+                  background: #ff9800;
+                  color: white;
+                  padding: 15px 25px;
+                  border-radius: 5px;
+                  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                  margin-bottom: 10px;
+                  min-width: 300px;
+                  max-width: 500px;
+                  word-wrap: break-word;
+                  animation: slideIn 0.5s;
+                  transition: all 0.3s ease;
+                  cursor: pointer;
+                \`;
+                
+                // add css animation if not exists
+                if (!document.getElementById('toast-style')) {
+                  const style = document.createElement('style');
+                  style.id = 'toast-style';
+                  style.textContent = \`
+                    @keyframes slideIn {
+                      from { transform: translateX(100%); opacity: 0; }
+                      to { transform: translateX(0); opacity: 1; }
+                    }
+                    #toast-container::-webkit-scrollbar {
+                      width: 5px;
+                    }
+                    #toast-container::-webkit-scrollbar-track {
+                      background: transparent;
+                    }
+                    #toast-container::-webkit-scrollbar-thumb {
+                      background-color: rgba(155, 155, 155, 0.5);
+                      border-radius: 20px;
+                    }
+                  \`;
+                  document.head.appendChild(style);
+                }
+                
+                toast.textContent = '${action.field}: Selected port (' + selectedPort + ') does not match with SI data port (${action.content})';
+                
+                // add toast to the first of container
+                toastContainer.insertBefore(toast, toastContainer.firstChild);
+
+                let timeoutId;
+
+                // function to remove toast
+                const removeToast = () => {
+                  toast.style.opacity = '0';
+                  toast.style.transform = 'translateX(100%)';
+                  setTimeout(() => {
+                    if (toast.parentElement) {
+                      toast.remove();
+                      if (toastContainer.children.length === 0) {
+                        toastContainer.remove();
+                      }
+                    }
+                  }, 500);
+                };
+
+                // hover toast to stop auto remove
+                toast.addEventListener('mouseenter', () => {
+                  clearTimeout(timeoutId);
+                  toast.style.opacity = '1';
+                  toast.style.transform = 'translateX(0)';
+                });
+
+                toast.addEventListener('mouseleave', () => {
+                  timeoutId = setTimeout(removeToast, 1000);
+                });
+                
+                // auto remove toast after 5 seconds
+                timeoutId = setTimeout(removeToast, 5000);
+              }
+              true;
+            } else {
+              console.log('Element not found');
+              false;
             }
-            true;
           } catch (err) {
             console.error('Port check error:', err);
             false;
@@ -168,6 +323,11 @@ async function executeAction(action, delayTime, window = null) {
             try {
               const element = document.querySelector('${action.selector}');
               if (element) {
+                element.scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+                });
                 element.click();
                 resolve(true);
               } else {
@@ -189,13 +349,18 @@ async function executeAction(action, delayTime, window = null) {
         }
         await window.webContents.executeJavaScript(`
           try {
-            const links = Array.from(document.querySelectorAll('${action.selector}'));
-            const targetLink = links.find(link => link.innerText === '${action.text}');
-            if (targetLink) {
-              targetLink.click();
+            const elements = Array.from(document.querySelectorAll('${action.selector}'));
+            const targetElement = elements.find(element => element.innerText === '${action.text}');
+            if (targetElement) {
+              targetElement.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
+              targetElement.click();
               true;
             } else {
-              throw new Error('Link not found: ${action.text}');
+              throw new Error('Element not found: ${action.text}');
             }
           } catch (error) {
             console.error('Click error:', error);
@@ -212,12 +377,17 @@ async function executeAction(action, delayTime, window = null) {
         await window.webContents.executeJavaScript(`
           new Promise((resolve) => {
             try {
-              const buttons = document.querySelectorAll('${action.selector}');
-              if (buttons && buttons.length > ${action.index-1}) {
-                buttons[${action.index-1}].click();
+              const elements = document.querySelectorAll('${action.selector}');
+              if (elements && elements.length > ${action.index-1}) {
+                elements[${action.index-1}].scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                elements[${action.index-1}].click();
                 resolve(true);
               } else {
-                console.error('Button not found');
+                console.error('Element not found');
                 resolve(false);
               }
             } catch (err) {
@@ -238,6 +408,11 @@ async function executeAction(action, delayTime, window = null) {
             try {
               const element = document.querySelector('${action.selector}');
               if (element) {
+                element.scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+                });
                 resolve(element.getAttribute('${action.attribute}'));
               } else {
                 resolve(null);
@@ -259,6 +434,11 @@ async function executeAction(action, delayTime, window = null) {
             try {
               const element = document.querySelector('${action.selector}');
               if (element) {
+                element.scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+                });
                 return element.innerHTML
                   .replace(/<br\\/?>/gi, '\\n')
                   .replace(/\\s+\\n/g, '\\n')
@@ -282,6 +462,11 @@ async function executeAction(action, delayTime, window = null) {
             try {
               const element = document.querySelector('${action.selector}');
               if (element) {
+                element.scrollIntoView({ 
+                  behavior: 'smooth', 
+                  block: 'center',
+                  inline: 'nearest'
+                });
                 return element.value
                   .replace(/\\s+\\n/g, '\\n')
                   .replace(/\\n\\s+/g, '\\n')
@@ -303,19 +488,24 @@ async function executeAction(action, delayTime, window = null) {
         await window.webContents.executeJavaScript(`
           new Promise(resolve => {
           try {
-            const select = document.querySelector('${action.selector}');
-            if (select) {
+            const element = document.querySelector('${action.selector}');
+            if (element) {
+              element.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
               // Tìm option có value khớp sau khi bỏ dấu :
-              const option = Array.from(select.options).find(opt => 
+              const option = Array.from(element.options).find(opt => 
                 opt.value.replace(':', '') === '${action.text}'
               );
               if (option) {
-                select.value = option.value;
-                select.dispatchEvent(new Event('input', { bubbles: true }));
-                select.dispatchEvent(new Event('change', { bubbles: true }));
+                element.value = option.value;
+                element.dispatchEvent(new Event('input', { bubbles: true }));
+                element.dispatchEvent(new Event('change', { bubbles: true }));
                 // Trigger Angular/React/Vue change detection
                 const evt = new InputEvent('input', { bubbles: true, cancelable: true });
-                select.dispatchEvent(evt);
+                element.dispatchEvent(evt);
               }
             }
             resolve(true);
@@ -337,10 +527,132 @@ async function executeAction(action, delayTime, window = null) {
     await delay(delayTime);
 }
 
+// function showToast
+async function showToast(window, message, type = 'error') {
+  if (!window) {
+    throw new Error('WebWindow is not created');
+  }
+  
+  await window.webContents.executeJavaScript(`
+    (function() {
+      // initialize container if not exists
+      let toastContainer = document.getElementById('toast-container');
+      if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.style.cssText = \`
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          max-height: 80vh;
+          overflow-y: auto;
+          z-index: 9999;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(155, 155, 155, 0.5) transparent;
+        \`;
+        document.body.appendChild(toastContainer);
+      }
+
+      // limit toast (max 5 toast)
+      const MAX_TOASTS = 5;
+      if (toastContainer.children.length >= MAX_TOASTS) {
+        const oldestToast = toastContainer.lastElementChild;
+        oldestToast.remove();
+      }
+
+      // create new toast
+      const toast = document.createElement('div');
+      
+      // set color based on type
+      const bgColor = {
+        success: '#4CAF50',
+        error: '#ff4444',
+        warning: '#ff9800',
+        info: '#2196F3'
+      }['${type}'] || '#ff4444';
+
+      toast.style.cssText = \`
+        background: \${bgColor};
+        color: white;
+        padding: 15px 25px;
+        border-radius: 5px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        margin-bottom: 10px;
+        min-width: 300px;
+        max-width: 500px;
+        word-wrap: break-word;
+        animation: slideIn 0.5s;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      \`;
+      
+      // add css animation if not exists
+      if (!document.getElementById('toast-style')) {
+        const style = document.createElement('style');
+        style.id = 'toast-style';
+        style.textContent = \`
+          @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+          }
+          #toast-container::-webkit-scrollbar {
+            width: 5px;
+          }
+          #toast-container::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          #toast-container::-webkit-scrollbar-thumb {
+            background-color: rgba(155, 155, 155, 0.5);
+            border-radius: 20px;
+          }
+        \`;
+        document.head.appendChild(style);
+      }
+      
+      toast.textContent = '${message}';
+      
+      // add toast to the first of container
+      toastContainer.insertBefore(toast, toastContainer.firstChild);
+      
+      // variable to track timeout
+      let timeoutId;
+      
+      // function to remove toast
+      const removeToast = () => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+          if (toast.parentElement) {
+            toast.remove();
+            if (toastContainer.children.length === 0) {
+              toastContainer.remove();
+            }
+          }
+        }, 300);
+      };
+
+      // handle hover
+      toast.addEventListener('mouseenter', () => {
+        clearTimeout(timeoutId);
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(0)';
+      });
+
+      toast.addEventListener('mouseleave', () => {
+        timeoutId = setTimeout(removeToast, 1000);
+      });
+      
+      // set timeout
+      timeoutId = setTimeout(removeToast, 5000);
+    })()
+  `);
+}
+
 module.exports = {
   autoLogin,
   executeAction,
   searchBooking,
   delay,
-  getCaptchacode
+  getCaptchacode,
+  showToast
 }
