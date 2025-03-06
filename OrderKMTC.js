@@ -41,9 +41,9 @@ function unitCode(unit) {
         "CANS": "15",
         "COILS": "24",
         "CRATES": "27",
-        "CYLINDERS": "30",
+        "01LINDERS": "30",
         "CARTONS": "17",
-        "DRUMS": "31",
+        "10UMS": "31",
         //"PANELS": "",
         "PACKAGES": "59",
         //"PACKS": ""
@@ -66,12 +66,85 @@ function unitCode(unit) {
     return unitMapping[unit] || null;
 }
 
+function parseTransportTerms(value) {
+    const transportTermsMap = {
+        '1': { origin: '01', destination: '01' },
+        '2': { origin: '01', destination: '02' },
+        '3': { origin: '02', destination: '01' },
+        '4': { origin: '02', destination: '02' },
+        '5': { origin: '01', destination: '10' },
+        '6': { origin: '02', destination: '10' },
+        '7': { origin: '10', destination: '01' },
+        '8': { origin: '10', destination: '02' },
+        '9': { origin: '10', destination: '10' },
+        '11': { origin: '01', destination: '07' },
+        '12': { origin: '01', destination: 'LO' },
+        '13': { origin: '10', destination: '07' },
+        '14': { origin: '10', destination: 'LO' },
+        '15': { origin: '05', destination: '01' },
+        '16': { origin: '01', destination: '05' },
+        '17': { origin: '05', destination: '02' },
+        '18': { origin: 'RAMP', destination: '01' },
+        '19': { origin: '06', destination: '01' },
+        '20': { origin: '06', destination: 'D' },
+        '21': { origin: 'LI', destination: '01' },
+        '22': { origin: 'LI', destination: '10' },
+        '23': { origin: '01', destination: 'SHIPSHOOK' },
+        '24': { origin: '01', destination: 'RAMP' }
+    };
+
+    return transportTermsMap[value] || { origin: '', destination: '' };
+}
+
 async function getOrderKMTC(ebNo) {
     try {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
         const orders = response.data.data.map(order => {
             const ebNo = order.sea_order.ebNo;
+            const blNo = order.sea_order.blNo;
+            const startPort = order.sea_order.startPortData.nameEn;
+            const endPort = order.sea_order.purposePortData.nameEn;
+            const transPort = order.sea_order.uploadPortsea.nameEn;
+            const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
+            const vessel = order.sea_order.shipName;
+            const voyage = order.sea_order.voyage;
+            const contacts = order.sea_order.sea_order_contacts;
+            const shipName = contacts.find(contact => contact.type === false)?.master || null;
+            const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
+            const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
+            const transportTerms = parseTransportTerms(order.sea_order.transportTerms);
+            const paymentType = order.sea_order.freightTerms;
+            const appointNumber = order.sea_order.appointNub;
+            const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
+            const amount = parseInt(order.sea_order.goods[0].amount).toString();
+            const unit = order.sea_order.goods[0].unit;
+            const grossWeight = order.sea_order.goods[0].weight;
+            const measurement = order.sea_order.goods[0].volume;
+            const name = order.sea_order.goods[0].name;
+            const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
+            const santou = order.sea_order.goods[0].shantou;
+            const routeCode = order.routeCode;
+
+            return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
+        });
+
+        // Ghi dữ liệu vào file
+        fs.writeFileSync('./orders.json', JSON.stringify(orders, null, 2), 'utf8');
+
+        return orders;
+    } catch (error) {
+        console.error('Error fetching order KMTC:', error);
+    }
+}
+
+async function getOrderKMTCbyBLNo(blNo) {
+    try {
+        //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
+        const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?blNo=${blNo}`);
+        const orders = response.data.data.map(order => {
+            const ebNo = order.sea_order.ebNo;
+            const blNo = order.sea_order.blNo;
             const startPort = order.sea_order.startPortData.nameEn;
             const endPort = order.sea_order.purposePortData.nameEn;
             const transPort = order.sea_order.uploadPortsea.nameEn;
@@ -95,7 +168,7 @@ async function getOrderKMTC(ebNo) {
             const santou = order.sea_order.goods[0].shantou;
             const routeCode = order.routeCode;
 
-            return { ebNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, conAmount, containerInfo, santou };
+            return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
         });
 
         // Ghi dữ liệu vào file
@@ -155,6 +228,8 @@ function processContainerTypes(containner_vgms) {
     });
 
     const result = [];
+    let containerSummary = '';
+
     for (const [cType, count] of Object.entries(selfContainerCounts)) {
         const containerCode = containerTypeMap[cType] || 'Unknown';
         const conSize = containerCode.slice(0, 2);
@@ -169,6 +244,9 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: true
         });
+
+        if (containerSummary) containerSummary += '/';
+        containerSummary += `${conSize}${containerType}X${count}`;
     }
 
     for (const [cType, count] of Object.entries(nonSelfContainerCounts)) {
@@ -185,9 +263,16 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: false
         });
+
+        // Add to summary
+        if (containerSummary) containerSummary += '/';
+        containerSummary += `${conSize}${containerType}X${count}`;
     }
 
-    return result;
+    return {
+        containers: result,
+        summary: containerSummary
+    };
 }
 
 // In this file you can include the rest of your app's specific main process
@@ -580,19 +665,21 @@ async function waitForLoadingToDisappear(callback, timeout = 20000, bookingWindo
 }
 
 async function cutText(text, maxLength = 50) {
-    if (text.length <= maxLength) {
+    const cleanText = text.replace(/^#\d{10}\s+/, '');
+
+    if (cleanText.length <= maxLength) {
         return {
-            cutPart: text,
+            cutPart: cleanText,
             remaining: ''
         };
     }
 
-    let cutPart = text.substring(0, maxLength);
+    let cutPart = cleanText.substring(0, maxLength);
     const lastSpaceIndex = cutPart.lastIndexOf(' ');
 
     if (lastSpaceIndex !== -1) {
         cutPart = cutPart.substring(0, lastSpaceIndex);
-        const remaining = text.substring(lastSpaceIndex + 1);
+        const remaining = cleanText.substring(lastSpaceIndex + 1);
         return {
             cutPart,
             remaining
@@ -601,46 +688,11 @@ async function cutText(text, maxLength = 50) {
 
     return {
         cutPart,
-        remaining: text.substring(maxLength)
+        remaining: cleanText.substring(maxLength)
     };
 }
 
 async function playAllActions(order) {
-    order = {
-        "ebNo": "HEJK000001-57737",
-        "startPort": "SHANGHAI",
-        "transPort": "SINGAPORE",
-        "endPort": "PORT KELANG",
-        "endPortPier": "NORTH",
-        "vessel": "KMTC PENANG",
-        "voyage": "2504S",
-        "routeCode": "",
-        "shipName": "ZHENYUN INTERNATIONAL LOGISTICS\n(SHENZHEN) LIMITED 1231231 ADSF ASDFASDF A SDF\nASDASD FAS A DF  ASDFSDF        A   DFASDADFDSFS  \n123333333333333333333333333333333333333 12333331",
-        "consigneeName": "GLOBAL ALLIANCE LOGISTICS PTE LTD ZHENYUN\nINTERNATIONAL LOGISTICS\n(SHENZHEN) LIMITED 1231231 ADSF ASDFASDF A SDF\nASDASD FAS A DF  ASDFSDF        A   DFASDADFDSFS  \n123333333333333333333333333333333333333 12333331",
-        "notifierName": "SAME AS CONSIGNEE",
-        "cargoType": false,
-        "amount": "38",
-        "unit": "PACKAGES",
-        "grossWeight": "550.000",
-        "measurement": "10545.600",
-        "name": "EXERCISE EQUIPMENT",
-        "conAmount": 4,
-        "containerInfo": [
-            {
-                "conSize": "20",
-                "containerType": "GP",
-                "quantity": 1,
-                "selfCon": false
-            },
-            {
-                "conSize": "40",
-                "containerType": "GP",
-                "quantity": 3,
-                "selfCon": false
-            }
-        ],
-        "santou": "N/M"
-    }
     const actionDelay = 3000;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
@@ -847,6 +899,9 @@ async function playAllActions(order) {
                 `)
             }
             bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
+            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            await executeAction({ type: 'html-input', selector: '#polShtmCd', content: order.transportTerms.origin }, 1000, bookingWindow);
+            await executeAction({ type: 'html-input', selector: '#podShtmCd', content: order.transportTerms.destination }, 1000, bookingWindow);
             if (order.paymentType === true) {
                 await executeAction({ type: 'html-input', selector: '#frtPncCd', content: "C" }, 1000, bookingWindow);
                 await new Promise(resolve => setTimeout(resolve, 1000));
@@ -870,8 +925,8 @@ async function playAllActions(order) {
             bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 700, behavior: 'smooth' });`)
             //select quantity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            for (let i = 0; i < order.containerInfo.length; i++) {
-                const container = order.containerInfo[i];
+            for (let i = 0; i < order.containerInfo.containers.length; i++) {
+                const container = order.containerInfo.containers[i];
                 //select size
                 await executeAction({ type: 'html-input', selector: '#cntrSzCd_' + i, content: container.conSize }, 1000, bookingWindow);
                 //select type
@@ -886,7 +941,7 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, bookingWindow);
                 //click pick up place
                 await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, bookingWindow);
-                if (i < order.containerInfo.length - 1) {
+                if (i < order.containerInfo.containers.length - 1) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementsByClassName('tbl_icon plus')[0].click()
                     `)
@@ -949,6 +1004,8 @@ async function cancelBooking(blNo) {
 }
 
 async function checkingOrder(blNo) {
+    const orders = await getOrderKMTCbyBLNo(blNo);
+    const order = orders[0];
     const checkingWindow = new BrowserWindow({
         width: 1500,
         height: 800,
@@ -978,9 +1035,8 @@ async function checkingOrder(blNo) {
             const base64img = await checkingWindow.webContents.executeJavaScript(`
                 document.getElementsByClassName("code-img")[0].src.split(',')[1];
             `);
-            await new Promise(resolve => setTimeout(resolve, 5000));
+            await new Promise(resolve => setTimeout(resolve, 1000));
             const code = await getCaptchacode(base64img);
-            console.log(code);
             await executeAction({ type: 'html-input', selector: 'input[name="yzm"]', content: code }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#login' }, 1000, checkingWindow);
@@ -1001,6 +1057,53 @@ async function checkingOrder(blNo) {
             console.log("has data");
         } else {
             console.log("no data");
+            const response = await dialog.showMessageBox({
+                type: 'question',
+                buttons: ['Yes', 'No'],
+                defaultId: 1,
+                title: 'Send Reminder Email',
+                message: 'No container data found. Would you like to send a reminder email to KMTC?'
+            });
+            if (response.response === 0) {
+                checkingWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await waitForLoadingToDisappear(() => {
+                }, 20000, checkingWindow);
+                await autoLogin(checkingWindow);
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                await searchBooking(checkingWindow, "KMTCSHAN664544");
+                const bookingNo = await checkingWindow.webContents.executeJavaScript(`
+                    const link = document.querySelector('a[onclick*="BOOKING_EDIT"]');
+                    const value = link.textContent;
+                    value;
+                `);
+                console.log(bookingNo);
+                if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
+                    console.log("Ms. Xia Yan");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
+                    console.log("Ms. Grace Li");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
+                    console.log("Ms. Ada Shen");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                } else if (order.routeCode === 'CH1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
+                    console.log("Ms. Bonnie Zhao");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
+                    console.log("Ms. Lydia Shen");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
+                    console.log("Mr. Daniel Ji");
+                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                }else{
+                    await dialog.showMessageBox({
+                        type: 'error',
+                        title: 'Error',
+                        message: 'Not found email address'
+                    });
+                }
+            }
         }
 
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1012,10 +1115,10 @@ async function checkingOrder(blNo) {
     }
 }
 
-async function sendEmail(order) {
+async function sendEmail(order, recivemail, bookingNo) {
     try {
         const transport = nodemailer.createTransport({
-            host: 'smtp.163.com',
+            host: 'smtp.mxhichina.com',
             port: 465,
             secure: true,
             auth: {
@@ -1023,8 +1126,25 @@ async function sendEmail(order) {
                 pass: 'Aa123456@#'
             }
         });
+
+        const mailOptions = {
+            from: 'cqb@sfyf.cn',
+            to: recivemail,
+            subject: `IT TEST 申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${order.endPort} ${order.containerInfo.summary}`,
+            text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${order.grossWeight}kgs\n\n以上请帮忙放舱 谢谢~`
+        };
+        await transport.sendMail(mailOptions);
+        await dialog.showMessageBox({
+            type: 'info',
+            title: 'Success',
+            message: 'Email sent successfully'
+        });
     } catch (error) {
-        console.error('Error in sendEmail:', error);
+        await dialog.showMessageBox({
+            type: 'error',
+            title: 'Error',
+            message: 'error: ' + error.message
+        });
     }
 }
 
