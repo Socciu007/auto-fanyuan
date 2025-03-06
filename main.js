@@ -173,27 +173,22 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);
-    return { success: false };
   }
 });
 
 ipcMain.handle('cancel-booking', async (event, blNo, ebNo) => {
   try {
     await cancelBooking(blNo);
-    return { success: true };
   } catch (error) {
     console.error('Error in cancel-booking:', error);
-    return { success: false };
   }
 });
 
 ipcMain.handle('checking-order', async (event, blNo) => {
   try {
     await checkingOrder(blNo);
-    return { success: true };
   } catch (error) {
     console.error('Error in checking-order:', error);
-    return { success: false };
   }
 });
 
