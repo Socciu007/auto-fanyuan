@@ -8,6 +8,55 @@ async function getVGMData(blNo, filePath) {
       if (!filePath) {
         const response = await fetch(`${url}?blNo=${blNo}`);
         const data = await response.json();
+        // const data = {
+        //   "status": 1,
+        //   "message": "查询成功",
+        //   "data": [
+        //     {
+        //       "id": 101310,
+        //       "routeCode": "CVT",
+        //       "sea_order": {
+        //         "id": 104727,
+        //         "ebNo": "FYEB074707-104727",
+        //         "blNo": "KMTCSHAN590473",
+        //         "shipName": "TS QINGDAO",
+        //         "voyage": "25003S",
+        //         "portVoyage": "25003S",
+        //         "transportTerms": "1",
+        //         "appointNub": null,
+        //         "freightTerms": false,
+        //         "startPortalias": "SHANGHAI,CHINA A",
+        //         "purposePortalias": "SINGAPORE A",
+        //         "uploadPortalias": "SINGAPORE A",
+        //         "containner_vgms": [
+        //           {
+        //             "cType": 5,
+        //             "boxNub": "BEAU2854855",
+        //             "weight": "10320.000",
+        //             "self": false,
+        //             "signature": "MR MIAO",
+        //             "overweight": "13150.000",
+        //             "sealNUb": "CE844775",
+        //             "amount": 16,
+        //             "volume": "20.000"
+        //           },
+        //           {
+        //             "cType": 5,
+        //             "boxNub": "DFSU3098147",
+        //             "weight": "10320.000",
+        //             "self": false,
+        //             "signature": "MR MIAO",
+        //             "overweight": "13150.000",
+        //             "sealNUb": "CE844776",
+        //             "amount": 16,
+        //             "volume": "20.000"
+        //           }
+        //         ],
+        //       }
+        //     }
+        //   ]
+        // }
+
         // return data;
         if (data.status === 1 && data.data.length > 0) {
         const order = data.data[0].sea_order;

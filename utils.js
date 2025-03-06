@@ -1,9 +1,6 @@
 const robot = require('robotjs');
 const {clipboard} = require('electron');
-const dotenv = require('dotenv');
 const axios = require('axios');
-
-dotenv.config();
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -46,8 +43,8 @@ async function autoLogin(window) {
       return;
     }
     const loginActions = [
-      { type: 'html-input', selector: '#id', content: process.env.ID},
-      { type: 'html-input', selector: '#pw', content: process.env.PASSWORD},
+      { type: 'html-input', selector: '#id', content: "SFYC011"},
+      { type: 'html-input', selector: '#pw', content: "Aa12345678"},
       { type: 'html-click', selector: 'a.button.blue.sm'},
     ];
     for (const action of loginActions) {

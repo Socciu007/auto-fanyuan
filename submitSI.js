@@ -12,176 +12,176 @@ async function getSIData(blNo, filePath) {
       return data;
     }
     // const url = 'http://localhost:3001/seaOrder/getKmtcOrder';
-    // const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
-    // const response = await fetch(`${url}?blNo=${blNo}`);
-    // const data = await response.json();
-    const data ={
-        "status": 1,
-        "message": "查询成功",
-        "data": [
-            {
-                "id": 101310,
-                "routeCode": "CVT",
-                "sea_order": {
-                    "id": 104727,
-                    "ebNo": "FYEB074707-104727",
-                    "blNo": "KMTCSHAN644200",
-                    "shipName": "TS QINGDAO",
-                    "voyage": "25003S",
-                    "portVoyage": "25003S",
-                    "transportTerms": "1",
-                    "appointNub": null,
-                    "freightTerms": false,
-                    "startPortalias": "SHANGHAI,CHINA A",
-                    "purposePortalias": "SINGAPORE A",
-                    "uploadPortalias": "SINGAPORE A",
-                    "containner_vgms": [
-                        {
-                            "cType": 5,
-                            "boxNub": "DFSU1886221",
-                            "weight": "10320.000",
-                            "self": false,
-                            "signature": "MR MIAO",
-                            "overweight": "13150.000",
-                            "sealNUb": "CE844775",
-                            "amount": 16,
-                            "volume": "20.000"
-                        }
-                    ],
-                    "sea_order_contacts": [
-                        {
-                            "id": 331097,
-                            "oid": 104727,
-                            "cabinId": 0,
-                            "lclid": 0,
-                            "type": false,
-                            "master": "SHANGHAI GOOD FORTUNE INTERNATIONAL\nLOGISTICS CO.,LTD.",
-                            "address": "ROOM 1304-1306,BLOCK A, \nHESHENG FORTUNE SQUARE, \n839 DALIAN ROAD,SHANGHAI,CHINA\nTEL:021-61160783\n",
-                            "firmCode": null,
-                            "country": null,
-                            "phone": null,
-                            "aeo": null,
-                            "spName": "",
-                            "spType": null,
-                            "spContact": null,
-                            "qy": 0,
-                            "createTime": "2025-01-21T03:20:11.000Z",
-                            "updateTime": "2025-02-13T07:42:25.000Z"
-                        },
-                        {
-                            "id": 331098,
-                            "oid": 104727,
-                            "cabinId": 0,
-                            "lclid": 0,
-                            "type": 2,
-                            "master": "SAME AS CONSIGNEE\n",
-                            "address": "\n",
-                            "firmCode": null,
-                            "country": null,
-                            "phone": null,
-                            "aeo": null,
-                            "spName": "",
-                            "spType": null,
-                            "spContact": null,
-                            "qy": 0,
-                            "createTime": "2025-01-21T03:20:11.000Z",
-                            "updateTime": "2025-02-13T07:42:25.000Z"
-                        },
-                        {
-                            "id": 331099,
-                            "oid": 104727,
-                            "cabinId": 0,
-                            "lclid": 0,
-                            "type": true,
-                            "master": "CONSOL LINK CO.,LTD",
-                            "address": "1 HANDLE INTER GROUP BUILDING\nBANGNA-TRAD SOI 21 (YEAK 11) DEBARATNA ROAD,\nBANGNA NUEA,BANGNA BANGKOK \n10260 THAILAND\nTEL : 0-2393-6800 #1302 FAX : 0-2393-8485-88\nCSL'S TRADE REGISTER NO:0105549068426",
-                            "firmCode": null,
-                            "country": null,
-                            "phone": null,
-                            "aeo": null,
-                            "spName": "",
-                            "spType": null,
-                            "spContact": null,
-                            "qy": 0,
-                            "createTime": "2025-01-21T03:20:11.000Z",
-                            "updateTime": "2025-02-13T07:42:25.000Z"
-                        }
-                    ],
-                    "goods": [
-                        {
-                            "id": 110548,
-                            "oid": 104727,
-                            "cabinId": 0,
-                            "lclid": 0,
-                            "shantou": "3-N-ETHYL-AMINO-PHENYL\n(BETA-SULFATOETHYL)-\nSULFONE\nBATCH NO.:20250124/\n20250204/20250205/\n20250206/20250207/\n20250213/20250214/\n20250215\nPURITY:82.24%/81.26%/\n81.15%/80.93%/81.62%/\n83.16%/82.88%/82.88%\nGROSS WT.:25.20KGS\nNET WT.:25KGS\nARCHROMA TEXTILE\nEFFECTS(THAILAND)LTD.\nLAEM CHABANG 1 UPTO 400\nabv\ndafsa\nfasdfaf\nfasdfafgrg\nhythyh\hythrtyhr\n\nythhhr",
-                            "name": "3-N-ETHYL-AMINO-PHENYL\n(BETA-SULFATOETHYL)-SULFONE\nS.T.C 16 PALLETS=400 BAGS\nSET TEMPERATURE: 20C\nSET VENT: CLOSE\ngwergewg\nhgfh\n\nfasdfafsaf\nfsadfafa\nqewrqer\ntertet\ntyetytery\ndadas\nỷeytryr",
-                            "description": "见备注",
-                            "cargoType": true,
-                            "amount": "16.000",
-                            "unit": "PALLETS",
-                            "weight": "10320.000",
-                            "volume": "20.000",
-                            "hscode": "29309090",
-                            "dangerClass": null,
-                            "unNub": null,
-                            "dangerCode": null,
-                            "dangerPoint": "0",
-                            "packType": null,
-                            "packDesc": null,
-                            "packWeight": null,
-                            "packSize": null,
-                            "grossWeight": null,
-                            "quarantineCode": null,
-                            "quarantineName": null,
-                            "sign": null,
-                            "qy": 0,
-                            "conid": null,
-                            "exigencyName": null,
-                            "exigencyPhone": null,
-                            "exigencyEmail": null,
-                            "exigencyFax": null,
-                            "createTime": "2025-01-21T03:20:11.000Z",
-                            "updateTime": "2025-02-13T07:42:25.000Z"
-                        }
-                    ],
-                    "carrier": {
-                        "id": 20,
-                        "code": "KMTC",
-                        "name": "高丽海运",
-                        "nameEn": "KMTC"
-                    },
-                    "startPortData": {
-                        "name": "上海",
-                        "id": 599,
-                        "nameEn": "SHANGHAI",
-                        "code": "CNSHA"
-                    },
-                    "purposePortData": {
-                        "name": "新加坡",
-                        "id": 3174,
-                        "nameEn": "SINGAPORE",
-                        "code": "SGSIN"
-                    },
-                    "uploadPortsea": {
-                        "name": "新加坡",
-                        "id": 3174,
-                        "nameEn": "SINGAPORE",
-                        "code": "SGSIN"
-                    },
-                    "endPortPierData": {
-                        "id": 12,
-                        "cid": 0,
-                        "name": "C3 LCIT",
-                        "nameEn": "C3 LCIT",
-                        "portId": 3174,
-                        "status": 0,
-                        "createTime": "2020-02-17T08:58:16.000Z",
-                        "updateTime": "2021-07-29T03:34:52.000Z"
-                    }
-                }
-            }
-        ]
-    }
+    const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
+    const response = await fetch(`${url}?blNo=${blNo}`);
+    const data = await response.json();
+    // const data ={
+    //     "status": 1,
+    //     "message": "查询成功",
+    //     "data": [
+    //         {
+    //             "id": 101310,
+    //             "routeCode": "CVT",
+    //             "sea_order": {
+    //                 "id": 104727,
+    //                 "ebNo": "FYEB074707-104727",
+    //                 "blNo": "KMTCSHAN644200",
+    //                 "shipName": "TS QINGDAO",
+    //                 "voyage": "25003S",
+    //                 "portVoyage": "25003S",
+    //                 "transportTerms": "1",
+    //                 "appointNub": null,
+    //                 "freightTerms": false,
+    //                 "startPortalias": "SHANGHAI,CHINA A",
+    //                 "purposePortalias": "SINGAPORE A",
+    //                 "uploadPortalias": "SINGAPORE A",
+    //                 "containner_vgms": [
+    //                     {
+    //                         "cType": 5,
+    //                         "boxNub": "DFSU1886221",
+    //                         "weight": "10320.000",
+    //                         "self": false,
+    //                         "signature": "MR MIAO",
+    //                         "overweight": "13150.000",
+    //                         "sealNUb": "CE844775",
+    //                         "amount": 16,
+    //                         "volume": "20.000"
+    //                     }
+    //                 ],
+    //                 "sea_order_contacts": [
+    //                     {
+    //                         "id": 331097,
+    //                         "oid": 104727,
+    //                         "cabinId": 0,
+    //                         "lclid": 0,
+    //                         "type": false,
+    //                         "master": "SHANGHAI GOOD FORTUNE INTERNATIONAL\nLOGISTICS CO.,LTD.",
+    //                         "address": "ROOM 1304-1306,BLOCK A, \nHESHENG FORTUNE SQUARE, \n839 DALIAN ROAD,SHANGHAI,CHINA\nTEL:021-61160783\n",
+    //                         "firmCode": null,
+    //                         "country": null,
+    //                         "phone": null,
+    //                         "aeo": null,
+    //                         "spName": "",
+    //                         "spType": null,
+    //                         "spContact": null,
+    //                         "qy": 0,
+    //                         "createTime": "2025-01-21T03:20:11.000Z",
+    //                         "updateTime": "2025-02-13T07:42:25.000Z"
+    //                     },
+    //                     {
+    //                         "id": 331098,
+    //                         "oid": 104727,
+    //                         "cabinId": 0,
+    //                         "lclid": 0,
+    //                         "type": 2,
+    //                         "master": "SAME AS CONSIGNEE\n",
+    //                         "address": "\n",
+    //                         "firmCode": null,
+    //                         "country": null,
+    //                         "phone": null,
+    //                         "aeo": null,
+    //                         "spName": "",
+    //                         "spType": null,
+    //                         "spContact": null,
+    //                         "qy": 0,
+    //                         "createTime": "2025-01-21T03:20:11.000Z",
+    //                         "updateTime": "2025-02-13T07:42:25.000Z"
+    //                     },
+    //                     {
+    //                         "id": 331099,
+    //                         "oid": 104727,
+    //                         "cabinId": 0,
+    //                         "lclid": 0,
+    //                         "type": true,
+    //                         "master": "CONSOL LINK CO.,LTD",
+    //                         "address": "1 HANDLE INTER GROUP BUILDING\nBANGNA-TRAD SOI 21 (YEAK 11) DEBARATNA ROAD,\nBANGNA NUEA,BANGNA BANGKOK \n10260 THAILAND\nTEL : 0-2393-6800 #1302 FAX : 0-2393-8485-88\nCSL'S TRADE REGISTER NO:0105549068426",
+    //                         "firmCode": null,
+    //                         "country": null,
+    //                         "phone": null,
+    //                         "aeo": null,
+    //                         "spName": "",
+    //                         "spType": null,
+    //                         "spContact": null,
+    //                         "qy": 0,
+    //                         "createTime": "2025-01-21T03:20:11.000Z",
+    //                         "updateTime": "2025-02-13T07:42:25.000Z"
+    //                     }
+    //                 ],
+    //                 "goods": [
+    //                     {
+    //                         "id": 110548,
+    //                         "oid": 104727,
+    //                         "cabinId": 0,
+    //                         "lclid": 0,
+    //                         "shantou": "3-N-ETHYL-AMINO-PHENYL\n(BETA-SULFATOETHYL)-\nSULFONE\nBATCH NO.:20250124/\n20250204/20250205/\n20250206/20250207/\n20250213/20250214/\n20250215\nPURITY:82.24%/81.26%/\n81.15%/80.93%/81.62%/\n83.16%/82.88%/82.88%\nGROSS WT.:25.20KGS\nNET WT.:25KGS\nARCHROMA TEXTILE\nEFFECTS(THAILAND)LTD.\nLAEM CHABANG 1 UPTO 400\nabv\ndafsa\nfasdfaf\nfasdfafgrg\nhythyh\hythrtyhr\n\nythhhr",
+    //                         "name": "3-N-ETHYL-AMINO-PHENYL\n(BETA-SULFATOETHYL)-SULFONE\nS.T.C 16 PALLETS=400 BAGS\nSET TEMPERATURE: 20C\nSET VENT: CLOSE\ngwergewg\nhgfh\n\nfasdfafsaf\nfsadfafa\nqewrqer\ntertet\ntyetytery\ndadas\nỷeytryr",
+    //                         "description": "见备注",
+    //                         "cargoType": true,
+    //                         "amount": "16.000",
+    //                         "unit": "PALLETS",
+    //                         "weight": "10320.000",
+    //                         "volume": "20.000",
+    //                         "hscode": "29309090",
+    //                         "dangerClass": null,
+    //                         "unNub": null,
+    //                         "dangerCode": null,
+    //                         "dangerPoint": "0",
+    //                         "packType": null,
+    //                         "packDesc": null,
+    //                         "packWeight": null,
+    //                         "packSize": null,
+    //                         "grossWeight": null,
+    //                         "quarantineCode": null,
+    //                         "quarantineName": null,
+    //                         "sign": null,
+    //                         "qy": 0,
+    //                         "conid": null,
+    //                         "exigencyName": null,
+    //                         "exigencyPhone": null,
+    //                         "exigencyEmail": null,
+    //                         "exigencyFax": null,
+    //                         "createTime": "2025-01-21T03:20:11.000Z",
+    //                         "updateTime": "2025-02-13T07:42:25.000Z"
+    //                     }
+    //                 ],
+    //                 "carrier": {
+    //                     "id": 20,
+    //                     "code": "KMTC",
+    //                     "name": "高丽海运",
+    //                     "nameEn": "KMTC"
+    //                 },
+    //                 "startPortData": {
+    //                     "name": "上海",
+    //                     "id": 599,
+    //                     "nameEn": "SHANGHAI",
+    //                     "code": "CNSHA"
+    //                 },
+    //                 "purposePortData": {
+    //                     "name": "新加坡",
+    //                     "id": 3174,
+    //                     "nameEn": "SINGAPORE",
+    //                     "code": "SGSIN"
+    //                 },
+    //                 "uploadPortsea": {
+    //                     "name": "新加坡",
+    //                     "id": 3174,
+    //                     "nameEn": "SINGAPORE",
+    //                     "code": "SGSIN"
+    //                 },
+    //                 "endPortPierData": {
+    //                     "id": 12,
+    //                     "cid": 0,
+    //                     "name": "C3 LCIT",
+    //                     "nameEn": "C3 LCIT",
+    //                     "portId": 3174,
+    //                     "status": 0,
+    //                     "createTime": "2020-02-17T08:58:16.000Z",
+    //                     "updateTime": "2021-07-29T03:34:52.000Z"
+    //                 }
+    //             }
+    //         }
+    //     ]
+    // }
     let remainingLines = [];
 
     if (data.status === 1 && data.data.length > 0) {

@@ -9,6 +9,24 @@
     "make": "electron-forge make",
     "dev": "nodemon --watch main.js --watch src/* --exec electron ."
   },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "name": "EKMTC-AUTO-TOOL"
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "EKMTC-AUTO-TOOL"
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip"
+        }
+      ]
+    }
+  },
   "repository": "https://github.com/electron/electron-quick-start",
   "keywords": [
     "Electron",
