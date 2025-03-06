@@ -6,7 +6,7 @@ const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
 const nodemailer = require('nodemailer');
-const { executeAction, autoLogin, getCaptchacode, searchBooking } = require('./utils');
+const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 
 function portMapping(port, endPortPier) {
     const portMapping = {
@@ -129,9 +129,6 @@ async function getOrderKMTC(ebNo) {
             return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
         });
 
-        // Ghi dữ liệu vào file
-        fs.writeFileSync('./orders.json', JSON.stringify(orders, null, 2), 'utf8');
-
         return orders;
     } catch (error) {
         console.error('Error fetching order KMTC:', error);
@@ -170,9 +167,6 @@ async function getOrderKMTCbyBLNo(blNo) {
 
             return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
         });
-
-        // Ghi dữ liệu vào file
-        fs.writeFileSync('./orders.json', JSON.stringify(orders, null, 2), 'utf8');
 
         return orders;
     } catch (error) {
@@ -263,8 +257,7 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: false
         });
-
-        // Add to summary
+ 
         if (containerSummary) containerSummary += '/';
         containerSummary += `${conSize}${containerType}X${count}`;
     }
@@ -285,176 +278,176 @@ ipcMain.handle('minimize-window', () => {
     }
 });
 
-async function dowloadExcel() {
-    try {
-        await webWindow.webContents.executeJavaScript(`
-        (async function() {
-          const excelPost = document.querySelectorAll("a");
-          const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("WK")); 
+// async function dowloadExcel() {
+//     try {
+//         await webWindow.webContents.executeJavaScript(`
+//         (async function() {
+//           const excelPost = document.querySelectorAll("a");
+//           const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("WK")); 
           
-          for (const link of excelLink) {
-            link.click();
-            await new Promise(resolve => setTimeout(resolve, 5000));
-            const links = Array.from(document.querySelectorAll("a"))
-              .filter(a => a.textContent.endsWith(".xlsx"));
-            if (links.length > 0) {
-              links[0].click();
-            }
-          } 
-        })();
-      `);
-    } catch (error) {
-        console.error('Error executing JavaScript:', error);
-    }
-}
+//           for (const link of excelLink) {
+//             link.click();
+//             await new Promise(resolve => setTimeout(resolve, 5000));
+//             const links = Array.from(document.querySelectorAll("a"))
+//               .filter(a => a.textContent.endsWith(".xlsx"));
+//             if (links.length > 0) {
+//               links[0].click();
+//             }
+//           } 
+//         })();
+//       `);
+//     } catch (error) {
+//         console.error('Error executing JavaScript:', error);
+//     }
+// }
 
-async function getLatestExcelFile() {
-    const downloadsDir = path.join(__dirname, 'downloads');
-    const files = fs.readdirSync(downloadsDir);
-    const excelFiles = files.filter(file => file.endsWith('.xlsx'));
-    if (excelFiles.length === 0) {
-        return null;
-    }
-    const latestFile = excelFiles
-        .map(file => ({
-            name: file,
-            time: fs.statSync(path.join(downloadsDir, file)).mtime
-        }))
-        .sort((a, b) => b.time - a.time)[0];
+// async function getLatestExcelFile() {
+//     const downloadsDir = path.join(__dirname, 'downloads');
+//     const files = fs.readdirSync(downloadsDir);
+//     const excelFiles = files.filter(file => file.endsWith('.xlsx'));
+//     if (excelFiles.length === 0) {
+//         return null;
+//     }
+//     const latestFile = excelFiles
+//         .map(file => ({
+//             name: file,
+//             time: fs.statSync(path.join(downloadsDir, file)).mtime
+//         }))
+//         .sort((a, b) => b.time - a.time)[0];
 
-    return path.join(downloadsDir, latestFile.name);
-}
+//     return path.join(downloadsDir, latestFile.name);
+// }
 
-async function convertExcel() {
-    const latestFilePath = await getLatestExcelFile();
+// async function convertExcel() {
+//     const latestFilePath = await getLatestExcelFile();
 
-    if (!latestFilePath) {
-        console.error('not found excel file');
-        return;
-    }
+//     if (!latestFilePath) {
+//         console.error('not found excel file');
+//         return;
+//     }
 
-    const workbook = xlsx.readFile(latestFilePath);
-    const sheetNames = workbook.SheetNames;
-    const firstSheetName = sheetNames[0];
-    const worksheet = workbook.Sheets[firstSheetName];
-    const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-    const result = [];
+//     const workbook = xlsx.readFile(latestFilePath);
+//     const sheetNames = workbook.SheetNames;
+//     const firstSheetName = sheetNames[0];
+//     const worksheet = workbook.Sheets[firstSheetName];
+//     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+//     const result = [];
 
-    for (let j = 2; j < jsonData[0].length; j++) {
-        for (let i = 4; i < jsonData.length; i++) {
-            const row = jsonData[i];
-            const shipData = row[j];
-            let parts = [];
-            if (typeof shipData === 'string') {
-                parts = shipData.split("\n");
-            }
-            //get shipName
-            const shipName = parts[0];
-            let route = '';
-            let vessel = '';
-            let voyage = '';
-            if (typeof shipName === 'string') {
-                const match = shipName.match(/^([A-Z0-9/]+)\s+(.+?)\s+([A-Z]*\d+[A-Z]*)$/);
-                if (match) {
-                    route = match[1].trim();
-                    vessel = match[2].trim();
-                    voyage = match[3].trim();
-                }
-            }
+//     for (let j = 2; j < jsonData[0].length; j++) {
+//         for (let i = 4; i < jsonData.length; i++) {
+//             const row = jsonData[i];
+//             const shipData = row[j];
+//             let parts = [];
+//             if (typeof shipData === 'string') {
+//                 parts = shipData.split("\n");
+//             }
+//             //get shipName
+//             const shipName = parts[0];
+//             let route = '';
+//             let vessel = '';
+//             let voyage = '';
+//             if (typeof shipName === 'string') {
+//                 const match = shipName.match(/^([A-Z0-9/]+)\s+(.+?)\s+([A-Z]*\d+[A-Z]*)$/);
+//                 if (match) {
+//                     route = match[1].trim();
+//                     vessel = match[2].trim();
+//                     voyage = match[3].trim();
+//                 }
+//             }
 
-            //get remark
-            const remark = parts[1];
-            let type = '';
-            let dateDanger = '';
-            let additionalRemark = '';
-            if (typeof remark === 'string') {
-                if (remark.includes('非普货')) {
-                    type = 'false';
+//             //get remark
+//             const remark = parts[1];
+//             let type = '';
+//             let dateDanger = '';
+//             let additionalRemark = '';
+//             if (typeof remark === 'string') {
+//                 if (remark.includes('非普货')) {
+//                     type = 'false';
 
-                    const dateMatch = remark.match(/(\d+\/\d+)/);
-                    if (dateMatch) {
-                        dateDanger = dateMatch[0];
-                    }
-                }
-                if (remark.includes('只接非普货')) {
-                    type = 'true';
-                }
-                if (remark.includes('只接')) {
-                    additionalRemark = remark.match(/只接[^）]*/)?.[0] || '';
-                }
-            }
+//                     const dateMatch = remark.match(/(\d+\/\d+)/);
+//                     if (dateMatch) {
+//                         dateDanger = dateMatch[0];
+//                     }
+//                 }
+//                 if (remark.includes('只接非普货')) {
+//                     type = 'true';
+//                 }
+//                 if (remark.includes('只接')) {
+//                     additionalRemark = remark.match(/只接[^）]*/)?.[0] || '';
+//                 }
+//             }
 
-            //get date
-            const datedata = jsonData[3][j];
-            const date = datedata.split(" ")[1].replace(/[()]/g, '');
-            const [day, month] = date.split('/');
-            const formattedDate = new Date(2025, month - 1, day);
+//             //get date
+//             const datedata = jsonData[3][j];
+//             const date = datedata.split(" ")[1].replace(/[()]/g, '');
+//             const [day, month] = date.split('/');
+//             const formattedDate = new Date(2025, month - 1, day);
 
-            if (shipName && remark && type !== '' && vessel !== '') {
-                result.push({ route, vessel, voyage, date, shipName, type, dateDanger, additionalRemark });
-            }
-        }
-    }
-    fs.writeFile('./data.txt', JSON.stringify(result, null, 2), (err) => {
-        if (err) {
-            console.error('Error writing to file', err);
-        } else {
-            console.log('Data written to file successfully');
-        }
-    });
-    return result;
-}
+//             if (shipName && remark && type !== '' && vessel !== '') {
+//                 result.push({ route, vessel, voyage, date, shipName, type, dateDanger, additionalRemark });
+//             }
+//         }
+//     }
+//     fs.writeFile('./data.txt', JSON.stringify(result, null, 2), (err) => {
+//         if (err) {
+//             console.error('Error writing to file', err);
+//         } else {
+//             console.log('Data written to file successfully');
+//         }
+//     });
+//     return result;
+// }
 
-async function convertExcel2() {
-    const latestFilePath = await getLatestExcelFile();
-    const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
-    const sheetNames = workbook.SheetNames;
-    let excelData = [];
+// async function convertExcel2() {
+//     const latestFilePath = await getLatestExcelFile();
+//     const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
+//     const sheetNames = workbook.SheetNames;
+//     let excelData = [];
 
-    const worksheet = workbook.Sheets[sheetNames[0]];
-    console.log(sheetNames[0]);
-    const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-    const headers = jsonData[2];
+//     const worksheet = workbook.Sheets[sheetNames[0]];
+//     console.log(sheetNames[0]);
+//     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+//     const headers = jsonData[2];
 
-    jsonData.slice(3).forEach(row => {
-        for (let week = 0; week < jsonData.length / 5; week++) {
-            const routeIndex = week * 5 + 1;
-            const vesselIndex = week * 5 + 2;
-            const voyageIndex = week * 5 + 3;
-            const dateIndex = week * 5 + 4;
+//     jsonData.slice(3).forEach(row => {
+//         for (let week = 0; week < jsonData.length / 5; week++) {
+//             const routeIndex = week * 5 + 1;
+//             const vesselIndex = week * 5 + 2;
+//             const voyageIndex = week * 5 + 3;
+//             const dateIndex = week * 5 + 4;
 
-            const route = row[routeIndex];
-            const vessel = row[vesselIndex];
-            const voyage = row[voyageIndex];
-            let date = row[dateIndex];
-            if (typeof date === 'number') {
-                date = date.toString().replace('.', '/');
-            }
+//             const route = row[routeIndex];
+//             const vessel = row[vesselIndex];
+//             const voyage = row[voyageIndex];
+//             let date = row[dateIndex];
+//             if (typeof date === 'number') {
+//                 date = date.toString().replace('.', '/');
+//             }
 
-            if (route && vessel && voyage && date) {
-                const shipName = `${route} ${vessel} ${voyage}`;
-                excelData.push({
-                    route,
-                    vessel,
-                    voyage,
-                    date,
-                    shipName,
-                    type: "false",
-                    dateDanger: date
-                });
-            }
-        }
-    });
+//             if (route && vessel && voyage && date) {
+//                 const shipName = `${route} ${vessel} ${voyage}`;
+//                 excelData.push({
+//                     route,
+//                     vessel,
+//                     voyage,
+//                     date,
+//                     shipName,
+//                     type: "false",
+//                     dateDanger: date
+//                 });
+//             }
+//         }
+//     });
 
-    fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
-        if (err) {
-            console.error('Error writing to file', err);
-        } else {
-            console.log('Data written to file successfully');
-        }
-    });
-    return excelData;
-}
+//     fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
+//         if (err) {
+//             console.error('Error writing to file', err);
+//         } else {
+//             console.log('Data written to file successfully');
+//         }
+//     });
+//     return excelData;
+// }
 
 async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, endArea) {
     try {
@@ -474,6 +467,7 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
 
     } catch (error) {
         console.error('Error:', error);
+        await showToast(window, 'Error while getting vessel schedule: ' + '${error.message}', 'error');
         return null;
     }
 }
@@ -512,64 +506,64 @@ async function getMonthSchedule(startPort, endPort, endArea = '', vessel, voyage
     return null;
 }
 
-async function fetchVesselSchedule(vessel, voyage) {
-    try {
-        vessel = vessel.replace(/ /g, '+');
-        const code = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-vessel?vslNm=${vessel}`, {
-            headers: {
-                'Accept': 'application/json, text/plain, */*',
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Connection': 'keep-alive',
-                'Origin': 'https://www.ekmtc.com',
-                'Referer': 'https://www.ekmtc.com/',
-                'Sec-Fetch-Dest': 'empty',
-                'Sec-Fetch-Mode': 'cors',
-                'Sec-Fetch-Site': 'same-site',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
-                'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
-                'sec-ch-ua-mobile': '?0',
-                'sec-ch-ua-platform': '"Windows"',
-                'selected-profile': '{}',
-                'service-ctrcd': 'CN',
-                'service-lang': 'CHN',
-                'service-path': '#/schedule/vessel'
-            }
-        });
-        console.log(code.data[0].cd);
-        const response = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-schedule?vslNm=${vessel}&vslCd=${code.data[0].cd}&vslVoy=${voyage}`, {
-            headers: {
-                'Accept': 'application/json, text/plain, */*',
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Connection': 'keep-alive',
-                'Origin': 'https://www.ekmtc.com',
-                'Referer': 'https://www.ekmtc.com/',
-                'Sec-Fetch-Dest': 'empty',
-                'Sec-Fetch-Mode': 'cors',
-                'Sec-Fetch-Site': 'same-site',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
-                'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
-                'sec-ch-ua-mobile': '?0',
-                'sec-ch-ua-platform': '"Windows"',
-                'selected-profile': '{}',
-                'service-ctrcd': 'CN',
-                'service-lang': 'CHN',
-                'service-path': '#/schedule/vessel'
-            }
-        });
+// async function fetchVesselSchedule(vessel, voyage) {
+//     try {
+//         vessel = vessel.replace(/ /g, '+');
+//         const code = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-vessel?vslNm=${vessel}`, {
+//             headers: {
+//                 'Accept': 'application/json, text/plain, */*',
+//                 'Accept-Language': 'en-US,en;q=0.9',
+//                 'Connection': 'keep-alive',
+//                 'Origin': 'https://www.ekmtc.com',
+//                 'Referer': 'https://www.ekmtc.com/',
+//                 'Sec-Fetch-Dest': 'empty',
+//                 'Sec-Fetch-Mode': 'cors',
+//                 'Sec-Fetch-Site': 'same-site',
+//                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
+//                 'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
+//                 'sec-ch-ua-mobile': '?0',
+//                 'sec-ch-ua-platform': '"Windows"',
+//                 'selected-profile': '{}',
+//                 'service-ctrcd': 'CN',
+//                 'service-lang': 'CHN',
+//                 'service-path': '#/schedule/vessel'
+//             }
+//         });
+//         console.log(code.data[0].cd);
+//         const response = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-schedule?vslNm=${vessel}&vslCd=${code.data[0].cd}&vslVoy=${voyage}`, {
+//             headers: {
+//                 'Accept': 'application/json, text/plain, */*',
+//                 'Accept-Language': 'en-US,en;q=0.9',
+//                 'Connection': 'keep-alive',
+//                 'Origin': 'https://www.ekmtc.com',
+//                 'Referer': 'https://www.ekmtc.com/',
+//                 'Sec-Fetch-Dest': 'empty',
+//                 'Sec-Fetch-Mode': 'cors',
+//                 'Sec-Fetch-Site': 'same-site',
+//                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
+//                 'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
+//                 'sec-ch-ua-mobile': '?0',
+//                 'sec-ch-ua-platform': '"Windows"',
+//                 'selected-profile': '{}',
+//                 'service-ctrcd': 'CN',
+//                 'service-lang': 'CHN',
+//                 'service-path': '#/schedule/vessel'
+//             }
+//         });
 
-        const shanghaiSchedules = response.data.vesselScheduleList.filter(schedule => schedule.portNm === 'SHANGHAI');
-        const departureMonths = shanghaiSchedules.map(schedule => {
-            const apoDate = schedule.dpoDt;
-            return apoDate.substring(4, 6);
-        });
+//         const shanghaiSchedules = response.data.vesselScheduleList.filter(schedule => schedule.portNm === 'SHANGHAI');
+//         const departureMonths = shanghaiSchedules.map(schedule => {
+//             const apoDate = schedule.dpoDt;
+//             return apoDate.substring(4, 6);
+//         });
 
-        console.log(departureMonths[0]);
-        return departureMonths[0];
-    } catch (error) {
-        console.error('Error fetching vessel schedule:', error);
-        return null;
-    }
-}
+//         console.log(departureMonths[0]);
+//         return departureMonths[0];
+//     } catch (error) {
+//         console.error('Error fetching vessel schedule:', error);
+//         return null;
+//     }
+// }
 
 async function checkDateforBooking(vessel, voyage, cargoType) {
     try {
@@ -703,11 +697,7 @@ async function playAllActions(order) {
     }
 
     if (monthBooking === null) {
-        await dialog.showMessageBox({
-            type: 'info',
-            title: 'Message',
-            message: 'Cannot find vessel schedule'
-        });
+        await showToast(window, 'Cannot find vessel schedule', 'warning');
         return;
     }
 
@@ -791,9 +781,6 @@ async function playAllActions(order) {
           document.getElementsByClassName('e-alert-set1-btn1')[0].click();
         } 
       `);
-        bookingWindow.webContents.executeJavaScript(`
-        window.scrollBy({ top: 500, behavior: 'smooth' });
-      `)
         //check voyage
         const currentMonth = moment().format('MM');
 
@@ -873,7 +860,6 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, bookingWindow);
             }
             //type notifier name
-            bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
             await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, bookingWindow);
@@ -898,7 +884,6 @@ async function playAllActions(order) {
                     document.getElementById('chemicalN').click()
                 `)
             }
-            bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input', selector: '#polShtmCd', content: order.transportTerms.origin }, 1000, bookingWindow);
             await executeAction({ type: 'html-input', selector: '#podShtmCd', content: order.transportTerms.destination }, 1000, bookingWindow);
@@ -922,7 +907,6 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, actionDelay, bookingWindow);
-            bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 700, behavior: 'smooth' });`)
             //select quantity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             for (let i = 0; i < order.containerInfo.containers.length; i++) {
@@ -947,7 +931,6 @@ async function playAllActions(order) {
                     `)
                 }
             }
-            bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
             //write santou
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, bookingWindow);
@@ -957,18 +940,21 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, bookingWindow);
 
             //write transport
-            bookingWindow.webContents.executeJavaScript(`window.scrollBy({ top: 500, behavior: 'smooth' });`)
             if (order.transPort !== order.endPort) {
                 await new Promise(resolve => setTimeout(resolve, actionDelay));
                 await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, bookingWindow);
             }
+            await showToast(bookingWindow, 'Booking done', 'success');
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
-        } else {
+            await showToast(bookingWindow, 'Vessel closed', 'info');
+        } else {    
             console.log("not found vessel");
+            await showToast(bookingWindow, 'Not found vessel', 'info');
         }
     } catch (error) {
         console.error('Error in playAllActions:', error);
+        await showToast(bookingWindow, 'Error while booking: ' + '${error.message}', 'error');
     } finally {
         console.log("booking done");
         //bookingWindow.close();
@@ -995,9 +981,10 @@ async function cancelBooking(blNo) {
         await new Promise(resolve => setTimeout(resolve, 5000));
         await searchBooking(cancelWindow, blNo);
         //click cancel
-
+        await showToast(cancelWindow, 'Cancel booking', 'success');
     } catch (error) {
         console.error('Error in playAllActions:', error);
+        await showToast(cancelWindow, 'Error while canceling booking: ' + '${error.message}', 'error');
     } finally {
         console.log("close cancel window");
     }
@@ -1071,12 +1058,19 @@ async function checkingOrder(blNo) {
                 }, 20000, checkingWindow);
                 await autoLogin(checkingWindow);
                 await new Promise(resolve => setTimeout(resolve, 5000));
-                await searchBooking(checkingWindow, "KMTCSHAN664544");
+                await searchBooking(checkingWindow, blNo);
                 const bookingNo = await checkingWindow.webContents.executeJavaScript(`
                     const link = document.querySelector('a[onclick*="BOOKING_EDIT"]');
-                    const value = link.textContent;
+                    if (!link) {
+                        return '';
+                    }
+                    const value = link.textContent || '';
                     value;
                 `);
+                if (!bookingNo || bookingNo.trim() === '') {
+                    await showToast(checkingWindow, 'Cannot find booking number', 'warning');
+                    return;
+                }
                 console.log(bookingNo);
                 if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
                     console.log("Ms. Xia Yan");
@@ -1096,13 +1090,11 @@ async function checkingOrder(blNo) {
                 } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
                     console.log("Mr. Daniel Ji");
                     await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }else{
-                    await dialog.showMessageBox({
-                        type: 'error',
-                        title: 'Error',
-                        message: 'Not found email address'
-                    });
+                } else {
+                    await showToast(checkingWindow, 'Not found email address', 'error');
+                    return;
                 }
+                await showToast(checkingWindow, 'Email sent successfully', 'success');
             }
         }
 
@@ -1117,34 +1109,46 @@ async function checkingOrder(blNo) {
 
 async function sendEmail(order, recivemail, bookingNo) {
     try {
-        const transport = nodemailer.createTransport({
-            host: 'smtp.mxhichina.com',
-            port: 465,
-            secure: true,
-            auth: {
-                user: 'cqb@sfyf.cn',
-                pass: 'Aa123456@#'
-            }
-        });
+        if (order.routeCode && 
+            order.vessel && 
+            order.voyage && 
+            order.blNo && 
+            order.endPort && 
+            order.containerInfo?.summary && 
+            order.grossWeight && 
+            bookingNo && 
+            order.routeCode.trim() !== '' && 
+            order.vessel.trim() !== '' && 
+            order.voyage.trim() !== '' && 
+            order.blNo.trim() !== '' && 
+            order.endPort.trim() !== '' && 
+            order.containerInfo.summary.trim() !== '' && 
+            order.grossWeight.toString().trim() !== ''
+        ) {
+            const transport = nodemailer.createTransport({
+                host: 'smtp.mxhichina.com',
+                port: 465,
+                secure: true,
+                auth: {
+                    user: 'cqb@sfyf.cn',
+                    pass: 'Aa123456@#'
+                }
+            });
 
-        const mailOptions = {
-            from: 'cqb@sfyf.cn',
-            to: recivemail,
-            subject: `IT TEST 申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${order.endPort} ${order.containerInfo.summary}`,
-            text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${order.grossWeight}kgs\n\n以上请帮忙放舱 谢谢~`
-        };
-        await transport.sendMail(mailOptions);
-        await dialog.showMessageBox({
-            type: 'info',
-            title: 'Success',
-            message: 'Email sent successfully'
-        });
+            const mailOptions = {
+                from: 'cqb@sfyf.cn',
+                to: recivemail,
+                subject: `IT TEST 申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${order.endPort} ${order.containerInfo.summary}`,
+                text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${order.grossWeight}kgs\n\n以上请帮忙放舱 谢谢~`
+            };
+            await transport.sendMail(mailOptions);
+            await showToast(window, 'Email sent successfully', 'success');
+        } else {
+            await showToast(window, 'Not found data', 'warning');
+        }
     } catch (error) {
-        await dialog.showMessageBox({
-            type: 'error',
-            title: 'Error',
-            message: 'error: ' + error.message
-        });
+        await showToast(window, 'Error while sending email: ' + '${error.message}', 'error');
+        console.error('sendEmail error:', error);
     }
 }
 

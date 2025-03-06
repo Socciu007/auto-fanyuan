@@ -170,7 +170,6 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       //   });
       // }
       await playAllActions(order);
-      return { success: true };
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);
