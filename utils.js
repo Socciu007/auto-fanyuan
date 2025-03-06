@@ -164,10 +164,24 @@ async function executeAction(action, delayTime, window = null) {
           throw new Error('WebWindow is not created');
         }
         await window.webContents.executeJavaScript(`
-          document.querySelector('${action.selector}').click();
-          `);
-          await delay(delayTime);
-          break;
+          new Promise((resolve) => {
+            try {
+              const element = document.querySelector('${action.selector}');
+              if (element) {
+                element.click();
+                resolve(true);
+              } else {
+                console.log('Element not found');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Click error:', err);
+              resolve(false);
+            }
+          })
+        `);
+        await delay(delayTime);
+        break;
       // search and click with text
       case 'html-click-2':
         if (!window) {

@@ -53,7 +53,7 @@ async function inputVGM(window, blNo, filePath) {
       for (let i = 0; i < vgmDataList.length; i++) {
         const vgmData = vgmDataList[i];
         const inputActions = [
-          { type: 'html-input', selector: `#cntr_${i}`, content: vgmData.containerNo },
+          { type: 'html-input', selector: `#cntr_${i}`, content: vgmData.containerNo, blur: true },
           { type: 'html-input', selector: `#method_${i}`, content: vgmData.method },
           { type: 'html-input', selector: `#wt_${i}`, content: vgmData.overweight },
           { type: 'html-input', selector: `#sign_${i}`, content: vgmData.signature },
