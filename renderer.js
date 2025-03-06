@@ -47,14 +47,8 @@ async function sendVGM() {
   }
 
   try {
-    const blNoResult = await window.electronAPI.sendVGM(blNo, file?.path);
+    await window.electronAPI.sendVGM(blNo, file?.path);
     // const fileResult = await window.electronAPI.uploadFile(file.path);
-
-    if (blNoResult.success) {
-      alert('Submitted successfully!');
-    } else {
-      alert('Submission failed!');
-    }
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -70,12 +64,7 @@ async function submitSI() {
   }
 
   try {
-    const blNoResult = await window.electronAPI.submitSI(blNo, file?.path);
-    if (blNoResult.success) {
-      alert('Submitted successfully!');
-    } else {
-      alert('Submission failed!');
-    }
+    await window.electronAPI.submitSI(blNo, file?.path);
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -99,6 +88,9 @@ function resetData() {
   file.value = '';
   const blNo = document.getElementById('blNo');
   blNo.value = '';
+  const ebNo = document.getElementById('ebNo');
+  ebNo.value = '';
   file.dispatchEvent(new Event('change'));
   blNo.dispatchEvent(new Event('change'));
+  ebNo.dispatchEvent(new Event('change'));
 }
