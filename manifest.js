@@ -1,10 +1,15 @@
-const { executeAction, getCaptchacode } = require('./utils');
+const { executeAction, getCaptchacode, checkLogin } = require('./utils');
 // const { delay } = require('./utils');
 const dotenv = require('dotenv');
 
 dotenv.config();
 
 async function loginAgency(window) {
+    const isLogin = await checkLogin(window);
+    if (isLogin) {
+        console.log('Already logged in');
+        return;
+    }
     const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
     const base64img = captchaImg.split(',')[1];
     // console.log('captchaImg', captchaImg);

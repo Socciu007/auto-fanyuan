@@ -10,6 +10,7 @@ async function checkLogin(window) {
       new Promise((resolve) => {
         try {
           const accessToken = sessionStorage.getItem('access_token');
+          const user = JSON.parse(localStorage.getItem('userInfoData')).username;
           if (accessToken) {
             // check if token is expired
             const payload = JSON.parse(atob(accessToken.split('.')[1]));
@@ -19,6 +20,8 @@ async function checkLogin(window) {
             } else {
               resolve(false);
             }
+          } else if (user !== 'GUEST') {
+            resolve(true);
           } else {
             resolve(false);
           }
