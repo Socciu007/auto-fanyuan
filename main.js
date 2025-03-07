@@ -155,6 +155,14 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
     console.log("order-kmtc", ebNo);
     const orders = await getOrderKMTC(ebNo);
+    if(!orders) {
+      await dialog.showMessageBox({
+        type: 'error',
+        title: 'Error',
+        message: 'No order found'
+      });
+      return;
+    }
     for (const order of orders) {
       // const today = moment()
       // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);

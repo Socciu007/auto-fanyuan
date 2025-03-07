@@ -99,7 +99,10 @@ function parseTransportTerms(value) {
 async function getOrderKMTC(ebNo) {
     try {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
-        const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
+        const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
+        if(response.data.data.length === 0) {
+            return null;
+        }
         const orders = response.data.data.map(order => {
             const ebNo = order.sea_order.ebNo;
             const blNo = order.sea_order.blNo;
@@ -138,7 +141,10 @@ async function getOrderKMTC(ebNo) {
 async function getOrderKMTCbyBLNo(blNo) {
     try {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
-        const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?blNo=${blNo}`);
+        const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?blNo=${blNo}`);
+        if(response.data.data.length === 0) {
+            return null;
+        }
         const orders = response.data.data.map(order => {
             const ebNo = order.sea_order.ebNo;
             const blNo = order.sea_order.blNo;
@@ -467,7 +473,11 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
 
     } catch (error) {
         console.error('Error:', error);
-        await showToast(window, 'Error while getting vessel schedule: ' + '${error.message}', 'error');
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Error while getting vessel schedule: ' + '${error.message}',
+            buttons: ['OK']
+        });
         return null;
     }
 }
@@ -697,7 +707,11 @@ async function playAllActions(order) {
     }
 
     if (monthBooking === null) {
-        await showToast(window, 'Cannot find vessel schedule', 'warning');
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Cannot find vessel schedule',
+            buttons: ['OK']
+        });
         return;
     }
 
@@ -1027,7 +1041,20 @@ async function checkingOrder(blNo) {
             await executeAction({ type: 'html-input', selector: 'input[name="yzm"]', content: code }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#login' }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 10000));
+            
+            await new Promise((resolve) => {
+                const checkUrl = async () => {
+                    const currentUrl = await checkingWindow.webContents.getURL();
+                    if (currentUrl.includes('eeir.sipg.com.cn/information.html')) {
+                        resolve();
+                    } else {
+                        setTimeout(checkUrl, 1000);
+                    }
+                };
+                checkUrl();
+            });
+
+            await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
@@ -1042,14 +1069,15 @@ async function checkingOrder(blNo) {
       `)
         if (hasData) {
             console.log("has data");
+            await showToast(checkingWindow, 'Container found', 'success');
         } else {
             console.log("no data");
             const response = await dialog.showMessageBox({
                 type: 'question',
                 buttons: ['Yes', 'No'],
                 defaultId: 1,
-                title: 'Send Reminder Email',
-                message: 'No container data found. Would you like to send a reminder email to KMTC?'
+                title: 'Check Order in KMTC',
+                message: 'No container data found. Would you like check order in KMTC?'
             });
             if (response.response === 0) {
                 checkingWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
@@ -1060,20 +1088,36 @@ async function checkingOrder(blNo) {
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 await searchBooking(checkingWindow, blNo);
                 const bookingNo = await checkingWindow.webContents.executeJavaScript(`
-                    const link = document.querySelector('a[onclick*="BOOKING_EDIT"]');
-                    if (!link) {
-                        return '';
-                    }
-                    const value = link.textContent || '';
-                    value;
+                    (function() {
+                        const link = document.querySelector('a[onclick*="BOOKING_EDIT"]');
+                        if (!link) {
+                            return '';
+                        }
+                        return link.textContent || '';
+                    })();
                 `);
                 if (!bookingNo || bookingNo.trim() === '') {
                     await showToast(checkingWindow, 'Cannot find booking number', 'warning');
                     return;
                 }
-                console.log(bookingNo);
-                if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
-                    console.log("Ms. Xia Yan");
+                const status = await checkingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('label2 green')[0]?.textContent?.trim() || null
+                `);
+                if (status === 'Confirm') {
+                    await showToast(checkingWindow, 'Container already confirmed', 'warning');
+                    return;
+                }
+                const response = await dialog.showMessageBox({
+                    type: 'question',
+                    buttons: ['Yes', 'No'],
+                    defaultId: 1,
+                    title: 'Send Email',
+                    message: 'Would you like to send email to KMTC?'
+                });
+                if (response.response === 0) {
+                    console.log(bookingNo);
+                    if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
+                        console.log("Ms. Xia Yan");
                     await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
                 } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
                     console.log("Ms. Grace Li");
@@ -1094,7 +1138,8 @@ async function checkingOrder(blNo) {
                     await showToast(checkingWindow, 'Not found email address', 'error');
                     return;
                 }
-                await showToast(checkingWindow, 'Email sent successfully', 'success');
+                    await showToast(checkingWindow, 'Email sent successfully', 'success');
+                }
             }
         }
 
@@ -1134,20 +1179,27 @@ async function sendEmail(order, recivemail, bookingNo) {
                     pass: 'Aa123456@#'
                 }
             });
-
+            const grossWeightText = parseInt(order.grossWeight) === 0 ? '' : ` ${order.grossWeight}kgs`;
             const mailOptions = {
                 from: 'cqb@sfyf.cn',
                 to: recivemail,
                 subject: `IT TEST 申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${order.endPort} ${order.containerInfo.summary}`,
-                text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${order.grossWeight}kgs\n\n以上请帮忙放舱 谢谢~`
+                text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${grossWeightText}\n\n以上请帮忙放舱 谢谢~`
             };
             await transport.sendMail(mailOptions);
-            await showToast(window, 'Email sent successfully', 'success');
         } else {
-            await showToast(window, 'Not found data', 'warning');
+            await dialog.showMessageBox(null, {
+                type: 'warning',
+                message: 'Not found data',
+                buttons: ['OK']
+            });
         }
     } catch (error) {
-        await showToast(window, 'Error while sending email: ' + '${error.message}', 'error');
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Error while sending email: ' + '${error.message}',
+            buttons: ['OK']
+        });
         console.error('sendEmail error:', error);
     }
 }
