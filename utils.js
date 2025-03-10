@@ -654,5 +654,6 @@ module.exports = {
   searchBooking,
   delay,
   getCaptchacode,
-  showToast
+  showToast,
+  checkLogin
 }
