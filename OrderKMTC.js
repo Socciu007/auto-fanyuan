@@ -128,12 +128,16 @@ async function getOrderKMTC(ebNo) {
             const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
             const santou = order.sea_order.goods[0].shantou;
             const routeCode = order.routeCode;
-
             return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
         });
 
         return orders;
     } catch (error) {
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Error fetching order KMTC:',
+            buttons: ['OK']
+        });
         console.error('Error fetching order KMTC:', error);
     }
 }
@@ -475,7 +479,7 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
         console.error('Error:', error);
         await dialog.showMessageBox(null, {
             type: 'error',
-            message: 'Error while getting vessel schedule: ' + '${error.message}',
+            message: 'Error while getting vessel schedule',
             buttons: ['OK']
         });
         return null;
@@ -644,28 +648,33 @@ async function OrderKMTC() {
     }
 }
 
-async function waitForLoadingToDisappear(callback, timeout = 20000, bookingWindow) {
-    const startTime = Date.now();
-    const checkInterval = setInterval(async () => {
-        try {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            const loadingCount = await bookingWindow.webContents.executeJavaScript(`
-          document.getElementsByClassName('stage').length;
-        `);
-            if (loadingCount === 0) {
+async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
+    return new Promise((resolve, reject) => {
+        const startTime = Date.now();
+        const checkInterval = setInterval(async () => {
+            try {
+                const loadingCount = await bookingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('stage').length;
+                `);
+                
+                if (loadingCount === 0) {
+                    clearInterval(checkInterval);
+                    resolve();
+                } else if (Date.now() - startTime > timeout) {
+                    clearInterval(checkInterval);
+                    reject(new Error('Timeout waiting for loading to disappear'));
+                    await dialog.showMessageBox(null, {
+                        type: 'error',
+                        message: 'Timeout waiting for loading to disappear',
+                        buttons: ['OK']
+                    });
+                }
+            } catch (error) {
                 clearInterval(checkInterval);
-                callback();
-            } else if (Date.now() - startTime > timeout) {
-                clearInterval(checkInterval);
-                console.warn("timeout");
-                callback();
+                reject(error); // Lỗi khác
             }
-        } catch (error) {
-            console.error('Error checking loading elements:', error);
-            clearInterval(checkInterval);
-            callback();
-        }
-    }, 500);
+        }, 500);
+    });
 }
 
 async function cutText(text, maxLength = 50) {
@@ -729,8 +738,7 @@ async function playAllActions(order) {
     await new Promise(resolve => setTimeout(resolve, 2000));
     //return { startPort, transPort, endPort,vessel, voyage, shipName, consigneeName, notifierName, cargoType, amount, unit, grossWeight, measurement, name, conSize, conAmount };
     try {
-        await waitForLoadingToDisappear(() => {
-        }, 20000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
 
         await new Promise(resolve => setTimeout(resolve, 1000));
 
@@ -787,8 +795,7 @@ async function playAllActions(order) {
         await bookingWindow.webContents.executeJavaScript(`
         document.querySelectorAll('a.button.blue.sh')[0].click()
       `)
-        await waitForLoadingToDisappear(() => {
-        }, 20000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, actionDelay));
         bookingWindow.webContents.executeJavaScript(`
         if (document.getElementsByClassName('e-alert-set1-btn1').length > 0) {
@@ -804,6 +811,7 @@ async function playAllActions(order) {
             document.getElementsByClassName('next')[0].click();
           `);
                 await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await waitForLoadingToDisappear(60000, bookingWindow);
             }
         }
         await new Promise(resolve => setTimeout(resolve, actionDelay));
@@ -853,8 +861,7 @@ async function playAllActions(order) {
             .filter(el => el.textContent.trim() === "Booking")[0].click();
         `)
 
-            await waitForLoadingToDisappear(() => {
-            }, 20000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
 
             await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
             //type ship name
@@ -975,6 +982,10 @@ async function playAllActions(order) {
     }
 }
 
+async function name(params) {
+    
+}
+
 async function cancelBooking(blNo) {
     const cancelWindow = new BrowserWindow({
         width: 1500,
@@ -989,8 +1000,7 @@ async function cancelBooking(blNo) {
     cancelWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
     await new Promise(resolve => setTimeout(resolve, 2000));
     try {
-        await waitForLoadingToDisappear(() => {
-        }, 20000, cancelWindow);
+        await waitForLoadingToDisappear(60000, cancelWindow);
         await autoLogin(cancelWindow);
         await new Promise(resolve => setTimeout(resolve, 5000));
         await searchBooking(cancelWindow, blNo);
@@ -1082,8 +1092,7 @@ async function checkingOrder(blNo) {
             if (response.response === 0) {
                 checkingWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
                 await new Promise(resolve => setTimeout(resolve, 2000));
-                await waitForLoadingToDisappear(() => {
-                }, 20000, checkingWindow);
+                await waitForLoadingToDisappear(60000, checkingWindow);
                 await autoLogin(checkingWindow);
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 await searchBooking(checkingWindow, blNo);

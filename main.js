@@ -12,6 +12,7 @@ const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency } = require('./manifest');
+const { getJsondata1 } = require('./imageToText');
 
 let webWindow;
 let mainWindow;
@@ -125,6 +126,7 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
+    await getJsondata1();
     //dowloadExcel();
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
@@ -177,6 +179,38 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       //     message: 'Not open booking'
       //   });
       // }
+      if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
+        await dialog.showMessageBox({
+          type: 'info',
+          title: 'Message',
+          message: 'No start port data'
+        });
+        return;
+      }
+      if(order.endPort === null || order.endPort === undefined || order.endPort === '') {
+        await dialog.showMessageBox({
+          type: 'info',
+          title: 'Message',
+          message: 'No end port data'
+        });
+        return;
+      }
+      if(order.vessel === null || order.vessel === undefined || order.vessel === '') {
+        await dialog.showMessageBox({
+          type: 'info',
+          title: 'Message',
+          message: 'No vessel data'
+        });
+        return;
+      }
+      if(order.voyage === null || order.voyage === undefined || order.voyage === '') {
+        await dialog.showMessageBox({
+          type: 'info',
+          title: 'Message',
+          message: 'No voyage data'
+        });
+        return;
+      }
       await playAllActions(order);
     }
   } catch (error) {
