@@ -19,4 +19,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   manifest: (blNo) => ipcRenderer.invoke('manifest', blNo),
   cancelBooking: (blNo) => ipcRenderer.invoke('cancel-booking', blNo),
   checkingOrder: (blNo) => ipcRenderer.invoke('checking-order', blNo),
+  changeOrder: (blNo) => ipcRenderer.invoke('change-order', blNo),
 });

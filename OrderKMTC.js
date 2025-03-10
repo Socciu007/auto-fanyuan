@@ -100,7 +100,12 @@ async function getOrderKMTC(ebNo) {
     try {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
-        if(response.data.data.length === 0) {
+        if (response.data.data.length === 0) {
+            await dialog.showMessageBox(null, {
+                type: 'info',
+                message: 'No order data',
+                buttons: ['OK']
+            });
             return null;
         }
         const orders = response.data.data.map(order => {
@@ -146,7 +151,12 @@ async function getOrderKMTCbyBLNo(blNo) {
     try {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?blNo=${blNo}`);
-        if(response.data.data.length === 0) {
+        if (response.data.data.length === 0) {
+            await dialog.showMessageBox(null, {
+                type: 'info',
+                message: 'No order data',
+                buttons: ['OK']
+            });
             return null;
         }
         const orders = response.data.data.map(order => {
@@ -267,7 +277,7 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: false
         });
- 
+
         if (containerSummary) containerSummary += '/';
         containerSummary += `${conSize}${containerType}X${count}`;
     }
@@ -294,7 +304,7 @@ ipcMain.handle('minimize-window', () => {
 //         (async function() {
 //           const excelPost = document.querySelectorAll("a");
 //           const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("WK")); 
-          
+
 //           for (const link of excelLink) {
 //             link.click();
 //             await new Promise(resolve => setTimeout(resolve, 5000));
@@ -656,7 +666,7 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
                 const loadingCount = await bookingWindow.webContents.executeJavaScript(`
                     document.getElementsByClassName('stage').length;
                 `);
-                
+
                 if (loadingCount === 0) {
                     clearInterval(checkInterval);
                     resolve();
@@ -969,7 +979,7 @@ async function playAllActions(order) {
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
             await showToast(bookingWindow, 'Vessel closed', 'info');
-        } else {    
+        } else {
             console.log("not found vessel");
             await showToast(bookingWindow, 'Not found vessel', 'info');
         }
@@ -982,8 +992,71 @@ async function playAllActions(order) {
     }
 }
 
-async function name(params) {
-    
+async function changeOrder(blNo) {
+    const orders = await getOrderKMTCbyBLNo(blNo);
+    const order = orders[0];
+    const changeWindow = new BrowserWindow({
+        width: 1500,
+        height: 800,
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true
+        },
+    });
+    changeWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+        await waitForLoadingToDisappear(60000, changeWindow);
+        await autoLogin(changeWindow);
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        await searchBooking(changeWindow, order.blNo);
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const status = await changeWindow.webContents.executeJavaScript(`
+            document.querySelector('span.label2').innerText
+        `);
+        if (status === 'Confirm') {
+            await showToast(changeWindow, 'Order already confirmed', 'info');
+            return;
+        } else if (status === 'Unconfirmed') {
+            const response = await dialog.showMessageBox({
+                type: 'question',
+                buttons: ['Yes', 'No'],
+                defaultId: 1,
+                title: 'Change Order',
+                message: 'Would you like to change order?'
+            });
+            if (response.response === 0) {
+                await changeWindow.webContents.executeJavaScript(`
+                    document.querySelector('a[onclick*="BOOKING_EDIT"]').click();
+                `);
+                await waitForLoadingToDisappear(60000, changeWindow);
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                console.log(order.shipName);
+                const shipperParts = await cutText(order.shipName);
+                console.log(shipperParts);
+                await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
+                if (shipperParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
+                }
+                //type cnee name
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
+                await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
+                if (consigneeParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
+                }
+                //type notifier name
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
+                await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
+                if (notifierParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Error in changeOrder:', error);
+    }
 }
 
 async function cancelBooking(blNo) {
@@ -1051,7 +1124,7 @@ async function checkingOrder(blNo) {
             await executeAction({ type: 'html-input', selector: 'input[name="yzm"]', content: code }, 1000, checkingWindow);
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#login' }, 1000, checkingWindow);
-            
+
             await new Promise((resolve) => {
                 const checkUrl = async () => {
                     const currentUrl = await checkingWindow.webContents.getURL();
@@ -1127,26 +1200,26 @@ async function checkingOrder(blNo) {
                     console.log(bookingNo);
                     if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
                         console.log("Ms. Xia Yan");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
-                    console.log("Ms. Grace Li");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
-                    console.log("Ms. Ada Shen");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else if (order.routeCode === 'CH1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
-                    console.log("Ms. Bonnie Zhao");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
-                    console.log("Ms. Lydia Shen");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
-                    console.log("Mr. Daniel Ji");
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                } else {
-                    await showToast(checkingWindow, 'Not found email address', 'error');
-                    return;
-                }
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
+                        console.log("Ms. Grace Li");
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
+                        console.log("Ms. Ada Shen");
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else if (order.routeCode === 'CH1' || order.routeCode === 'CHINA1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
+                        console.log("Ms. Bonnie Zhao");
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
+                        console.log("Ms. Lydia Shen");
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
+                        console.log("Mr. Daniel Ji");
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    } else {
+                        await showToast(checkingWindow, 'Not found email address', 'error');
+                        return;
+                    }
                     await showToast(checkingWindow, 'Email sent successfully', 'success');
                 }
             }
@@ -1163,20 +1236,20 @@ async function checkingOrder(blNo) {
 
 async function sendEmail(order, recivemail, bookingNo) {
     try {
-        if (order.routeCode && 
-            order.vessel && 
-            order.voyage && 
-            order.blNo && 
-            order.endPort && 
-            order.containerInfo?.summary && 
-            order.grossWeight && 
-            bookingNo && 
-            order.routeCode.trim() !== '' && 
-            order.vessel.trim() !== '' && 
-            order.voyage.trim() !== '' && 
-            order.blNo.trim() !== '' && 
-            order.endPort.trim() !== '' && 
-            order.containerInfo.summary.trim() !== '' && 
+        if (order.routeCode &&
+            order.vessel &&
+            order.voyage &&
+            order.blNo &&
+            order.endPort &&
+            order.containerInfo?.summary &&
+            order.grossWeight &&
+            bookingNo &&
+            order.routeCode.trim() !== '' &&
+            order.vessel.trim() !== '' &&
+            order.voyage.trim() !== '' &&
+            order.blNo.trim() !== '' &&
+            order.endPort.trim() !== '' &&
+            order.containerInfo.summary.trim() !== '' &&
             order.grossWeight.toString().trim() !== ''
         ) {
             const transport = nodemailer.createTransport({
@@ -1217,5 +1290,6 @@ module.exports = {
     cancelBooking,
     checkingOrder,
     getOrderKMTC,
-    playAllActions
+    playAllActions,
+    changeOrder
 }

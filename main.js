@@ -7,12 +7,12 @@ const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency } = require('./manifest');
-const { getJsondata1 } = require('./imageToText');
+// const { getJsondata1 } = require('./imageToText');
 
 let webWindow;
 let mainWindow;
@@ -215,6 +215,14 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);
+  }
+});
+
+ipcMain.handle('change-order', async (event, blNo) => {
+  try {
+    await changeOrder(blNo);
+  } catch (error) {
+    console.error('Error in change-order:', error);
   }
 });
 

@@ -11,6 +11,19 @@ async function orderKMTC() {
   }
 }
 
+async function changeOrder() {
+  const blNo = document.getElementById('blNo').value;
+  if (!blNo) {
+    alert('BL No. is required');
+    return;
+  }
+  try {
+    await window.electronAPI.changeOrder(blNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
 async function checkingOrder() {
   const blNo = document.getElementById('blNo').value;
   if (!blNo) {
