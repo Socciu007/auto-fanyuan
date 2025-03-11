@@ -93,7 +93,12 @@ function parseTransportTerms(value) {
         '24': { origin: '01', destination: 'RAMP' }
     };
 
-    return transportTermsMap[value] || { origin: '', destination: '' };
+    return transportTermsMap[value] || { origin: '01', destination: '01' };
+}
+
+function removeTrailingZeros(number) {
+    if (!number) return '0';
+    return parseFloat(number).toString();
 }
 
 async function getOrderKMTC(ebNo) {
@@ -126,9 +131,9 @@ async function getOrderKMTC(ebNo) {
             const appointNumber = order.sea_order.appointNub;
             const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
             const amount = parseInt(order.sea_order.goods[0].amount).toString();
-            const unit = order.sea_order.goods[0].unit;
-            const grossWeight = order.sea_order.goods[0].weight;
-            const measurement = order.sea_order.goods[0].volume;
+            const unit = order.sea_order.goods[0].unit || "PACKAGES";
+            const grossWeight = removeTrailingZeros(order.sea_order.goods[0].weight);
+            const measurement = removeTrailingZeros(order.sea_order.goods[0].volume);
             const name = order.sea_order.goods[0].name;
             const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
             const santou = order.sea_order.goods[0].shantou;
@@ -172,20 +177,21 @@ async function getOrderKMTCbyBLNo(blNo) {
             const shipName = contacts.find(contact => contact.type === false)?.master || null;
             const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
             const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
+            const transportTerms = parseTransportTerms(order.sea_order.transportTerms);
             const paymentType = order.sea_order.freightTerms;
             const appointNumber = order.sea_order.appointNub;
             const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
             const amount = parseInt(order.sea_order.goods[0].amount).toString();
-            const unit = order.sea_order.goods[0].unit;
-            const grossWeight = order.sea_order.goods[0].weight;
-            const measurement = order.sea_order.goods[0].volume;
+            const unit = order.sea_order.goods[0].unit || "PACKAGES";
+            const grossWeight = removeTrailingZeros(order.sea_order.goods[0].weight);
+            const measurement = removeTrailingZeros(order.sea_order.goods[0].volume);
             const name = order.sea_order.goods[0].name;
             const conAmount = order.sea_order.containner_vgms.length;
             const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
             const santou = order.sea_order.goods[0].shantou;
             const routeCode = order.routeCode;
 
-            return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
+            return { ebNo, blNo, startPort, transPort, endPort, endPortPier, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
         });
 
         return orders;
@@ -1014,10 +1020,10 @@ async function changeOrder(blNo) {
         const status = await changeWindow.webContents.executeJavaScript(`
             document.querySelector('span.label2').innerText
         `);
-        if (status === 'Confirm') {
+        if (status === 'cConfirm') {
             await showToast(changeWindow, 'Order already confirmed', 'info');
             return;
-        } else if (status === 'Unconfirmed') {
+        } else if (status === 'Confirm') {
             const response = await dialog.showMessageBox({
                 type: 'question',
                 buttons: ['Yes', 'No'],
@@ -1052,13 +1058,67 @@ async function changeOrder(blNo) {
                 if (notifierParts.remaining) {
                     await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
                 }
+                //type amount
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
+                //select unit
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const unit = unitCode(order.unit);
+                await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
+                //type gross weight
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
+                //type measurement
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
+                //write santou
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
+                //write remark
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
+                //write transport
+                if (order.transPort !== order.endPort) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, changeWindow);
+                }
+
+                const vessel = await changeWindow.webContents.executeJavaScript(`
+                    document.querySelectorAll('input')[30].value
+                `);
+                const voyage = await changeWindow.webContents.executeJavaScript(`
+                    document.querySelectorAll('input')[31].value
+                `);
+
+                if (vessel !== order.vessel && voyage === order.voyage) {
+                    await showToast(changeWindow, 'Order already changed', 'info');
+                } else {
+                    await executeAction({ type: 'html-click', selector: '.search_btn01' }, 1000, changeWindow);
+                    let monthBooking = null;
+                    if (order.endPort === "PORT KELANG") {
+                        monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
+                    } else {
+                        monthBooking = await getMonthSchedule(order.startPort, order.endPort, '', order.vessel, order.voyage);
+                    }
+
+                    if (monthBooking === null) {
+                        await dialog.showMessageBox(null, {
+                            type: 'error',
+                            message: 'Cannot find vessel schedule',
+                            buttons: ['OK']
+                        });
+                        return;
+                    }
+
+                }
             }
         }
     } catch (error) {
         console.error('Error in changeOrder:', error);
     }
 }
-
 async function cancelBooking(blNo) {
     const cancelWindow = new BrowserWindow({
         width: 1500,
@@ -1189,39 +1249,84 @@ async function checkingOrder(blNo) {
                     await showToast(checkingWindow, 'Container already confirmed', 'warning');
                     return;
                 }
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC?'
-                });
-                if (response.response === 0) {
-                    console.log(bookingNo);
-                    if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
-                        console.log("Ms. Xia Yan");
+                console.log(bookingNo);
+                if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Ms. Xia Yan?'
+                    });
+                    if (response.response === 0) {
                         await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
-                        console.log("Ms. Grace Li");
-                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
-                        console.log("Ms. Ada Shen");
-                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else if (order.routeCode === 'CH1' || order.routeCode === 'CHINA1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
-                        console.log("Ms. Bonnie Zhao");
-                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
-                        console.log("Ms. Lydia Shen");
-                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
-                        console.log("Mr. Daniel Ji");
-                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                    } else {
-                        await showToast(checkingWindow, 'Not found email address', 'error');
-                        return;
                     }
-                    await showToast(checkingWindow, 'Email sent successfully', 'success');
+                } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
+                    console.log("Ms. Grace Li");
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Ms. Grace Li?'
+                    });
+                    if (response.response === 0) {
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    }
+                } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
+                    console.log("Ms. Ada Shen");
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Ms. Ada Shen?'
+                    });
+                    if (response.response === 0) {
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    }
+                } else if (order.routeCode === 'CH1' || order.routeCode === 'CHINA1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
+                    console.log("Ms. Bonnie Zhao");
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Ms. Bonnie Zhao?'
+                    });
+                    if (response.response === 0) {
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    }
+                } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
+                    console.log("Ms. Lydia Shen");
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Ms. Lydia Shen?'
+                    });
+                    if (response.response === 0) {
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    }
+                } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
+                    console.log("Mr. Daniel Ji");
+                    const response = await dialog.showMessageBox({
+                        type: 'question',
+                        buttons: ['Yes', 'No'],
+                        defaultId: 1,
+                        title: 'Send Email',
+                        message: 'Would you like to send email to KMTC Mr. Daniel Ji?'
+                    });
+                    if (response.response === 0) {
+                        await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                    }
+                } else {
+                    await showToast(checkingWindow, 'Not found email address', 'error');
+                    return;
                 }
+                await showToast(checkingWindow, 'Email sent successfully', 'success');
+
             }
         }
 
@@ -1272,7 +1377,7 @@ async function sendEmail(order, recivemail, bookingNo) {
         } else {
             await dialog.showMessageBox(null, {
                 type: 'warning',
-                message: 'Not found data',
+                message: 'Missing data',
                 buttons: ['OK']
             });
         }
