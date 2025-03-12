@@ -13,7 +13,7 @@ function portMapping(port, endPortPier) {
         "BANGKOK": "Bangkok, Thailand (BKK)",
         "BOMBAY": "Mumbai, India (BOM)",
         "CALCUTTA": "Kolkata, India (CCU)",
-        "INCHON": "Incheon, Korea (ICN)",
+        "INCHON": "Incheon, Korea",
         "LAT KRABANG": "Latkrabang, Thailand (LKB)",
     };
 
@@ -1020,7 +1020,7 @@ async function changeOrder(blNo) {
         const status = await changeWindow.webContents.executeJavaScript(`
             document.querySelector('span.label2').innerText
         `);
-        if (status === 'cConfirm') {
+        if (status === 'Confirmc') {
             await showToast(changeWindow, 'Order already confirmed', 'info');
             return;
         } else if (status === 'Confirm') {
@@ -1040,62 +1040,141 @@ async function changeOrder(blNo) {
                 console.log(order.shipName);
                 const shipperParts = await cutText(order.shipName);
                 console.log(shipperParts);
-                await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
+                const shpr = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('shprCstEnm').value
+                    `)
+                if (shpr !== shipperParts.cutPart) {
+                    await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Shipper name correct', 'info');
+                }
                 if (shipperParts.remaining) {
+                    const shprAddr = await changeWindow.webContents.executeJavaScript(` 
+                        document.getElementById('shprCstAddr').value
+                    `)
+                if (shprAddr !== shipperParts.remaining) {
                     await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
+                } else {
+                        await showToast(changeWindow, 'Shipper address correct', 'info');
+                    }
                 }
                 //type cnee name
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
-                await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
+                const cne = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('cneCstEnm').value
+                `)
+                if (cne !== consigneeParts.cutPart) {   
+                    await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Consignee name correct', 'info');
+                }
                 if (consigneeParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
+                    const cneAddr = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('cneCstAddr').value
+                    `)
+                    if (cneAddr !== consigneeParts.remaining) {
+                        await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
+                    } else {
+                        await showToast(changeWindow, 'Consignee address correct', 'info');
+                    }
                 }
                 //type notifier name
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
-                await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
-                if (notifierParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
+                const notifier = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('ntifCstEnm').value
+                `)
+                if (notifier !== notifierParts.cutPart) {
+                    await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Notifier name correct', 'info');
                 }
-                //type amount
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
-                //select unit
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const unit = unitCode(order.unit);
-                await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
-                //type gross weight
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
-                //type measurement
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
-                //write santou
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
-                //write remark
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
-                //write transport
-                if (order.transPort !== order.endPort) {
-                    await new Promise(resolve => setTimeout(resolve, 2000));
-                    await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, changeWindow);
+                if (notifierParts.remaining) {
+                    const notifierAddr = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('ntifCstAddr').value
+                    `)
+                    if (notifierAddr !== notifierParts.remaining) {
+                        await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
+                    } else {
+                        await showToast(changeWindow, 'Notifier address correct', 'info');
+                    }
                 }
 
+                //type location
                 const vessel = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[30].value
                 `);
                 const voyage = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[31].value
                 `);
-
-                if (vessel !== order.vessel && voyage === order.voyage) {
-                    await showToast(changeWindow, 'Order already changed', 'info');
+                const endPort = await changeWindow.webContents.executeJavaScript(`
+                    document.querySelectorAll('input')[33].value
+                `);
+                if (vessel === order.vessel && voyage === order.voyage && (endPort.includes(order.endPort) || endPort.includes(order.endPortPier))) {
+                    await showToast(changeWindow, 'Vessel correct', 'info');
                 } else {
                     await executeAction({ type: 'html-click', selector: '.search_btn01' }, 1000, changeWindow);
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    await waitForLoadingToDisappear(60000, changeWindow);
+                    //select port
+                    await changeWindow.webContents.executeJavaScript(`
+                        let startPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
+                        startPortInput.value = "${order.startPort}";
+                        startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        setTimeout(() => {
+                        let keyboardEvent = new KeyboardEvent("keydown", {
+                            key: "ArrowDown",
+                            bubbles: true,
+                            cancelable: true,
+                        });
+                        startPortInput.dispatchEvent(keyboardEvent);
+                        }, 2000);
+                        setTimeout(() => {
+                        let enterEvent = new KeyboardEvent("keydown", {
+                            key: "Enter",
+                            bubbles: true,
+                            cancelable: true,
+                        });
+                        startPortInput.dispatchEvent(enterEvent);
+                        }, 1000);
+                    `)
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    //select end port
+                    await changeWindow.webContents.executeJavaScript(`
+                        let endPortInput = document.querySelectorAll("#autocomplete-form-input")[2];
+                        endPortInput.value = "${portMapping(order.endPort, order.endPortPier)}";
+                        endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        setTimeout(() => {
+                        let keyboardEvent = new KeyboardEvent("keydown", {
+                            key: "ArrowDown",
+                            bubbles: true,
+                            cancelable: true,
+                        });
+                        endPortInput.dispatchEvent(keyboardEvent);
+                        }, 2000);
+                        setTimeout(() => {
+                        let enterEvent = new KeyboardEvent("keydown", {
+                            key: "Enter",
+                            bubbles: true,
+                            cancelable: true,
+                        });
+                        endPortInput.dispatchEvent(enterEvent);
+                        }, 1000);
+                    `)
+                    //select vessel
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    await changeWindow.webContents.executeJavaScript(`
+                        document.querySelectorAll('a.button.blue.sh')[0].click()
+                    `)
+                    await waitForLoadingToDisappear(60000, changeWindow);
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    await changeWindow.webContents.executeJavaScript(`
+                        if (document.getElementsByClassName('e-alert-set1-btn1').length > 0) {
+                        document.getElementsByClassName('e-alert-set1-btn1')[0].click();
+                        } 
+                    `);
+                    //check voyage
                     let monthBooking = null;
                     if (order.endPort === "PORT KELANG") {
                         monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
@@ -1111,7 +1190,146 @@ async function changeOrder(blNo) {
                         });
                         return;
                     }
+                    const currentMonth = moment().format('MM');
 
+                    if (monthBooking > currentMonth) {
+                        for (let i = 0; i < monthBooking - currentMonth; i++) {
+                            await changeWindow.webContents.executeJavaScript(`
+                                document.getElementsByClassName('next')[0].click();
+                            `);
+                            await new Promise(resolve => setTimeout(resolve, 3000));
+                            await waitForLoadingToDisappear(60000, changeWindow);
+                        }
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    //check color of vessel
+                    const color = await changeWindow.webContents.executeJavaScript(`
+                    let links = document.querySelectorAll('a');
+                    let foundColor = null;
+                    async function checkVessel() {
+                    for (let i = 0; i < links.length; i++) {
+                        if (links[i].textContent.trim() === "${order.vessel}") {
+                        foundColor = window.getComputedStyle(links[i]).color;
+                        if (foundColor === 'rgb(0, 131, 223)') {
+                            links[i].click();
+                            await new Promise(resolve => setTimeout(resolve, 3000));
+                            const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
+                            .filter(el => el.innerText.includes('${order.vessel}'))
+                            const visibleElements = vesselName.filter(el => {
+                            const rect = el.getBoundingClientRect();
+                            const style = window.getComputedStyle(el);
+                            return el.offsetParent !== null &&
+                                rect.width > 0 && rect.height > 0 &&
+                                style.display !== 'none' &&
+                                style.visibility !== 'hidden' &&
+                                style.opacity !== '0';
+                            });
+                            console.log(visibleElements[0].innerText);
+                            console.log('${order.voyage}');
+                            if (visibleElements[0].innerText.includes('${order.voyage}')) {
+                            console.log("found vessel");
+                            return foundColor;
+                            }
+                        }
+                        } else {
+                        console.log("close");
+                        }
+                    }
+                    return false;
+                    };
+                    checkVessel();
+                `);
+                    console.log(color);
+                    //click booking
+                    if (color === 'rgb(0, 131, 223)') {
+                        await new Promise(resolve => setTimeout(resolve, 5000));
+                        await changeWindow.webContents.executeJavaScript(`
+                        Array.from(document.querySelectorAll("a.button.blue.lg"))
+                            .filter(el => el.textContent.trim() === "Booking")[0].click();
+                        `)
+                    }
+                }
+                //type amount
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const amount = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('pkgQty').value
+                `)
+                if (amount !== order.amount) {
+                    await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Amount correct', 'info');
+                }
+                //select unit
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const unit = unitCode(order.unit);
+                const unit = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('pkgCd').value
+                `)
+                if (unit !== unit) {
+                    await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Unit correct', 'info');
+                }
+                //type gross weight
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const grossWeight = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('grsWt').value
+                `)
+                if (grossWeight !== order.grossWeight) {
+                    await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Gross weight correct', 'info');
+                }
+                //type measurement
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const measurement = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('grsCbm').value
+                `)
+                if (measurement !== order.measurement) {
+                    await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Measurement correct', 'info');
+                }
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const name = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('autocomplete-form-input').value
+                `)
+                if (name !== order.name) {
+                    await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Commodity correct', 'info');
+                }
+                //write santou
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const santou = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('mrk_0').value
+                `)
+                if (santou !== order.santou) {
+                    await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Mark & No correct', 'info');
+                }
+                //write remark
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const remark = await changeWindow.webContents.executeJavaScript(`
+                    document.getElementById('dscr_0').value
+                `)
+                if (remark !== order.name) {
+                    await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Remark correct', 'info');
+                }
+                //write transport
+                if (order.transPort !== order.endPort) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    const transport = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('docmRmk').value
+                    `)
+                    if (transport !== "T/S + " + order.transPort) {
+                        await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, changeWindow);
+                    } else {
+                        await showToast(changeWindow, 'Transport correct', 'info');
+                    }
                 }
             }
         }
