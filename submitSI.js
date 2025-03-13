@@ -4,6 +4,13 @@ const XLSX = require('xlsx');
 let siData = {};
 async function getSIData(blNo, filePath) {
   try {
+
+    siData = {
+      shContact: {},
+      cneContact: {},
+      ntifContact: {}
+    };
+
     if (filePath) {
       const workbook = XLSX.readFile(filePath);
       const sheetName = workbook.SheetNames[0];
@@ -189,7 +196,7 @@ async function getSIData(blNo, filePath) {
       for (let i = 0; i < order.sea_order_contacts.length; i++) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
-        siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Master`] = masterMain;
+        siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
         const trimmedAddress = contact.address?.replace(/\n+$/, '');
         // siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Address`] = masterExtra ? `${masterExtra}\n${trimmedAddress}` : trimmedAddress;
 
@@ -202,22 +209,9 @@ async function getSIData(blNo, filePath) {
             if (contact.type === false) { // shAddress
               return '*' + line;
             } else if (contact.type === true) { // cneAddress
-              const shAddress = siData['shAddress'];
-              const shAddressLines = shAddress?.split('\n') || [];
-              return (shAddressLines.length > 5 ? '**' : '*') + line;
+              return '**' + line;
             } else { // ntifAddress
-              const shAddress = siData['shAddress'];
-              const cneAddress = siData['cneAddress'];
-              const shAddressLines = shAddress?.split('\n') || [];
-              const cneAddressLines = cneAddress?.split('\n') || [];
-              
-              if (shAddressLines.length > 5 && cneAddressLines.length > 5) {
-                return '***' + line;
-              } else if (shAddressLines.length > 5 || cneAddressLines.length > 5) {
-                return '**' + line;
-              } else {
-                return '*' + line;
-              }
+              return '***' + line;
             }
           });
 
@@ -225,27 +219,14 @@ async function getSIData(blNo, filePath) {
           if (contact.type === false) { // shAddress
             addressLines[4] += '*';
           } else if (contact.type === true) { // cneAddress
-            const shAddress = siData['shAddress'];
-            const shAddressLines = shAddress?.split('\n') || [];
-            addressLines[4] += shAddressLines.length > 5 ? '**' : '*';
+            addressLines[4] += '**';
           } else {
-            const shAddress = siData['shAddress'];
-            const cneAddress = siData['cneAddress'];
-            const shAddressLines = shAddress?.split('\n') || [];
-            const cneAddressLines = cneAddress?.split('\n') || [];
-            
-            if (shAddressLines.length > 5 && cneAddressLines.length > 5) {
-              addressLines[4] += '***';
-            } else if (shAddressLines.length > 5 || cneAddressLines.length > 5) {
-              addressLines[4] += '**';
-            } else {
-              addressLines[4] += '*';
-            }
+            addressLines[4] += '***';
           }
         }
 
         const finalAddress = addressLines.join('\n');
-        siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Address`] = masterExtra ? `${masterExtra}\n${finalAddress}` : finalAddress;
+        siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].address = masterExtra ? `${masterExtra}\n${finalAddress}` : finalAddress;
       }
       
       siData.cargo = {
@@ -269,6 +250,27 @@ async function getSIData(blNo, filePath) {
       siData.purposePortData.purposePortalias = order.purposePortalias || '';
       siData.uploadPortsea = order.uploadPortsea || '';
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
+      if(order.purposePortalias.includes('INDIA')) {
+        const sh = combineAddress(siData.shContact.address, siData.name);
+        siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
+        const cne = combineAddress(siData.cneContact.address, siData.name);
+        siData.cneContact.contact = await formatContact(cne, siData.purposePortData?.purposePortalias, siData.purposePortData?.nameEn);
+        if (siData.ntifContact.master.toUpperCase() === 'SAME AS CONSIGNEE') {
+          siData.ntifContact.contact = siData.cneContact.contact;
+        } else {
+          const ntif = combineAddress(siData.ntifContact.address, siData.name);
+          siData.ntifContact.contact = await formatContact(ntif, siData.uploadPortsea?.uploadPortalias, siData.uploadPortsea?.nameEn);
+        }
+        if (order.tdRemark) {
+          if (order.tdRemark.includes('货值')) {
+            const match = order.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
+            if (match) {
+              siData.currency = match[1].toUpperCase();
+              siData.value = match[2].replace(/\.?0+$/, '');
+            }
+          }
+        }
+      }
       return siData;
     }
   } catch (error) {
@@ -318,13 +320,173 @@ function formatGoods(shantou, name) {
   }
   return goods;
 }
+
+async function formatContact(contact, port, nameEnPort) {
+  try {
+    const result = {
+      region: '',
+      city: '',
+      postalCode: '',
+      state_province: '',
+      country_code: '',
+      tel: '',
+      fax: '',
+      email: '',
+      panNo: '',
+      cin: '',
+      tax: '',
+    }
+    const lines = contact.split('\n').map(line => line.trim());
+
+    const postalCodePattern = /\b(\d{3})\s*(\d{3})[*\s]*\b/;
+    const telPattern = /(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i;
+    const faxPattern = /(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i;
+    const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i;
+    const panNoPattern = /(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i;
+    const cinPattern = /(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i;
+    const taxPattern = /(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i;
+
+    lines.forEach(line => {
+      // phone
+      const telMatch = line.match(telPattern);
+      if (telMatch && !result.tel) {
+        result.tel = telMatch[1].trim().replace(/[;.,\s]+$/, '');
+      }
+
+      // fax
+      const faxMatch = line.match(faxPattern);
+      if (faxMatch && !result.fax) {
+        result.fax = faxMatch[1].trim().replace(/[;.,\s]+$/, '');
+      }
+
+      // email
+      const emailMatch = line.match(emailPattern);
+      if (emailMatch && !result.email) {
+        result.email = emailMatch[0].trim().replace(/[;.,\s]+$/, '');
+      }
+
+      // postal code
+      const postalMatch = line.match(postalCodePattern);
+      if (postalMatch && !result.postalCode) {
+        result.postalCode = postalMatch[1] + postalMatch[2];
+      }
+
+      // pan no
+      const panNoMatch = line.match(panNoPattern);
+      if (panNoMatch && !result.panNo) {
+        result.panNo = panNoMatch[1].trim().replace(/[;.,\s]+$/, '');
+      }
+      const cinMatch = line.match(cinPattern);
+      if (cinMatch && !result.cin) {
+        result.cin = cinMatch[1].trim().replace(/[;.,\s]+$/, '');
+      }
+
+      // tax
+      const taxMatch = line.match(taxPattern);
+      if (taxMatch && !result.tax) {
+        result.tax = taxMatch[1].trim().replace(/[;.,\s]+$/, '');
+      }
+    });
+
+    if(port) {
+      const lines2 = port.split(',').map(line => line.replace(/\s+/g, ' ').trim());
+      // const nominatimUrl = `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nameEnPort)}&country=${lines2[lines2.length - 1]}&format=json&addressdetails=1`;
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(result.postalCode)}&format=json&addressdetails=1`, {
+        headers: {
+          // 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        }
+      });
+      const data = await response.json();
+      result.region = lines2[lines2.length - 1];
+      result.city = lines2[lines2.length - 2];
+      if (data && data.length > 0) {
+        const matchedResults = data.filter(item => 
+          item.address.country.toUpperCase() === result.region.toUpperCase()
+        );
+        if (matchedResults.length > 0) {
+          result.country_code = matchedResults[0].address.country_code.toUpperCase();
+          result.state_province = matchedResults[0].address.state.toUpperCase();
+        }
+      }
+    }
+
+    // clean result
+    Object.keys(result).forEach(key => {
+      if (result[key]) {
+        // remove special characters and extra spaces
+        result[key] = result[key].replace(/\s+/g, ' ').trim();
+      }
+    });
+    // console.log(result);
+
+    return result;
+  } catch (error) {
+    console.error('Error formatting contact:', error);
+
+  }
+}
+
+function combineAddress(mainAddress, additionalInfo) {
+  try {
+    // determine type from mainAddress
+    let type = '';
+    if (mainAddress.endsWith('**')) {
+      type = '**';
+    } else if (mainAddress.endsWith('***')) {
+      type = '***';
+    }
+
+    // process mainAddress - remove ** or *** at the end
+    const cleanMainAddress = mainAddress.replace(/\*+$/, '');
+
+    // split additionalInfo into parts
+    const sections = additionalInfo.split(/\*+/).map(part => part.trim());
+    
+    // get part info corresponding to type
+    let specificInfo = '';
+    if (type === '**' && sections[1]) {
+      specificInfo = sections[1];
+    } else if (type === '***' && sections[3]) {
+      // get lines until the first empty line
+      specificInfo = sections[3]
+        .split('\n')
+        .reduce((acc, line) => {
+          if (line.trim() === '' || acc.done) {
+            acc.done = true;
+            return acc;
+          }
+          acc.lines.push(line);
+          return acc;
+        }, { lines: [], done: false })
+        .lines
+        .join('\n');
+    }
+
+    // combine address
+    const result = [
+      cleanMainAddress,
+      specificInfo
+    ]
+      .filter(part => part)
+      .join('\n');
+
+    return result;
+  } catch (error) {
+    console.error('Error combining address:', error);
+    return null;
+  }
+}
+
 async function inputSIData(window, blNo, filePath) {
   try {
     const siData = await getSIData(blNo, filePath);
     if (!siData) {
       throw new Error('SI data not found');
     }
+    console.log(siData);
 
+    // return;
     // input Cargo Information
     const inputActions1 = [
       { type: 'html-click-2', selector: 'a', text: blNo.slice(4)},
@@ -336,13 +498,13 @@ async function inputSIData(window, blNo, filePath) {
       { type: 'html-compare', selector: '#podPortNm', content: siData.purposePortData.purposePortalias, field: 'Port of Discharge'},
       { type: 'html-compare', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias, field: 'Place of Delivery'},
       // input Shipper/Consignee/Notify Information
-      { type: 'html-input', selector: '#shprCstEnm', content: siData.shMaster},
-      { type: 'html-input', selector: '#shprCstAddr', content: siData.shAddress, blur: true},
-      { type: 'html-input', selector: '#cneCstEnm', content: siData.cneMaster},
-      { type: 'html-input', selector: '#cneCstAddr', content: siData.cneAddress},
-      { type: 'html-input', selector: '#ntifCstEnm', content: siData.ntifMaster},
-      { type: 'html-input', selector: '#ntifCstAddr', content: siData.ntifAddress},
-      { type: 'html-input', selector: '#cneIdCatCd', content: "081"},
+      { type: 'html-input', selector: '#shprCstEnm', content: siData.shContact.master},
+      { type: 'html-input', selector: '#shprCstAddr', content: siData.shContact.address, blur: true},
+      { type: 'html-input', selector: '#cneCstEnm', content: siData.cneContact.master},
+      { type: 'html-input', selector: '#cneCstAddr', content: siData.cneContact.address},
+      { type: 'html-input', selector: '#ntifCstEnm', content: siData.ntifContact.master},
+      { type: 'html-input', selector: '#ntifCstAddr', content: siData.ntifContact.address},
+      
       // input cargo information
       { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
       { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
@@ -350,7 +512,55 @@ async function inputSIData(window, blNo, filePath) {
       { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode},
     ];
     for (const action of inputActions1) {
-      await executeAction(action, 500, window);
+      if (action.type === 'html-compare') {
+        await executeAction(action, 1000, window);
+      } else {
+        await executeAction(action, 500, window);
+      }
+    }
+
+    if (siData.purposePortData?.purposePortalias?.includes('INDIA')) {
+      const actions = [
+        // shipper
+        { type: 'html-input', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
+        { type: 'html-input', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province},
+        { type: 'html-input', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode},
+        { type: 'html-input', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel},
+        { type: 'html-input', selector: '#actShprCstFaxNo', content: siData.shContact?.contact?.fax},
+        { type: 'html-input', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email},
+        // consignee
+        { type: 'html-input', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city},
+        { type: 'html-search-input', selector: '#cneCstStateCd', text: siData.cneContact?.contact?.state_province},
+        { type: 'html-input', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode},
+        { type: 'html-input', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel},
+        { type: 'html-input', selector: '#cneCstFaxNo', content: siData.cneContact?.contact?.fax},
+        { type: 'html-input', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email},
+        //notify
+        { type: 'html-input', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city},
+        { type: 'html-search-input', selector: '#ntifCstStateCd', text: siData.ntifContact?.contact?.state_province},
+        { type: 'html-input', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode},
+        { type: 'html-input', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
+        { type: 'html-input', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax},
+        { type: 'html-input', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
+        
+        // INDIA info
+        { type: 'html-input', selector: '#iecNo', content: siData.cneContact?.contact?.cin},
+        { type: 'html-input', selector: '#ntifPanNo', content: siData.cneContact?.contact?.panNo},
+        { type: 'html-input', selector: '#panNo', content: siData.cneContact?.contact?.panNo},
+        { type: 'html-input', selector: '#invValCurCd', content: siData.currency},
+        { type: 'html-input', selector: '#invValExp', content: siData.value},
+      ]
+      for (const action of actions) {
+        await executeAction(action, 500, window);
+      }
+    }
+    //tax
+    await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
+    if(siData.cneContact?.contact?.tax) {
+      await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.cneContact?.contact?.tax}, 500, window);
     }
     // input containers
     await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
@@ -390,7 +600,7 @@ async function inputSIData(window, blNo, filePath) {
         { type: 'html-input', selector: `#dscr_${i}`, content: siData.goods[i].name},
       ];
       if (i > 0 ) {
-        await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: 3}, 500, window);
+        await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: siData.purposePortData?.purposePortalias?.includes('INDIA') ? 4 : 3}, 500, window);
       }
       for (const action of inputActions3) {
         await executeAction(action, 500, window);

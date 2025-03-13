@@ -11,7 +11,7 @@ const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder 
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
-const { loginAgency } = require('./manifest');
+const { loginAgency, goToManifest } = require('./manifest');
 // const { getJsondata1 } = require('./imageToText');
 
 let webWindow;
@@ -293,6 +293,8 @@ ipcMain.handle('manifest', async (event, blNo) => {
 
   await delay(3000);
   await loginAgency(window);
+  await delay(3000);
+  await goToManifest(window);
 
   await new Promise(resolve => {
     window.webContents.once('did-finish-load', resolve);
