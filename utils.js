@@ -657,7 +657,6 @@ async function executeAction(action, delayTime, window = null) {
             function findElementInAllIframes(selector) {
               // Tìm trong document chính trước
               let element = document.querySelector(selector);
-              console.log('element: ', element);
               if (element) {
                 if(${JSON.stringify(action.text)}) {
                   if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
@@ -704,13 +703,15 @@ async function executeAction(action, delayTime, window = null) {
                   block: 'center',
                   inline: 'nearest'
                 });
-                console.log('click-in-iframe: ', element);
+                console.log('click-in-iframe: ', element, element.innerText);
                 // Thực hiện các thao tác với element
                 if(${action.blur}) {
                   setTimeout(() => {
                     element.dispatchEvent(new Event('blur', { bubbles: true }));
                   }, 1000);
                   element.click();
+                } else if (${action.dblclick}) {
+                  element.dispatchEvent(new Event('dblclick', { bubbles: true }));
                 } else {
                   element.click();
                 }
@@ -728,9 +729,307 @@ async function executeAction(action, delayTime, window = null) {
         console.log('click-in-iframe', action.selector);
         await delay(delayTime);
         break;
-      case 'enter':
-        robot.keyTap('enter');
+      case 'add-class-in-iframe':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise(async (resolve) => {
+            function findElementInIframe(iframe, selector) {
+              try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                if(${JSON.stringify(action.text)}) {
+                  const element = iframeDoc.querySelector(selector);
+                  if(element && element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                    return element;
+                  } else {
+                    return null;
+                  }
+                } else {
+                  return iframeDoc.querySelector(selector);
+                }
+              } catch (err) {
+                console.error('Error accessing iframe:', err);
+                return null;
+              }
+            }
+      
+            function findElementInAllIframes(selector) {
+              // Tìm trong document chính trước
+              let element = document.querySelector(selector);
+              console.log('element: ', element);
+              if (element) {
+                if(${JSON.stringify(action.text)}) {
+                  if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                    return { element, iframe: null };
+                  }
+                }
+                return { element, iframe: null };
+              }
+              // Tìm trong các iframe cấp 1
+              const iframes = document.getElementsByTagName('iframe');
+              for (const iframe of iframes) {
+                const found = findElementInIframe(iframe, selector);
+                if (found) return { element: found, iframe };
+      
+                // Tìm trong các iframe lồng nhau (cấp 2)
+                try {
+                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                  for (const nestedIframe of nestedIframes) {
+                    const nestedFound = findElementInIframe(nestedIframe, selector);
+                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
+                  }
+                } catch (err) {
+                  console.error('Error accessing nested iframes:', err);
+                }
+              }
+              return { element: null, iframe: null };
+            }
+      
+            try {
+              const { element, iframe } = findElementInAllIframes('${action.selector}');
+              if (element) {
+                // Scroll iframe vào view nếu có
+                if (iframe) {
+                  iframe.scrollIntoView({
+                    behavior: 'auto',
+                    block: 'center',
+                    inline: 'nearest'
+                  });
+                }
+                let table = element.closest('table');
+                let row = table.closest('div');
+      
+                // Scroll element vào view và thực hiện thao tác
+                row.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                console.log('click-cell-in-iframe: ', row);
+                row.classList.add('x-grid3-row-selected');
+                console.log('add class: ', row);
+                // Thực hiện các thao tác với element
+                // if(${action.blur}) {
+                //   setTimeout(() => {
+                //     row.dispatchEvent(new Event('blur', { bubbles: true }));
+                //   }, 1000);
+                //   row.click();
+                // } else {
+                //   row.click();
+                // }
+                resolve(true);
+              } else {
+                console.error('Element not found in any iframe');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Script error:', err);
+              resolve(false);
+            }
+          });
+        `);
+        console.log('click-cell-in-iframe', action.selector);
+        await delay(delayTime);
         break;
+      case 'change-style-in-iframe':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise(async (resolve) => {
+            function findElementInIframe(iframe, selector) {
+              try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                if(${JSON.stringify(action.text)}) {
+                  const element = iframeDoc.querySelector(selector);
+                  if(element && element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                    return element;
+                  } else {
+                    return null;
+                  }
+                } else {
+                  return iframeDoc.querySelector(selector);
+                }
+              } catch (err) {
+                console.error('Error accessing iframe:', err);
+                return null;
+              }
+            }
+      
+            function findElementInAllIframes(selector) {
+              // Tìm trong document chính trước
+              let element = document.querySelector(selector);
+              if (element) {
+                if(${JSON.stringify(action.text)}) {
+                  if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                    return { element, iframe: null };
+                  }
+                }
+                return { element, iframe: null };
+              }
+              // Tìm trong các iframe cấp 1
+              const iframes = document.getElementsByTagName('iframe');
+              for (const iframe of iframes) {
+                const found = findElementInIframe(iframe, selector);
+                if (found) return { element: found, iframe };
+      
+                // Tìm trong các iframe lồng nhau (cấp 2)
+                try {
+                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                  for (const nestedIframe of nestedIframes) {
+                    const nestedFound = findElementInIframe(nestedIframe, selector);
+                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
+                  }
+                } catch (err) {
+                  console.error('Error accessing nested iframes:', err);
+                }
+              }
+              return { element: null, iframe: null };
+            }
+      
+            try {
+              const { element, iframe } = findElementInAllIframes('${action.selector}');
+              if (element) {
+                // Scroll iframe vào view nếu có
+                if (iframe) {
+                  iframe.scrollIntoView({
+                    behavior: 'auto',
+                    block: 'center',
+                    inline: 'nearest'
+                  });
+                }
+      
+                // Scroll element vào view và thực hiện thao tác
+                element.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                element.style.left = '0px';
+                element.style.top = '0px';
+                console.log('change-style-in-iframe: ', element);
+                
+                resolve(true);
+              } else {
+                console.error('Element not found in any iframe');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Script error:', err);
+              resolve(false);
+            }
+          });
+        `);
+        console.log('click-cell-in-iframe', action.selector);
+        await delay(delayTime);
+        break;
+      case 'find-element-in-iframe':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        await window.webContents.executeJavaScript(`
+          new Promise(async (resolve) => {
+            function findElementInIframe(iframe, selector, text) {
+              try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                const fieldsets = iframeDoc.querySelectorAll('fieldset');
+                for (const fieldset of fieldsets) {
+                  const legend = fieldset.querySelector('legend');
+                  if (legend && legend.innerText.includes(text)) {
+                    const input = fieldset.querySelector(selector);
+                    return input;
+                  }
+                }
+                return null;
+              } catch (err) {
+                console.error('Error accessing iframe:', err);
+                return null;
+              }
+            }
+      
+            function findElementInAllIframes(selector, text) {
+              // Tìm trong document chính trước
+              const fieldsets = document.querySelectorAll('fieldset');
+              for (const fieldset of fieldsets) {
+                const legend = fieldset.querySelector('legend');
+                if (legend && legend.innerText.includes(text)) {
+                  const input = fieldset.querySelector(selector);
+                  if (input) {
+                    return { element: input, iframe: null };
+                  }
+                }
+              }
+              // Tìm trong các iframe cấp 1
+              const iframes = document.getElementsByTagName('iframe');
+              for (const iframe of iframes) {
+                const found = findElementInIframe(iframe, selector, text);
+                if (found) return { element: found, iframe };
+      
+                // Tìm trong các iframe lồng nhau (cấp 2)
+                try {
+                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                  for (const nestedIframe of nestedIframes) {
+                    const nestedFound = findElementInIframe(nestedIframe, selector, text);
+                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
+                  }
+                } catch (err) {
+                  console.error('Error accessing nested iframes:', err);
+                }
+              }
+              return { element: null, iframe: null };
+            }
+      
+            try {
+              const { element, iframe } = findElementInAllIframes('${action.selector}', ${JSON.stringify(action.text)});
+              console.log('element: ', element);
+              if (element) {
+                // Scroll iframe vào view nếu có
+                if (iframe) {
+                  iframe.scrollIntoView({
+                    behavior: 'auto',
+                    block: 'center',
+                    inline: 'nearest'
+                  });
+                }
+      
+                // Scroll element vào view và thực hiện thao tác
+                element.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                console.log('find-element-in-iframe: ', element, element.innerText);
+                // Thực hiện các thao tác với element
+                element.value = '${action.content || ''}';
+                element.dispatchEvent(new Event('input', { bubbles: true }));
+                if(${action.blur}) {
+                  setTimeout(() => {
+                    element.dispatchEvent(new Event('blur', { bubbles: true }));
+                  }, 1000);
+                } else {
+                  element.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
+                element.dispatchEvent(inputEvent);
+                
+                resolve(true);
+              } else {
+                console.error('Element not found in any iframe');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Script error:', err);
+              resolve(false);
+            }
+          });
+        `);
+        console.log('click-in-iframe', action.selector);
+        await delay(delayTime);
+        break;
+      case 'enter':
+      robot.keyTap('enter');
+      break;
       default:
         break;
     }
@@ -859,10 +1158,18 @@ async function showToast(window, message, type = 'error') {
 }
 
 // Hàm tìm kiếm element trong một iframe
-function findElementInIframe(iframe, selector) {
+function findElementInIframe(iframe, selector, legendText, window) {
   try {
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      return iframeDoc.querySelector(selector);
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const fieldsets = document.querySelectorAll('fieldset');
+
+    fieldsets.forEach(fieldset => {
+      const legend = fieldset.querySelector('legend');
+      if (legend && legend.innerText.includes(legendText)) {
+        const input = fieldset.querySelector(selector);
+        return input;
+      }
+    });
   } catch (err) {
       console.error('Error accessing iframe:', err);
       return null;
@@ -870,19 +1177,27 @@ function findElementInIframe(iframe, selector) {
 }
 
 // Hàm tìm kiếm element trong tất cả các iframe trên trang, bao gồm các iframe lồng nhau
-function findElementInAllIframes(selector) {
-  let element = document.querySelector(selector);
-  if (element) return { element, iframe: null };
+function findElementInAllIframes(selector, legendText, window) {
+  const fieldsets = document.querySelectorAll('fieldset');
+  fieldsets.forEach(fieldset => {
+    const legend = fieldset.querySelector('legend');
+    if (legend && legend.innerText.includes(legendText)) {
+      const input = fieldset.querySelector(selector);
+      if (input) {
+        return { element: input, iframe: null };
+      }
+    }
+  });
 
   const iframes = document.getElementsByTagName('iframe');
   for (const iframe of iframes) {
-      const found = findElementInIframe(iframe, selector);
+      const found = findElementInIframe(iframe, selector, legendText, window);
       if (found) return { element: found, iframe };
 
       try {
           const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
           for (const nestedIframe of nestedIframes) {
-              const nestedFound = findElementInIframe(nestedIframe, selector);
+              const nestedFound = findElementInIframe(nestedIframe, selector, legendText, window);
               if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
           }
       } catch (err) {
@@ -892,8 +1207,8 @@ function findElementInAllIframes(selector) {
   return { element: null, iframe: null };
 }
 
-async function inputElementInIframe(selector, content, blur = false) {
-  const { element, iframe } = findElementInAllIframes(selector);
+async function inputElementInIframe(selector, content, legendText, window) {
+  const { element, iframe } = findElementInAllIframes(selector, legendText);
 
   if (element) {
       if (iframe) {
