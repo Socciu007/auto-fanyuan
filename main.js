@@ -7,7 +7,7 @@ const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -157,6 +157,7 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
     console.log("order-kmtc", ebNo);
     const orders = await getOrderKMTC(ebNo);
+    fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
     if(!orders) {
       await dialog.showMessageBox({
         type: 'error',
@@ -166,19 +167,6 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       return;
     }
     for (const order of orders) {
-      // const today = moment()
-      // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-      // const datemoment = moment(date, "M/D");
-      // if (today.isAfter(datemoment)) {
-      //   console.log("booking today", date);
-      //   await playAllActions(order);
-      // } else {
-      //   await dialog.showMessageBox({
-      //     type: 'info',
-      //     title: 'Message',
-      //     message: 'Not open booking'
-      //   });
-      // }
       if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
         await dialog.showMessageBox({
           type: 'info',
@@ -211,7 +199,19 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         });
         return;
       }
-      await playAllActions(order);
+      const today = moment()
+      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
+      const datemoment = moment(date, "M/D");
+      if (today.isAfter(datemoment)) {
+        console.log("booking today", date);
+        await playAllActions(order);
+      } else {
+        await dialog.showMessageBox({
+          type: 'info',
+          title: 'Message',
+          message: 'Not open booking'
+        });
+      }
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);

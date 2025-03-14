@@ -106,11 +106,6 @@ async function getOrderKMTC(ebNo) {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
         if (response.data.data.length === 0) {
-            await dialog.showMessageBox(null, {
-                type: 'info',
-                message: 'No order data',
-                buttons: ['OK']
-            });
             return null;
         }
         const orders = response.data.data.map(order => {
@@ -157,11 +152,6 @@ async function getOrderKMTCbyBLNo(blNo) {
         //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?blNo=${blNo}`);
         if (response.data.data.length === 0) {
-            await dialog.showMessageBox(null, {
-                type: 'info',
-                message: 'No order data',
-                buttons: ['OK']
-            });
             return null;
         }
         const orders = response.data.data.map(order => {
@@ -254,9 +244,6 @@ function processContainerTypes(containner_vgms) {
         const containerCode = containerTypeMap[cType] || 'Unknown';
         const conSize = containerCode.slice(0, 2);
         let containerType = containerCode.slice(2);
-        if (containerType === "HQ") {
-            containerType = "GP";
-        }
 
         result.push({
             conSize,
@@ -492,7 +479,7 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
         return response.data.data;
 
     } catch (error) {
-        console.error('Error:', error);
+        console.error('Error:', error.message);
         await dialog.showMessageBox(null, {
             type: 'error',
             message: 'Error while getting vessel schedule',
@@ -597,28 +584,21 @@ async function getMonthSchedule(startPort, endPort, endArea = '', vessel, voyage
 
 async function checkDateforBooking(vessel, voyage, cargoType) {
     try {
-        const response = await axios.get(`https://vn.dadaex.cn/api/binapi/get-date-kmtc`);
-        const data = response.data.data;
-        for (const item of data) {
-            // if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage)) {
-            //   if (cargoType === true) {
-            //     if (item.type === 'true') {
-            //       return item.date;
-            //     } else {
-            //       return item.dateDanger;
-            //     }
-            //   } else {
-            //     if (item.type === false) {
-            //       return item.date;
-            //     }
-            //   }
-            // }
-            if (item.vessel && item.vessel.includes(vessel) && item.voyage && item.voyage.includes(voyage) && cargoType === false) {
-                if (item.type === false) {
-                    return item.date;
-                }
-            }
+        const response = await axios.get(`https://www.dadaex.cn/api/vn/kmtc/getBookingKMTC`);
+        // Kiểm tra xem response.data.data có tồn tại và là một mảng không
+        if (!response.data.data.data || !Array.isArray(response.data.data.data)) {
+            console.error('Invalid data format received:', response.data.data.data);
+        return null;
         }
+        
+        const data = response.data.data.data;
+        const result = data.find(item => 
+            item.vessel === vessel && 
+            item.voyage === voyage && 
+            item.additionalRemark !== "只接非普货"
+        );
+        console.log(result);
+        return result ? result.dateNormal : null;
     } catch (error) {
         console.error('Error checking date for booking:', error);
         return null;
@@ -1000,7 +980,59 @@ async function playAllActions(order) {
 
 async function changeOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
-    const order = orders[0];
+    if(!orders) {
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Cannot find order',
+            buttons: ['OK']
+        });
+        return;
+    }
+    const order =
+    {
+        "ebNo": "FYEB075792-105898",
+        "blNo": "KMTCSHAN729565",
+        "startPort": "SHANGHAI",
+        "transPort": "JEBEL ALI",
+        "endPort": "JEDDAH",
+        "endPortPier": null,
+        "vessel": "ESL SHEKOU",
+        "voyage": "02511W",
+        "routeCode": "AIM2",
+        "shipName": "GONGYI HENGYUAN INDUSTRY CO.,LTD",
+        "consigneeName": "AL ITTEFAQ STEEL PRODUCTS COMPANY-MAKKAH",
+        "notifierName": "AL ITTEFAQ STEEL PRODUCTS COMPANY-MAKKAH",
+        "transportTerms": {
+            "origin": "01",
+            "destination": "01"
+        },
+        "paymentType": false,
+        "appointNumber": "",
+        "cargoType": false,
+        "amount": "6",
+        "unit": "PACKAGES",
+        "grossWeight": "5000",
+        "measurement": "13",
+        "name": "CNC ROLL TURNING LATHE",
+        "containerInfo": {
+            "containers": [
+                {
+                    "conSize": "40",
+                    "containerType": "GP",
+                    "quantity": 1,
+                    "selfCon": false
+                },
+                {
+                    "conSize": "20",
+                    "containerType": "GP",
+                    "quantity": 1,
+                    "selfCon": false
+                }
+            ],
+            "summary": "20GPX1"
+        },
+        "santou": "N/M"
+    };
     const changeWindow = new BrowserWindow({
         width: 1500,
         height: 800,
@@ -1052,9 +1084,9 @@ async function changeOrder(blNo) {
                     const shprAddr = await changeWindow.webContents.executeJavaScript(` 
                         document.getElementById('shprCstAddr').value
                     `)
-                if (shprAddr !== shipperParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
-                } else {
+                    if (shprAddr !== shipperParts.remaining) {
+                        await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
+                    } else {
                         await showToast(changeWindow, 'Shipper address correct', 'info');
                     }
                 }
@@ -1064,7 +1096,7 @@ async function changeOrder(blNo) {
                 const cne = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('cneCstEnm').value
                 `)
-                if (cne !== consigneeParts.cutPart) {   
+                if (cne !== consigneeParts.cutPart) {
                     await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Consignee name correct', 'info');
@@ -1102,6 +1134,7 @@ async function changeOrder(blNo) {
                 }
 
                 //type location
+                await new Promise(resolve => setTimeout(resolve, 2000));
                 const vessel = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[30].value
                 `);
@@ -1261,11 +1294,14 @@ async function changeOrder(blNo) {
                 }
                 //select unit
                 await new Promise(resolve => setTimeout(resolve, 2000));
+                console.log(order.unit);
+                console.log(unitCode(order.unit));
                 const unit = unitCode(order.unit);
-                const unit = await changeWindow.webContents.executeJavaScript(`
+                console.log(unit);
+                const unitC = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('pkgCd').value
                 `)
-                if (unit !== unit) {
+                if (unit !== unitC) {
                     await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Unit correct', 'info');
@@ -1299,6 +1335,70 @@ async function changeOrder(blNo) {
                 } else {
                     await showToast(changeWindow, 'Commodity correct', 'info');
                 }
+                //container 
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                for (let i = 0; i < order.containerInfo.containers.length; i++) {
+                    const elementExists = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('cntrSzCd_${i}') !== null &&
+                        document.getElementById('cntrTypCd_${i}') !== null &&
+                        document.getElementById('cntrQty_${i}') !== null &&
+                        document.getElementById('shprVanYn_${i}') !== null
+                    `);
+
+                    if (!elementExists) {
+                        await changeWindow.webContents.executeJavaScript(`
+                            document.getElementsByClassName('tbl_icon plus')[1].click()
+                        `);
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+
+                    const conSizeWeb = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('cntrSzCd_${i}').value
+                    `)
+                    const conTypeWeb = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('cntrTypCd_${i}').value
+                    `)
+                    const conQtyWeb = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('cntrQty_${i}').value
+                    `)
+                    const selfConWeb = await changeWindow.webContents.executeJavaScript(`
+                        document.getElementById('shprVanYn_${i}').checked
+                    `)
+                    const matchingContainer = order.containerInfo.containers.find(container =>
+                        container.conSize === conSizeWeb &&
+                        container.containerType === conTypeWeb &&
+                        container.quantity.toString() === conQtyWeb &&
+                        container.selfCon === selfConWeb
+                    );
+
+                    if (!matchingContainer) {
+                        const unmappedContainer = order.containerInfo.containers.find(container =>
+                            !container.mapped
+                        );
+
+                        if (unmappedContainer) {
+                            await executeAction({ type: 'html-input', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
+                            await executeAction({ type: 'html-input', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
+                            await executeAction({ type: 'html-input', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
+                            if (unmappedContainer.selfCon !== selfConWeb) {
+                                await executeAction({ type: 'html-click', selector: `#shprVanYn_${i}` }, 1000, changeWindow);
+                            }
+                            const today = moment().format('YYYY.MM.DD');
+                            await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, changeWindow);
+                            await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, changeWindow);
+                            unmappedContainer.mapped = true;
+                        }
+                    } else {
+                        matchingContainer.mapped = true;
+                        await showToast(changeWindow, `Container ${i + 1} correct`, 'info');
+                    }
+                }
+                const allContainersMatched = order.containerInfo.containers.every(container => container.mapped);
+                if (allContainersMatched) {
+                    await showToast(changeWindow, 'All containers matched', 'success');
+                } else {
+                    await showToast(changeWindow, 'Some containers not matched', 'warning');
+                }
                 //write santou
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 const santou = await changeWindow.webContents.executeJavaScript(`
@@ -1325,8 +1425,8 @@ async function changeOrder(blNo) {
                     const transport = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('docmRmk').value
                     `)
-                    if (transport !== "T/S + " + order.transPort) {
-                        await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, changeWindow);
+                    if (transport !== "T/S " + order.transPort) {
+                        await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, changeWindow);
                     } else {
                         await showToast(changeWindow, 'Transport correct', 'info');
                     }
@@ -1367,6 +1467,14 @@ async function cancelBooking(blNo) {
 
 async function checkingOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
+    if (!orders) {
+        await dialog.showMessageBox(null, {
+            type: 'error',
+            message: 'Cannot find orders',
+            buttons: ['OK']
+        });
+        return;
+    }
     const order = orders[0];
     const checkingWindow = new BrowserWindow({
         width: 1500,
@@ -1423,11 +1531,11 @@ async function checkingOrder(blNo) {
         }
 
         const hasData = await checkingWindow.webContents.executeJavaScript(`
-        const cells = document.querySelectorAll('#tableView-data .cell');
-        const cellArray = Array.from(cells);
-        const found = cellArray.some(cell => cell.textContent.trim().includes("${blNo}"));
-        found;
-      `)
+            const cells = document.querySelectorAll('#tableView-data .cell');
+            const cellArray = Array.from(cells);
+            const found = cellArray.some(cell => cell.textContent.trim().includes("${blNo}"));
+            found;
+        `)
         if (hasData) {
             console.log("has data");
             await showToast(checkingWindow, 'Container found', 'success');
@@ -1614,5 +1722,6 @@ module.exports = {
     checkingOrder,
     getOrderKMTC,
     playAllActions,
-    changeOrder
+    changeOrder,
+    checkDateforBooking
 }
