@@ -988,51 +988,7 @@ async function changeOrder(blNo) {
         });
         return;
     }
-    const order =
-    {
-        "ebNo": "FYEB075792-105898",
-        "blNo": "KMTCSHAN729565",
-        "startPort": "SHANGHAI",
-        "transPort": "JEBEL ALI",
-        "endPort": "JEDDAH",
-        "endPortPier": null,
-        "vessel": "ESL SHEKOU",
-        "voyage": "02511W",
-        "routeCode": "AIM2",
-        "shipName": "GONGYI HENGYUAN INDUSTRY CO.,LTD",
-        "consigneeName": "AL ITTEFAQ STEEL PRODUCTS COMPANY-MAKKAH",
-        "notifierName": "AL ITTEFAQ STEEL PRODUCTS COMPANY-MAKKAH",
-        "transportTerms": {
-            "origin": "01",
-            "destination": "01"
-        },
-        "paymentType": false,
-        "appointNumber": "",
-        "cargoType": false,
-        "amount": "6",
-        "unit": "PACKAGES",
-        "grossWeight": "5000",
-        "measurement": "13",
-        "name": "CNC ROLL TURNING LATHE",
-        "containerInfo": {
-            "containers": [
-                {
-                    "conSize": "40",
-                    "containerType": "GP",
-                    "quantity": 1,
-                    "selfCon": false
-                },
-                {
-                    "conSize": "20",
-                    "containerType": "GP",
-                    "quantity": 1,
-                    "selfCon": false
-                }
-            ],
-            "summary": "20GPX1"
-        },
-        "santou": "N/M"
-    };
+    const order = orders[0];
     const changeWindow = new BrowserWindow({
         width: 1500,
         height: 800,
@@ -1042,6 +998,7 @@ async function changeOrder(blNo) {
         },
     });
     changeWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
+    await executeAction({ type: 'check-url-load' }, 1000, changeWindow);
     await new Promise(resolve => setTimeout(resolve, 2000));
     try {
         await waitForLoadingToDisappear(60000, changeWindow);
@@ -1052,18 +1009,18 @@ async function changeOrder(blNo) {
         const status = await changeWindow.webContents.executeJavaScript(`
             document.querySelector('span.label2').innerText
         `);
-        if (status === 'Confirmc') {
+        if (status === 'Confirm') {
             await showToast(changeWindow, 'Order already confirmed', 'info');
             return;
-        } else if (status === 'Confirm') {
-            const response = await dialog.showMessageBox({
-                type: 'question',
-                buttons: ['Yes', 'No'],
-                defaultId: 1,
-                title: 'Change Order',
-                message: 'Would you like to change order?'
-            });
-            if (response.response === 0) {
+        } else if (status === 'Unconfirmed') {
+            // const response = await dialog.showMessageBox({
+            //     type: 'question',
+            //     buttons: ['Yes', 'No'],
+            //     defaultId: 1,
+            //     title: 'Change Order',
+            //     message: 'Would you like to change order?'
+            // });
+            // if (response.response === 0) {
                 await changeWindow.webContents.executeJavaScript(`
                     document.querySelector('a[onclick*="BOOKING_EDIT"]').click();
                 `);
@@ -1430,7 +1387,7 @@ async function changeOrder(blNo) {
                     } else {
                         await showToast(changeWindow, 'Transport correct', 'info');
                     }
-                }
+                // }
             }
         }
     } catch (error) {
