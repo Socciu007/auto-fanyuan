@@ -186,6 +186,15 @@ async function executeAction(action, delayTime, window = null) {
         console.log(`html-input-append ${action.content} success`);
         await delay(delayTime);
         break;
+      // check url load
+      case 'check-url-load':
+        await new Promise((resolve) => {
+            window.webContents.on('did-finish-load', () => {
+                resolve();
+                console.log('URL load complete');
+            });
+        });
+        break;
       // compare with text
       case 'html-compare':
         if (!window) {
