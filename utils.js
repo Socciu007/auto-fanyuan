@@ -1,5 +1,5 @@
 const robot = require('robotjs');
-const {clipboard} = require('electron');
+const { clipboard } = require('electron');
 const axios = require('axios');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -46,9 +46,9 @@ async function autoLogin(window) {
       return;
     }
     const loginActions = [
-      { type: 'html-input', selector: '#id', content: "SFYC011"},
-      { type: 'html-input', selector: '#pw', content: "Aa12345678"},
-      { type: 'html-click', selector: 'a.button.blue.sm'},
+      { type: 'html-input', selector: '#id', content: "SFYC011" },
+      { type: 'html-input', selector: '#pw', content: "Aa12345678" },
+      { type: 'html-click', selector: 'a.button.blue.sm' },
     ];
     for (const action of loginActions) {
       await executeAction(action, 500, window);
@@ -63,7 +63,7 @@ async function searchBooking(window, blNo) {
   const searchActions = [
     { type: 'html-input', selector: '#kind', content: "02" },
     { type: 'html-input', selector: '#keyword', content: blNo },
-    { type: 'html-click', selector: 'a.button.blue.sh'},
+    { type: 'html-click', selector: 'a.button.blue.sh' },
     // { type: 'enter' },
   ];
   try {
@@ -78,48 +78,72 @@ async function searchBooking(window, blNo) {
 
 async function getCaptchacode(base64img) {
   try {
-      const formData = new FormData();
-      formData.append('user', 'nfwyst');
-      formData.append('pass', 'daisikia');
-      formData.append('softid', '898124');
-      formData.append('codetype', '4004');
-      formData.append('file_base64', base64img);
-      const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
-      return response.data.pic_str;
+    const formData = new FormData();
+    formData.append('user', 'nfwyst');
+    formData.append('pass', 'daisikia');
+    formData.append('softid', '898124');
+    formData.append('codetype', '4004');
+    formData.append('file_base64', base64img);
+    const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
+    return response.data.pic_str;
   } catch (error) {
-      console.error('Error in getCaptchacode:', error);
-      return null;
+    console.error('Error in getCaptchacode:', error);
+    return null;
   }
 }
-  
+
 async function executeAction(action, delayTime, window = null) {
   switch (action.type) {
     case 'click':
-        robot.moveMouse(action.x, action.y);
-        robot.mouseClick();
-        // console.log(`click ${action.selector} success`);
-        break;
-      case 'text':
-        clipboard.writeText(action.content);
-        if (process.platform === 'darwin') {
-          robot.keyToggle('command', 'down');
-          robot.keyTap('a');
-          robot.keyTap('v');
-          robot.keyToggle('command', 'up');
-        } else {
-          robot.keyToggle('control', 'down');
-          robot.keyTap('a');
-          robot.keyTap('v');
-          robot.keyToggle('control', 'up');
+      robot.moveMouse(action.x, action.y);
+      robot.mouseClick();
+      await delay(delayTime);
+      break;
+    case 'text':
+      clipboard.writeText(action.content);
+      if (process.platform === 'darwin') {
+        robot.keyToggle('command', 'down');
+        robot.keyTap('v');
+        robot.keyToggle('command', 'up');
+      } else {
+        robot.keyToggle('control', 'down');
+        robot.keyTap('v');
+        robot.keyToggle('control', 'up');
+      }
+      console.log(`text ${action.content} success`);
+      break;
+    // input text
+    case 'scroll-to-view':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
+        new Promise(resolve => {
+        try {
+          const element = document.querySelector('${action.selector}');
+          console.log(element);
+          if (element) {
+            element.scrollIntoView({ 
+              behavior: 'smooth', 
+              block: 'center',
+              inline: 'nearest'
+            });
+          }
+            resolve(true);
+        } catch (err) {
+          console.error('Script error:', err);
+          resolve(false);
         }
-        console.log(`text ${action.content} success`);
-        break;
-      // input text
-      case 'html-input':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      })
+      `, true);
+    console.log(`html-input ${action.content} success`);
+    await delay(delayTime);
+      break;
+    case 'html-input':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(resolve => {
           try {
             const element = document.querySelector('${action.selector}');
@@ -153,15 +177,15 @@ async function executeAction(action, delayTime, window = null) {
           }
         })
         `, true);
-        console.log(`html-input ${action.content} success`);
-        await delay(delayTime);
-        break;
-      // append text
-      case 'html-input-append':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log(`html-input ${action.content} success`);
+      await delay(delayTime);
+      break;
+    // append text
+    case 'html-input-append':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           try {
             const element = document.querySelector('${action.selector}');
             if (element) {
@@ -183,24 +207,24 @@ async function executeAction(action, delayTime, window = null) {
             false;
           }
         `, true);
-        console.log(`html-input-append ${action.content} success`);
-        await delay(delayTime);
-        break;
-      // check url load
-      case 'check-url-load':
-        await new Promise((resolve) => {
-            window.webContents.on('did-finish-load', () => {
-                resolve();
-                console.log('URL load complete');
-            });
+      console.log(`html-input-append ${action.content} success`);
+      await delay(delayTime);
+      break;
+    // check url load
+    case 'check-url-load':
+      await new Promise((resolve) => {
+        window.webContents.on('did-finish-load', () => {
+          resolve();
+          console.log('URL load complete');
         });
-        break;
-      // compare with text
-      case 'html-compare':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      });
+      break;
+    // compare with text
+    case 'html-compare':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           try {
             const element = document.querySelector('${action.selector}');
             if (element) {
@@ -342,14 +366,14 @@ async function executeAction(action, delayTime, window = null) {
             false;
           }
         `, true);
-        await delay(delayTime);
-        break;
-      // click with selector
-      case 'html-click':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      await delay(delayTime);
+      break;
+    // click with selector
+    case 'html-click':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise((resolve) => {
             try {
               const element = document.querySelector('${action.selector}');
@@ -371,14 +395,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           })
         `);
-        await delay(delayTime);
-        break;
-      // search and click with text
-      case 'html-click-2':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      await delay(delayTime);
+      break;
+    // search and click with text
+    case 'html-click-2':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           try {
             const elements = Array.from(document.querySelectorAll('${action.selector}'));
             const targetElement = elements.find(element => element.innerText.toUpperCase() === '${action.text}'.toUpperCase());
@@ -398,24 +422,24 @@ async function executeAction(action, delayTime, window = null) {
             throw error;
           }
         `, true);
-        await delay(delayTime);
-        break;
-      // click with selector
-      case 'html-click-3':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      await delay(delayTime);
+      break;
+    // click with selector
+    case 'html-click-3':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise((resolve) => {
             try {
               const elements = document.querySelectorAll('${action.selector}');
-              if (elements && elements.length > ${action.index-1}) {
-                elements[${action.index-1}].scrollIntoView({ 
+              if (elements && elements.length > ${action.index - 1}) {
+                elements[${action.index - 1}].scrollIntoView({ 
                   behavior: 'smooth', 
                   block: 'center',
                   inline: 'nearest'
                 }); 
-                elements[${action.index-1}].click();
+                elements[${action.index - 1}].click();
                 resolve(true);
               } else {
                 console.error('Element not found');
@@ -427,14 +451,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           })
         `);
-        await delay(delayTime);
-        break;
-      // get attribute
-      case 'get-attribute':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        const result = await window.webContents.executeJavaScript(`
+      await delay(delayTime);
+      break;
+    // get attribute
+    case 'get-attribute':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const result = await window.webContents.executeJavaScript(`
           new Promise(resolve => {
             try {
               const element = document.querySelector('${action.selector}');
@@ -454,13 +478,13 @@ async function executeAction(action, delayTime, window = null) {
             }
           })
         `, true);
-        return result;
-      // get text
-      case 'get-text':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        const text = await window.webContents.executeJavaScript(`
+      return result;
+    // get text
+    case 'get-text':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const text = await window.webContents.executeJavaScript(`
           (async () => {
             try {
               const element = document.querySelector('${action.selector}');
@@ -483,12 +507,12 @@ async function executeAction(action, delayTime, window = null) {
             }
           })()
         `);
-        return text;
-      case 'get-text-2':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        const text2 = await window.webContents.executeJavaScript(`
+      return text;
+    case 'get-text-2':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const text2 = await window.webContents.executeJavaScript(`
           (async () => {
             try {
               const element = document.querySelector('${action.selector}');
@@ -510,13 +534,13 @@ async function executeAction(action, delayTime, window = null) {
             }
           })()
         `);
-        return text2;
-      // search and input
-      case 'html-search-input':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      return text2;
+    // search and input
+    case 'html-search-input':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(resolve => {
           try {
             const element = document.querySelector('${action.selector}');
@@ -546,14 +570,14 @@ async function executeAction(action, delayTime, window = null) {
           }
         })
         `, true);
-        console.log(`html-search-input ${action.text} success`);
-        await delay(delayTime);
-        break;
-      case 'input-element-in-iframe':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log(`html-search-input ${action.text} success`);
+      await delay(delayTime);
+      break;
+    case 'input-element-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -635,14 +659,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('input-element-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'click-in-iframe':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log('input-element-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'click-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -734,16 +758,16 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'enter':
-        robot.keyTap('enter');
-        break;
-      default:
-        break;
-    }
-    await delay(delayTime);
+      console.log('click-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'enter':
+      robot.keyTap('enter');
+      break;
+    default:
+      break;
+  }
+  await delay(delayTime);
 }
 
 // function showToast
@@ -751,7 +775,7 @@ async function showToast(window, message, type = 'error') {
   if (!window) {
     throw new Error('WebWindow is not created');
   }
-  
+
   await window.webContents.executeJavaScript(`
     (function() {
       // initialize container if not exists
@@ -870,11 +894,11 @@ async function showToast(window, message, type = 'error') {
 // Hàm tìm kiếm element trong một iframe
 function findElementInIframe(iframe, selector) {
   try {
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      return iframeDoc.querySelector(selector);
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    return iframeDoc.querySelector(selector);
   } catch (err) {
-      console.error('Error accessing iframe:', err);
-      return null;
+    console.error('Error accessing iframe:', err);
+    return null;
   }
 }
 
@@ -885,18 +909,18 @@ function findElementInAllIframes(selector) {
 
   const iframes = document.getElementsByTagName('iframe');
   for (const iframe of iframes) {
-      const found = findElementInIframe(iframe, selector);
-      if (found) return { element: found, iframe };
+    const found = findElementInIframe(iframe, selector);
+    if (found) return { element: found, iframe };
 
-      try {
-          const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
-          for (const nestedIframe of nestedIframes) {
-              const nestedFound = findElementInIframe(nestedIframe, selector);
-              if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
-          }
-      } catch (err) {
-          console.error('Error accessing nested iframes:', err);
+    try {
+      const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+      for (const nestedIframe of nestedIframes) {
+        const nestedFound = findElementInIframe(nestedIframe, selector);
+        if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
       }
+    } catch (err) {
+      console.error('Error accessing nested iframes:', err);
+    }
   }
   return { element: null, iframe: null };
 }
@@ -905,35 +929,35 @@ async function inputElementInIframe(selector, content, blur = false) {
   const { element, iframe } = findElementInAllIframes(selector);
 
   if (element) {
-      if (iframe) {
-          iframe.scrollIntoView({
-              behavior: 'auto',
-              block: 'center',
-              inline: 'nearest'
-          });
-      }
-
-      element.scrollIntoView({
-          behavior: 'auto',
-          block: 'center',
-          inline: 'nearest'
+    if (iframe) {
+      iframe.scrollIntoView({
+        behavior: 'auto',
+        block: 'center',
+        inline: 'nearest'
       });
+    }
 
-      element.value = content;
-      element.dispatchEvent(new Event('input', { bubbles: true }));
-      element.dispatchEvent(new Event('change', { bubbles: true }));
+    element.scrollIntoView({
+      behavior: 'auto',
+      block: 'center',
+      inline: 'nearest'
+    });
 
-      if (blur) {
-          element.dispatchEvent(new Event('blur', { bubbles: true }));
-      }
-      const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
-      element.dispatchEvent(inputEvent);
+    element.value = content;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
 
-      console.log('Element found and value set:', element);
-      return true;
+    if (blur) {
+      element.dispatchEvent(new Event('blur', { bubbles: true }));
+    }
+    const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
+    element.dispatchEvent(inputEvent);
+
+    console.log('Element found and value set:', element);
+    return true;
   } else {
-      console.error('Element not found in any iframe');
-      return false;
+    console.error('Element not found in any iframe');
+    return false;
   }
 }
 

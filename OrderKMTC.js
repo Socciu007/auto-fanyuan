@@ -15,6 +15,7 @@ function portMapping(port, endPortPier) {
         "CALCUTTA": "Kolkata, India (CCU)",
         "INCHON": "Incheon, Korea",
         "LAT KRABANG": "Latkrabang, Thailand (LKB)",
+        "SONEPAT": "Icd Sonipat, India (BDM)",
     };
 
     if (port === "PORT KELANG" && endPortPier) {
@@ -27,6 +28,17 @@ function portMapping(port, endPortPier) {
     return portMapping[port] || port;
 }
 
+function transPortMapping(transPort) {
+    const transPortMapping = {
+        "SONEPAT": "SONIPAT",
+        "INCHON": "INCHEON",
+        "LAT KRABANG": "LATKRABANG",
+        "CALCUTTA": "KOLKATA",
+        "BOMBAY": "MUMBAI",
+    };
+    return transPortMapping[transPort] || transPort;
+}
+
 function unitCode(unit) {
     const unitMapping = {
         "BAGS": "B2",
@@ -36,6 +48,7 @@ function unitCode(unit) {
         "BOTTLES": "B0",
         "BOXES": "BM",
         "BULKS": "VO",
+        "CASES": "18",
         "CAGES": "14",
         "CASKS": "19",
         "CANS": "15",
@@ -194,7 +207,7 @@ function processContainerTypes(containner_vgms) {
     const containerTypeMap = {
         '0': '20GP',
         '1': '40GP',
-        '2': '40HQ',
+        '2': '40HC',
         '3': '20FR',
         '4': '40FR',
         '5': '20RF',
@@ -206,7 +219,7 @@ function processContainerTypes(containner_vgms) {
         '11': '40TK',
         '12': '20HT',
         '13': '40HT',
-        '14': '45HQ',
+        '14': '45HC',
         '15': '20GD',
         '16': '40GD'
     };
@@ -260,10 +273,6 @@ function processContainerTypes(containner_vgms) {
         const containerCode = containerTypeMap[cType] || 'Unknown';
         const conSize = containerCode.slice(0, 2);
         let containerType = containerCode.slice(2);
-        if (containerType === "HQ") {
-            containerType = "GP";
-        }
-
         result.push({
             conSize,
             containerType,
@@ -291,177 +300,6 @@ ipcMain.handle('minimize-window', () => {
     }
 });
 
-// async function dowloadExcel() {
-//     try {
-//         await webWindow.webContents.executeJavaScript(`
-//         (async function() {
-//           const excelPost = document.querySelectorAll("a");
-//           const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("WK")); 
-
-//           for (const link of excelLink) {
-//             link.click();
-//             await new Promise(resolve => setTimeout(resolve, 5000));
-//             const links = Array.from(document.querySelectorAll("a"))
-//               .filter(a => a.textContent.endsWith(".xlsx"));
-//             if (links.length > 0) {
-//               links[0].click();
-//             }
-//           } 
-//         })();
-//       `);
-//     } catch (error) {
-//         console.error('Error executing JavaScript:', error);
-//     }
-// }
-
-// async function getLatestExcelFile() {
-//     const downloadsDir = path.join(__dirname, 'downloads');
-//     const files = fs.readdirSync(downloadsDir);
-//     const excelFiles = files.filter(file => file.endsWith('.xlsx'));
-//     if (excelFiles.length === 0) {
-//         return null;
-//     }
-//     const latestFile = excelFiles
-//         .map(file => ({
-//             name: file,
-//             time: fs.statSync(path.join(downloadsDir, file)).mtime
-//         }))
-//         .sort((a, b) => b.time - a.time)[0];
-
-//     return path.join(downloadsDir, latestFile.name);
-// }
-
-// async function convertExcel() {
-//     const latestFilePath = await getLatestExcelFile();
-
-//     if (!latestFilePath) {
-//         console.error('not found excel file');
-//         return;
-//     }
-
-//     const workbook = xlsx.readFile(latestFilePath);
-//     const sheetNames = workbook.SheetNames;
-//     const firstSheetName = sheetNames[0];
-//     const worksheet = workbook.Sheets[firstSheetName];
-//     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-//     const result = [];
-
-//     for (let j = 2; j < jsonData[0].length; j++) {
-//         for (let i = 4; i < jsonData.length; i++) {
-//             const row = jsonData[i];
-//             const shipData = row[j];
-//             let parts = [];
-//             if (typeof shipData === 'string') {
-//                 parts = shipData.split("\n");
-//             }
-//             //get shipName
-//             const shipName = parts[0];
-//             let route = '';
-//             let vessel = '';
-//             let voyage = '';
-//             if (typeof shipName === 'string') {
-//                 const match = shipName.match(/^([A-Z0-9/]+)\s+(.+?)\s+([A-Z]*\d+[A-Z]*)$/);
-//                 if (match) {
-//                     route = match[1].trim();
-//                     vessel = match[2].trim();
-//                     voyage = match[3].trim();
-//                 }
-//             }
-
-//             //get remark
-//             const remark = parts[1];
-//             let type = '';
-//             let dateDanger = '';
-//             let additionalRemark = '';
-//             if (typeof remark === 'string') {
-//                 if (remark.includes('非普货')) {
-//                     type = 'false';
-
-//                     const dateMatch = remark.match(/(\d+\/\d+)/);
-//                     if (dateMatch) {
-//                         dateDanger = dateMatch[0];
-//                     }
-//                 }
-//                 if (remark.includes('只接非普货')) {
-//                     type = 'true';
-//                 }
-//                 if (remark.includes('只接')) {
-//                     additionalRemark = remark.match(/只接[^）]*/)?.[0] || '';
-//                 }
-//             }
-
-//             //get date
-//             const datedata = jsonData[3][j];
-//             const date = datedata.split(" ")[1].replace(/[()]/g, '');
-//             const [day, month] = date.split('/');
-//             const formattedDate = new Date(2025, month - 1, day);
-
-//             if (shipName && remark && type !== '' && vessel !== '') {
-//                 result.push({ route, vessel, voyage, date, shipName, type, dateDanger, additionalRemark });
-//             }
-//         }
-//     }
-//     fs.writeFile('./data.txt', JSON.stringify(result, null, 2), (err) => {
-//         if (err) {
-//             console.error('Error writing to file', err);
-//         } else {
-//             console.log('Data written to file successfully');
-//         }
-//     });
-//     return result;
-// }
-
-// async function convertExcel2() {
-//     const latestFilePath = await getLatestExcelFile();
-//     const workbook = xlsx.readFile('./downloads/WK2-WK5.xlsx');
-//     const sheetNames = workbook.SheetNames;
-//     let excelData = [];
-
-//     const worksheet = workbook.Sheets[sheetNames[0]];
-//     console.log(sheetNames[0]);
-//     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
-//     const headers = jsonData[2];
-
-//     jsonData.slice(3).forEach(row => {
-//         for (let week = 0; week < jsonData.length / 5; week++) {
-//             const routeIndex = week * 5 + 1;
-//             const vesselIndex = week * 5 + 2;
-//             const voyageIndex = week * 5 + 3;
-//             const dateIndex = week * 5 + 4;
-
-//             const route = row[routeIndex];
-//             const vessel = row[vesselIndex];
-//             const voyage = row[voyageIndex];
-//             let date = row[dateIndex];
-//             if (typeof date === 'number') {
-//                 date = date.toString().replace('.', '/');
-//             }
-
-//             if (route && vessel && voyage && date) {
-//                 const shipName = `${route} ${vessel} ${voyage}`;
-//                 excelData.push({
-//                     route,
-//                     vessel,
-//                     voyage,
-//                     date,
-//                     shipName,
-//                     type: "false",
-//                     dateDanger: date
-//                 });
-//             }
-//         }
-//     });
-
-//     fs.writeFile('./data1.txt', JSON.stringify(excelData, null, 2), (err) => {
-//         if (err) {
-//             console.error('Error writing to file', err);
-//         } else {
-//             console.log('Data written to file successfully');
-//         }
-//     });
-//     return excelData;
-// }
-
 async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, endArea) {
     try {
         const response = await axios.get('https://vn.dadaex.cn/api/jackapi/test', {
@@ -480,11 +318,6 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
 
     } catch (error) {
         console.error('Error:', error.message);
-        await dialog.showMessageBox(null, {
-            type: 'error',
-            message: 'Error while getting vessel schedule',
-            buttons: ['OK']
-        });
         return null;
     }
 }
@@ -523,81 +356,22 @@ async function getMonthSchedule(startPort, endPort, endArea = '', vessel, voyage
     return null;
 }
 
-// async function fetchVesselSchedule(vessel, voyage) {
-//     try {
-//         vessel = vessel.replace(/ /g, '+');
-//         const code = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-vessel?vslNm=${vessel}`, {
-//             headers: {
-//                 'Accept': 'application/json, text/plain, */*',
-//                 'Accept-Language': 'en-US,en;q=0.9',
-//                 'Connection': 'keep-alive',
-//                 'Origin': 'https://www.ekmtc.com',
-//                 'Referer': 'https://www.ekmtc.com/',
-//                 'Sec-Fetch-Dest': 'empty',
-//                 'Sec-Fetch-Mode': 'cors',
-//                 'Sec-Fetch-Site': 'same-site',
-//                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
-//                 'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
-//                 'sec-ch-ua-mobile': '?0',
-//                 'sec-ch-ua-platform': '"Windows"',
-//                 'selected-profile': '{}',
-//                 'service-ctrcd': 'CN',
-//                 'service-lang': 'CHN',
-//                 'service-path': '#/schedule/vessel'
-//             }
-//         });
-//         console.log(code.data[0].cd);
-//         const response = await axios.get(`https://api.ekmtc.com/schedule/schedule/vessel/search-schedule?vslNm=${vessel}&vslCd=${code.data[0].cd}&vslVoy=${voyage}`, {
-//             headers: {
-//                 'Accept': 'application/json, text/plain, */*',
-//                 'Accept-Language': 'en-US,en;q=0.9',
-//                 'Connection': 'keep-alive',
-//                 'Origin': 'https://www.ekmtc.com',
-//                 'Referer': 'https://www.ekmtc.com/',
-//                 'Sec-Fetch-Dest': 'empty',
-//                 'Sec-Fetch-Mode': 'cors',
-//                 'Sec-Fetch-Site': 'same-site',
-//                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
-//                 'sec-ch-ua': '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
-//                 'sec-ch-ua-mobile': '?0',
-//                 'sec-ch-ua-platform': '"Windows"',
-//                 'selected-profile': '{}',
-//                 'service-ctrcd': 'CN',
-//                 'service-lang': 'CHN',
-//                 'service-path': '#/schedule/vessel'
-//             }
-//         });
-
-//         const shanghaiSchedules = response.data.vesselScheduleList.filter(schedule => schedule.portNm === 'SHANGHAI');
-//         const departureMonths = shanghaiSchedules.map(schedule => {
-//             const apoDate = schedule.dpoDt;
-//             return apoDate.substring(4, 6);
-//         });
-
-//         console.log(departureMonths[0]);
-//         return departureMonths[0];
-//     } catch (error) {
-//         console.error('Error fetching vessel schedule:', error);
-//         return null;
-//     }
-// }
-
 async function checkDateforBooking(vessel, voyage, cargoType) {
     try {
         const response = await axios.get(`https://www.dadaex.cn/api/vn/kmtc/getBookingKMTC`);
         // Kiểm tra xem response.data.data có tồn tại và là một mảng không
         if (!response.data.data.data || !Array.isArray(response.data.data.data)) {
             console.error('Invalid data format received:', response.data.data.data);
-        return null;
+            return null;
         }
-        
+
         const data = response.data.data.data;
-        const result = data.find(item => 
-            item.vessel === vessel && 
-            item.voyage === voyage && 
+        const result = data.find(item =>
+            item.vessel === vessel &&
+            item.voyage === voyage &&
             item.additionalRemark !== "只接非普货"
         );
-        console.log(result);
+        //console.log(result);
         return result ? result.dateNormal : null;
     } catch (error) {
         console.error('Error checking date for booking:', error);
@@ -608,29 +382,6 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 async function OrderKMTC() {
     console.log("OrderKMTC");
     const orders = await getOrderKMTC();
-    // const orders = [
-    //   {
-    //     "startPort": "SHANGHAI",
-    //     "transPort": "NINGBO",
-    //     "endPort": "NINGBO",
-    //     "vessel": "SITC QIMING",
-    //     "voyage": "2506S",
-    //     "shipName": "SHANGHAI YNY INT'L TRANSPORTATION CO.,LTD.",
-    //     "consigneeName": "PT.SANSAN SAUDARATEX JAYA ",
-    //     "notifierName": "PT. BINTANG SAMUDERA ANGKASA",
-    //     "cargoType": false,
-    //     "amount": "50",
-    //     "unit": "PALLETS",
-    //     "grossWeight": "15000.000",
-    //     "measurement": "40.000",
-    //     "name": "FABRIC",
-    //     "conAmount": 2,
-    //     "conSize": "40",
-    //     "conType": "FR",
-    //     "selfCon": false,
-    //     "santou": "N/M"
-    //   }
-    // ]
     const today = moment()
     for (const order of orders) {
         const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
@@ -721,7 +472,7 @@ async function playAllActions(order) {
     }
 
     const bookingWindow = new BrowserWindow({
-        width: 1500,
+        width: 1200,
         height: 800,
         webPreferences: {
             nodeIntegration: false,
@@ -862,52 +613,73 @@ async function playAllActions(order) {
             await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
             //type ship name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            console.log(order.shipName);
             const shipperParts = await cutText(order.shipName);
             console.log(shipperParts);
-            await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#shprCstEnm' }, 2000, bookingWindow);
+            await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: shipperParts.cutPart }, 1000);
             if (shipperParts.remaining) {
-                await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, bookingWindow);
+                await executeAction({ type: 'scroll-to-view', selector: '#shprCstEnm' }, 2000, bookingWindow);
+                await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+                await executeAction({ type: 'text', content: shipperParts.remaining }, 1000);
             }
             //type cnee name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
-            await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#cneCstEnm' }, 2000, bookingWindow);
+            await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: consigneeParts.cutPart }, 1000);
             if (consigneeParts.remaining) {
-                await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, bookingWindow);
+                await executeAction({ type: 'scroll-to-view', selector: '#cneCstAddr' }, 2000, bookingWindow);
+                await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+                await executeAction({ type: 'text', content: consigneeParts.remaining }, 1000);
             }
             //type notifier name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
-            await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#ntifCstEnm' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: notifierParts.cutPart }, 1000);
             if (notifierParts.remaining) {
-                await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, bookingWindow);
+                await executeAction({ type: 'scroll-to-view', selector: '#ntifCstAddr' }, 1000, bookingWindow);
+                await executeAction({ type: 'click', x: 380, y: 415 }, 1000, bookingWindow);
+                await executeAction({ type: 'text', content: notifierParts.remaining }, 1000);
             }
-            await executeAction({ type: 'html-input', selector: '#cnePicNm', content: "1" }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#cnePicNm' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: "1" }, 1000, bookingWindow);
             //type cnee name
-            await executeAction({ type: 'html-input', selector: '#cnePicTelNo', content: "1" }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#cnePicTelNo' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: "1" }, 1000, bookingWindow);
             //type cnee fax
-            await executeAction({ type: 'html-input', selector: '#cnePicFaxNo', content: "1" }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#cnePicFaxNo' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: "1" }, 1000, bookingWindow);
             //type cnee email
-            await executeAction({ type: 'html-input', selector: '#cnePicEmlAddr', content: "JASMINE@SFYF.CN" }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#cnePicEmlAddr' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: "JASMINE@SFYF.CN" }, 1000, bookingWindow);
             //select type danger or not
-            await new Promise(resolve => setTimeout(resolve, actionDelay));
-            if (order.cargoType === true) {
-                await bookingWindow.webContents.executeJavaScript(`
-                document.getElementById('chemicalY').click()
-            `)
-            } else {
-                await bookingWindow.webContents.executeJavaScript(`
-                    document.getElementById('chemicalN').click()
-                `)
-            }
+            // await new Promise(resolve => setTimeout(resolve, actionDelay));
+            // if (order.cargoType === true) {
+            //     await bookingWindow.webContents.executeJavaScript(`
+            //     document.getElementById('chemicalY').click()
+            // `)
+            // } else {
+            //     await bookingWindow.webContents.executeJavaScript(`
+            //         document.getElementById('chemicalN').click()
+            //     `)
+            // }
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input', selector: '#polShtmCd', content: order.transportTerms.origin }, 1000, bookingWindow);
             await executeAction({ type: 'html-input', selector: '#podShtmCd', content: order.transportTerms.destination }, 1000, bookingWindow);
             if (order.paymentType === true) {
                 await executeAction({ type: 'html-input', selector: '#frtPncCd', content: "C" }, 1000, bookingWindow);
                 await new Promise(resolve => setTimeout(resolve, 1000));
-                await executeAction({ type: 'html-input', selector: '#soNo', content: order.appointNumber }, 1000, bookingWindow);
+                await executeAction({ type: 'scroll-to-view', selector: '#soNo' }, 1000, bookingWindow);
+                await executeAction({ type: 'click', x: 985, y: 415 }, 1000, bookingWindow);
+                await executeAction({ type: 'text', content: order.appointNumber }, 1000, bookingWindow);
             }
             //type amount
             await new Promise(resolve => setTimeout(resolve, actionDelay));
@@ -923,7 +695,18 @@ async function playAllActions(order) {
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, actionDelay, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#autocomplete-form-input' }, 1000, bookingWindow);
+            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: order.name }, 1000, bookingWindow);
+            await bookingWindow.webContents.executeJavaScript(`
+                const buttons = document.querySelectorAll("button.list-group-item");
+                buttons.forEach(button => {
+                    if (button.textContent.includes("Direct Input")) {
+                        button.click();
+                    }
+                });
+            `)
+            await executeAction({ type: 'enter' }, 1000, bookingWindow);
             //select quantity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             for (let i = 0; i < order.containerInfo.containers.length; i++) {
@@ -941,7 +724,8 @@ async function playAllActions(order) {
                 const today = moment().format('YYYY.MM.DD');
                 await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, bookingWindow);
                 //click pick up place
-                await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 1000, bookingWindow);
+                await executeAction({ type: 'click', x: 925, y: 505 }, 1000, bookingWindow);
                 if (i < order.containerInfo.containers.length - 1) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementsByClassName('tbl_icon plus')[0].click()
@@ -950,17 +734,28 @@ async function playAllActions(order) {
             }
             //write santou
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#mrk_0' }, 2000, bookingWindow);
+            await executeAction({ type: 'click', x: 350, y: 420 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: order.santou }, 1000, bookingWindow);
 
             //write remark
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, bookingWindow);
+            await executeAction({ type: 'html-input', selector: '#dscr_0', content: ""}, 1000, bookingWindow);
+            await executeAction({ type: 'scroll-to-view', selector: '#dscr_0' }, 2000, bookingWindow);
+            await executeAction({ type: 'click', x: 700, y: 420 }, 1000, bookingWindow);
+            await executeAction({ type: 'text', content: order.name }, 1000, bookingWindow);
 
             //write transport
             if (order.transPort !== order.endPort) {
                 await new Promise(resolve => setTimeout(resolve, actionDelay));
-                await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S + " + order.transPort }, 1000, bookingWindow);
+                await executeAction({ type: 'scroll-to-view', selector: '#docmRmk' }, 2000, bookingWindow);
+                await executeAction({ type: 'click', x: 780, y: 420 }, 1000, bookingWindow);
+                await executeAction({ type: 'text', content: "T/S + " + transPortMapping(order.transPort) }, 1000, bookingWindow);
             }
+            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            await bookingWindow.webContents.executeJavaScript(`
+                document.getElementsByClassName('button blue lg mr5')[1].click();
+            `)
             await showToast(bookingWindow, 'Booking done', 'success');
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
@@ -980,7 +775,7 @@ async function playAllActions(order) {
 
 async function changeOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
-    if(!orders) {
+    if (!orders) {
         await dialog.showMessageBox(null, {
             type: 'error',
             message: 'Cannot find order',
@@ -1021,94 +816,94 @@ async function changeOrder(blNo) {
             //     message: 'Would you like to change order?'
             // });
             // if (response.response === 0) {
-                await changeWindow.webContents.executeJavaScript(`
+            await changeWindow.webContents.executeJavaScript(`
                     document.querySelector('a[onclick*="BOOKING_EDIT"]').click();
                 `);
-                await waitForLoadingToDisappear(60000, changeWindow);
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                console.log(order.shipName);
-                const shipperParts = await cutText(order.shipName);
-                console.log(shipperParts);
-                const shpr = await changeWindow.webContents.executeJavaScript(`
+            await waitForLoadingToDisappear(60000, changeWindow);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            console.log(order.shipName);
+            const shipperParts = await cutText(order.shipName);
+            console.log(shipperParts);
+            const shpr = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('shprCstEnm').value
                     `)
-                if (shpr !== shipperParts.cutPart) {
-                    await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Shipper name correct', 'info');
-                }
-                if (shipperParts.remaining) {
-                    const shprAddr = await changeWindow.webContents.executeJavaScript(` 
+            if (shpr !== shipperParts.cutPart) {
+                await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Shipper name correct', 'info');
+            }
+            if (shipperParts.remaining) {
+                const shprAddr = await changeWindow.webContents.executeJavaScript(` 
                         document.getElementById('shprCstAddr').value
                     `)
-                    if (shprAddr !== shipperParts.remaining) {
-                        await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
-                    } else {
-                        await showToast(changeWindow, 'Shipper address correct', 'info');
-                    }
+                if (shprAddr !== shipperParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Shipper address correct', 'info');
                 }
-                //type cnee name
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
-                const cne = await changeWindow.webContents.executeJavaScript(`
+            }
+            //type cnee name
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
+            const cne = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('cneCstEnm').value
                 `)
-                if (cne !== consigneeParts.cutPart) {
-                    await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Consignee name correct', 'info');
-                }
-                if (consigneeParts.remaining) {
-                    const cneAddr = await changeWindow.webContents.executeJavaScript(`
+            if (cne !== consigneeParts.cutPart) {
+                await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Consignee name correct', 'info');
+            }
+            if (consigneeParts.remaining) {
+                const cneAddr = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('cneCstAddr').value
                     `)
-                    if (cneAddr !== consigneeParts.remaining) {
-                        await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
-                    } else {
-                        await showToast(changeWindow, 'Consignee address correct', 'info');
-                    }
+                if (cneAddr !== consigneeParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Consignee address correct', 'info');
                 }
-                //type notifier name
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
-                const notifier = await changeWindow.webContents.executeJavaScript(`
+            }
+            //type notifier name
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
+            const notifier = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('ntifCstEnm').value
                 `)
-                if (notifier !== notifierParts.cutPart) {
-                    await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Notifier name correct', 'info');
-                }
-                if (notifierParts.remaining) {
-                    const notifierAddr = await changeWindow.webContents.executeJavaScript(`
+            if (notifier !== notifierParts.cutPart) {
+                await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Notifier name correct', 'info');
+            }
+            if (notifierParts.remaining) {
+                const notifierAddr = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('ntifCstAddr').value
                     `)
-                    if (notifierAddr !== notifierParts.remaining) {
-                        await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
-                    } else {
-                        await showToast(changeWindow, 'Notifier address correct', 'info');
-                    }
+                if (notifierAddr !== notifierParts.remaining) {
+                    await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Notifier address correct', 'info');
                 }
+            }
 
-                //type location
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const vessel = await changeWindow.webContents.executeJavaScript(`
+            //type location
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const vessel = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[30].value
                 `);
-                const voyage = await changeWindow.webContents.executeJavaScript(`
+            const voyage = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[31].value
                 `);
-                const endPort = await changeWindow.webContents.executeJavaScript(`
+            const endPort = await changeWindow.webContents.executeJavaScript(`
                     document.querySelectorAll('input')[33].value
                 `);
-                if (vessel === order.vessel && voyage === order.voyage && (endPort.includes(order.endPort) || endPort.includes(order.endPortPier))) {
-                    await showToast(changeWindow, 'Vessel correct', 'info');
-                } else {
-                    await executeAction({ type: 'html-click', selector: '.search_btn01' }, 1000, changeWindow);
-                    await new Promise(resolve => setTimeout(resolve, 5000));
-                    await waitForLoadingToDisappear(60000, changeWindow);
-                    //select port
-                    await changeWindow.webContents.executeJavaScript(`
+            if (vessel === order.vessel && voyage === order.voyage && (endPort.includes(order.endPort) || endPort.includes(order.endPortPier))) {
+                await showToast(changeWindow, 'Vessel correct', 'info');
+            } else {
+                await executeAction({ type: 'html-click', selector: '.search_btn01' }, 1000, changeWindow);
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                await waitForLoadingToDisappear(60000, changeWindow);
+                //select port
+                await changeWindow.webContents.executeJavaScript(`
                         let startPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
                         startPortInput.value = "${order.startPort}";
                         startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1129,9 +924,9 @@ async function changeOrder(blNo) {
                         startPortInput.dispatchEvent(enterEvent);
                         }, 1000);
                     `)
-                    await new Promise(resolve => setTimeout(resolve, 3000));
-                    //select end port
-                    await changeWindow.webContents.executeJavaScript(`
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                //select end port
+                await changeWindow.webContents.executeJavaScript(`
                         let endPortInput = document.querySelectorAll("#autocomplete-form-input")[2];
                         endPortInput.value = "${portMapping(order.endPort, order.endPortPier)}";
                         endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1152,48 +947,48 @@ async function changeOrder(blNo) {
                         endPortInput.dispatchEvent(enterEvent);
                         }, 1000);
                     `)
-                    //select vessel
-                    await new Promise(resolve => setTimeout(resolve, 3000));
-                    await changeWindow.webContents.executeJavaScript(`
+                //select vessel
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                await changeWindow.webContents.executeJavaScript(`
                         document.querySelectorAll('a.button.blue.sh')[0].click()
                     `)
-                    await waitForLoadingToDisappear(60000, changeWindow);
-                    await new Promise(resolve => setTimeout(resolve, 3000));
-                    await changeWindow.webContents.executeJavaScript(`
+                await waitForLoadingToDisappear(60000, changeWindow);
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                await changeWindow.webContents.executeJavaScript(`
                         if (document.getElementsByClassName('e-alert-set1-btn1').length > 0) {
                         document.getElementsByClassName('e-alert-set1-btn1')[0].click();
                         } 
                     `);
-                    //check voyage
-                    let monthBooking = null;
-                    if (order.endPort === "PORT KELANG") {
-                        monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
-                    } else {
-                        monthBooking = await getMonthSchedule(order.startPort, order.endPort, '', order.vessel, order.voyage);
-                    }
+                //check voyage
+                let monthBooking = null;
+                if (order.endPort === "PORT KELANG") {
+                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
+                } else {
+                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, '', order.vessel, order.voyage);
+                }
 
-                    if (monthBooking === null) {
-                        await dialog.showMessageBox(null, {
-                            type: 'error',
-                            message: 'Cannot find vessel schedule',
-                            buttons: ['OK']
-                        });
-                        return;
-                    }
-                    const currentMonth = moment().format('MM');
+                if (monthBooking === null) {
+                    await dialog.showMessageBox(null, {
+                        type: 'error',
+                        message: 'Cannot find vessel schedule',
+                        buttons: ['OK']
+                    });
+                    return;
+                }
+                const currentMonth = moment().format('MM');
 
-                    if (monthBooking > currentMonth) {
-                        for (let i = 0; i < monthBooking - currentMonth; i++) {
-                            await changeWindow.webContents.executeJavaScript(`
+                if (monthBooking > currentMonth) {
+                    for (let i = 0; i < monthBooking - currentMonth; i++) {
+                        await changeWindow.webContents.executeJavaScript(`
                                 document.getElementsByClassName('next')[0].click();
                             `);
-                            await new Promise(resolve => setTimeout(resolve, 3000));
-                            await waitForLoadingToDisappear(60000, changeWindow);
-                        }
+                        await new Promise(resolve => setTimeout(resolve, 3000));
+                        await waitForLoadingToDisappear(60000, changeWindow);
                     }
-                    await new Promise(resolve => setTimeout(resolve, 3000));
-                    //check color of vessel
-                    const color = await changeWindow.webContents.executeJavaScript(`
+                }
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                //check color of vessel
+                const color = await changeWindow.webContents.executeJavaScript(`
                     let links = document.querySelectorAll('a');
                     let foundColor = null;
                     async function checkVessel() {
@@ -1229,164 +1024,164 @@ async function changeOrder(blNo) {
                     };
                     checkVessel();
                 `);
-                    console.log(color);
-                    //click booking
-                    if (color === 'rgb(0, 131, 223)') {
-                        await new Promise(resolve => setTimeout(resolve, 5000));
-                        await changeWindow.webContents.executeJavaScript(`
+                console.log(color);
+                //click booking
+                if (color === 'rgb(0, 131, 223)') {
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    await changeWindow.webContents.executeJavaScript(`
                         Array.from(document.querySelectorAll("a.button.blue.lg"))
                             .filter(el => el.textContent.trim() === "Booking")[0].click();
                         `)
-                    }
                 }
-                //type amount
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const amount = await changeWindow.webContents.executeJavaScript(`
+            }
+            //type amount
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const amount = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('pkgQty').value
                 `)
-                if (amount !== order.amount) {
-                    await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Amount correct', 'info');
-                }
-                //select unit
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                console.log(order.unit);
-                console.log(unitCode(order.unit));
-                const unit = unitCode(order.unit);
-                console.log(unit);
-                const unitC = await changeWindow.webContents.executeJavaScript(`
+            if (amount !== order.amount) {
+                await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Amount correct', 'info');
+            }
+            //select unit
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            console.log(order.unit);
+            console.log(unitCode(order.unit));
+            const unit = unitCode(order.unit);
+            console.log(unit);
+            const unitC = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('pkgCd').value
                 `)
-                if (unit !== unitC) {
-                    await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Unit correct', 'info');
-                }
-                //type gross weight
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const grossWeight = await changeWindow.webContents.executeJavaScript(`
+            if (unit !== unitC) {
+                await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Unit correct', 'info');
+            }
+            //type gross weight
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const grossWeight = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('grsWt').value
                 `)
-                if (grossWeight !== order.grossWeight) {
-                    await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Gross weight correct', 'info');
-                }
-                //type measurement
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const measurement = await changeWindow.webContents.executeJavaScript(`
+            if (grossWeight !== order.grossWeight) {
+                await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Gross weight correct', 'info');
+            }
+            //type measurement
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const measurement = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('grsCbm').value
                 `)
-                if (measurement !== order.measurement) {
-                    await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Measurement correct', 'info');
-                }
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const name = await changeWindow.webContents.executeJavaScript(`
+            if (measurement !== order.measurement) {
+                await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Measurement correct', 'info');
+            }
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const name = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('autocomplete-form-input').value
                 `)
-                if (name !== order.name) {
-                    await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Commodity correct', 'info');
-                }
-                //container 
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                for (let i = 0; i < order.containerInfo.containers.length; i++) {
-                    const elementExists = await changeWindow.webContents.executeJavaScript(`
+            if (name !== order.name) {
+                await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Commodity correct', 'info');
+            }
+            //container 
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            for (let i = 0; i < order.containerInfo.containers.length; i++) {
+                const elementExists = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('cntrSzCd_${i}') !== null &&
                         document.getElementById('cntrTypCd_${i}') !== null &&
                         document.getElementById('cntrQty_${i}') !== null &&
                         document.getElementById('shprVanYn_${i}') !== null
                     `);
 
-                    if (!elementExists) {
-                        await changeWindow.webContents.executeJavaScript(`
+                if (!elementExists) {
+                    await changeWindow.webContents.executeJavaScript(`
                             document.getElementsByClassName('tbl_icon plus')[1].click()
                         `);
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
 
-                    const conSizeWeb = await changeWindow.webContents.executeJavaScript(`
+                const conSizeWeb = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('cntrSzCd_${i}').value
                     `)
-                    const conTypeWeb = await changeWindow.webContents.executeJavaScript(`
+                const conTypeWeb = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('cntrTypCd_${i}').value
                     `)
-                    const conQtyWeb = await changeWindow.webContents.executeJavaScript(`
+                const conQtyWeb = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('cntrQty_${i}').value
                     `)
-                    const selfConWeb = await changeWindow.webContents.executeJavaScript(`
+                const selfConWeb = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('shprVanYn_${i}').checked
                     `)
-                    const matchingContainer = order.containerInfo.containers.find(container =>
-                        container.conSize === conSizeWeb &&
-                        container.containerType === conTypeWeb &&
-                        container.quantity.toString() === conQtyWeb &&
-                        container.selfCon === selfConWeb
+                const matchingContainer = order.containerInfo.containers.find(container =>
+                    container.conSize === conSizeWeb &&
+                    container.containerType === conTypeWeb &&
+                    container.quantity.toString() === conQtyWeb &&
+                    container.selfCon === selfConWeb
+                );
+
+                if (!matchingContainer) {
+                    const unmappedContainer = order.containerInfo.containers.find(container =>
+                        !container.mapped
                     );
 
-                    if (!matchingContainer) {
-                        const unmappedContainer = order.containerInfo.containers.find(container =>
-                            !container.mapped
-                        );
-
-                        if (unmappedContainer) {
-                            await executeAction({ type: 'html-input', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
-                            await executeAction({ type: 'html-input', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
-                            await executeAction({ type: 'html-input', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
-                            if (unmappedContainer.selfCon !== selfConWeb) {
-                                await executeAction({ type: 'html-click', selector: `#shprVanYn_${i}` }, 1000, changeWindow);
-                            }
-                            const today = moment().format('YYYY.MM.DD');
-                            await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, changeWindow);
-                            await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, changeWindow);
-                            unmappedContainer.mapped = true;
+                    if (unmappedContainer) {
+                        await executeAction({ type: 'html-input', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
+                        if (unmappedContainer.selfCon !== selfConWeb) {
+                            await executeAction({ type: 'html-click', selector: `#shprVanYn_${i}` }, 1000, changeWindow);
                         }
-                    } else {
-                        matchingContainer.mapped = true;
-                        await showToast(changeWindow, `Container ${i + 1} correct`, 'info');
+                        const today = moment().format('YYYY.MM.DD');
+                        await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, changeWindow);
+                        unmappedContainer.mapped = true;
                     }
-                }
-                const allContainersMatched = order.containerInfo.containers.every(container => container.mapped);
-                if (allContainersMatched) {
-                    await showToast(changeWindow, 'All containers matched', 'success');
                 } else {
-                    await showToast(changeWindow, 'Some containers not matched', 'warning');
+                    matchingContainer.mapped = true;
+                    await showToast(changeWindow, `Container ${i + 1} correct`, 'info');
                 }
-                //write santou
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const santou = await changeWindow.webContents.executeJavaScript(`
+            }
+            const allContainersMatched = order.containerInfo.containers.every(container => container.mapped);
+            if (allContainersMatched) {
+                await showToast(changeWindow, 'All containers matched', 'success');
+            } else {
+                await showToast(changeWindow, 'Some containers not matched', 'warning');
+            }
+            //write santou
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const santou = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('mrk_0').value
                 `)
-                if (santou !== order.santou) {
-                    await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Mark & No correct', 'info');
-                }
-                //write remark
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                const remark = await changeWindow.webContents.executeJavaScript(`
+            if (santou !== order.santou) {
+                await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Mark & No correct', 'info');
+            }
+            //write remark
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const remark = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('dscr_0').value
                 `)
-                if (remark !== order.name) {
-                    await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
-                } else {
-                    await showToast(changeWindow, 'Remark correct', 'info');
-                }
-                //write transport
-                if (order.transPort !== order.endPort) {
-                    await new Promise(resolve => setTimeout(resolve, 2000));
-                    const transport = await changeWindow.webContents.executeJavaScript(`
+            if (remark !== order.name) {
+                await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
+            } else {
+                await showToast(changeWindow, 'Remark correct', 'info');
+            }
+            //write transport
+            if (order.transPort !== order.endPort) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const transport = await changeWindow.webContents.executeJavaScript(`
                         document.getElementById('docmRmk').value
                     `)
-                    if (transport !== "T/S " + order.transPort) {
-                        await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, changeWindow);
-                    } else {
-                        await showToast(changeWindow, 'Transport correct', 'info');
-                    }
+                if (transport !== "T/S " + order.transPort) {
+                    await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, changeWindow);
+                } else {
+                    await showToast(changeWindow, 'Transport correct', 'info');
+                }
                 // }
             }
         }

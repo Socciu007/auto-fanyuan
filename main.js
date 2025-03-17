@@ -118,7 +118,7 @@ app.whenReady().then(() => {
   });
 
   //get mouse position when press CommandOrControl+Shift+X
-  globalShortcut.register('CommandOrControl+Shift+X', () => {
+  globalShortcut.register('CommandOrControl+Shift+Q', () => {
     const mousePos = robot.getMousePos();
     console.log('Mouse position:', mousePos);
     BrowserWindow.getAllWindows().forEach(window => {
@@ -159,59 +159,43 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     const orders = await getOrderKMTC(ebNo);
     fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
     if(!orders) {
-      await dialog.showMessageBox({
-        type: 'error',
-        title: 'Error',
-        message: 'No order found'
-      });
+      console.log("No order found");
       return;
     }
     for (const order of orders) {
+      console.log(order.ebNo);
+      if(order.cargoType !== false){
+        console.log(order.cargoType);
+        continue;
+      }
       if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
-        await dialog.showMessageBox({
-          type: 'info',
-          title: 'Message',
-          message: 'No start port data'
-        });
-        return;
+        console.log("No start port data");
+        continue;
       }
       if(order.endPort === null || order.endPort === undefined || order.endPort === '') {
-        await dialog.showMessageBox({
-          type: 'info',
-          title: 'Message',
-          message: 'No end port data'
-        });
-        return;
+        console.log("No end port data");
+        continue;
       }
       if(order.vessel === null || order.vessel === undefined || order.vessel === '') {
-        await dialog.showMessageBox({
-          type: 'info',
-          title: 'Message',
-          message: 'No vessel data'
-        });
-        return;
+        console.log("No vessel data");
+        continue;
       }
       if(order.voyage === null || order.voyage === undefined || order.voyage === '') {
-        await dialog.showMessageBox({
-          type: 'info',
-          title: 'Message',
-          message: 'No voyage data'
-        });
-        return;
+        console.log("No voyage data");
+        continue;
       }
-      const today = moment()
-      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-      const datemoment = moment(date, "M/D");
-      if (today.isAfter(datemoment)) {
-        console.log("booking today", date);
-        await playAllActions(order);
-      } else {
-        await dialog.showMessageBox({
-          type: 'info',
-          title: 'Message',
-          message: 'Not open booking'
-        });
-      }
+      //const today = moment()
+      // const today = moment("2025-03-18");
+      // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
+      // const datemoment = moment(date, "M/D");
+      // if (today.isAfter(datemoment)) {
+      //   console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
+      //   //await playAllActions(order);
+      // } else {
+      //   console.log("Not open booking", date);
+      //   continue;
+      // }
+      await playAllActions(order);
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);
