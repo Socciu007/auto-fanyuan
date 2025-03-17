@@ -54,11 +54,6 @@ async function sendVGM() {
   const blNo = document.getElementById('blNo').value;
   const file = document.getElementById('file').files[0];
 
-  if (!blNo) {
-    alert('BL No. is required');
-    return;
-  }
-
   try {
     await window.electronAPI.sendVGM(blNo, file?.path);
     // const fileResult = await window.electronAPI.uploadFile(file.path);
@@ -71,11 +66,6 @@ async function submitSI() {
   const blNo = document.getElementById('blNo').value;
   const file = document.getElementById('file').files[0];
 
-  if (!blNo) {
-    alert('BL No. is required');
-    return;
-  }
-
   try {
     await window.electronAPI.submitSI(blNo, file?.path);
   } catch (error) {
@@ -85,10 +75,7 @@ async function submitSI() {
 
 async function manifest() {
   const blNo = document.getElementById('blNo').value;
-  // if(!blNo) {
-  //   alert('BL No. is required');
-  //   return;
-  // }
+
   try {
     await window.electronAPI.manifest(blNo);
   } catch (error) {
