@@ -263,10 +263,10 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
 
     await delay(3000);
     await autoLogin(window);
+    // await delay(3000);
+    // await searchBooking(window, blNo);
     await delay(3000);
-    await searchBooking(window, blNo);
-    await delay(3000);
-    await inputSIData(window, blNo, filePath);
+    await inputSIData(window);
 
     await delay(2000);
 
