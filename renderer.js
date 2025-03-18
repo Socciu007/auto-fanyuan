@@ -63,11 +63,11 @@ async function sendVGM() {
 }
 
 async function submitSI() {
-  const blNo = document.getElementById('blNo').value;
+  // const blNo = document.getElementById('blNo').value;
   const file = document.getElementById('file').files[0];
 
   try {
-    await window.electronAPI.submitSI(blNo, file?.path);
+    await window.electronAPI.submitSI(file?.path);
   } catch (error) {
     alert('Error: ' + error.message);
   }
