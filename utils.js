@@ -61,6 +61,7 @@ async function autoLogin(window) {
 
 async function searchBooking(window, blNo) {
   const searchActions = [
+    { type: 'html-click', selector: 'a.on' },
     { type: 'html-input', selector: '#kind', content: "02" },
     { type: 'html-input', selector: '#keyword', content: blNo },
     { type: 'html-click', selector: 'a.button.blue.sh' },
@@ -1060,6 +1061,34 @@ async function executeAction(action, delayTime, window = null) {
         console.log('click-in-iframe', action.selector);
         await delay(delayTime);
         break;
+      case 'search-tag-same-level':
+        if (!window) {
+          throw new Error('WebWindow is not created');
+        }
+        const result2 = await window.webContents.executeJavaScript(`
+          new Promise(async (resolve) => {
+            const tags = document.querySelectorAll('${action.selector}');
+            tags.forEach(tag => {
+              if (tag.innerText.includes('${action.text}')) {
+                const parentTag = tag.closest('${action.parentSelector}');
+                const tagToSearch = parentTag.querySelector('${action.tagToSearch}');
+                if (tagToSearch) {
+                  resolve(true);
+                }
+              }
+            });
+            resolve(false);
+          })
+        `);
+        if (result2) {
+          resolve(true);
+          await delay(delayTime);
+          break;
+        } else {
+          resolve(false);
+          await delay(delayTime);
+          break;
+        }
       case 'enter':
       robot.keyTap('enter');
       break;
@@ -1276,6 +1305,27 @@ async function inputElementInIframe(selector, content, legendText, window) {
   }
 }
 
+async function searchTagSameLevel(selector, parentSelector, selectorToSearch, legendText, window) {
+  if (!window) {
+    throw new Error('WebWindow is not created');
+  }
+  const result = await window.webContents.executeJavaScript(`
+    new Promise(async (resolve) => {
+      const tags = document.querySelectorAll('${selector}');
+      tags.forEach(tag => {
+        if (tag.innerText.includes('${legendText}')) {
+          const parentTag = tag.closest('${parentSelector}');
+          const tagToSearch = parentTag.querySelector('${selectorToSearch}');
+          if (tagToSearch) {
+            resolve(true);
+          }
+        }
+      });
+      resolve(false);
+    })
+  `);
+  return result;
+}
 
 module.exports = {
   autoLogin,
@@ -1285,5 +1335,6 @@ module.exports = {
   getCaptchacode,
   showToast,
   checkLogin,
-  inputElementInIframe
+  inputElementInIframe,
+  searchTagSameLevel
 }
