@@ -184,6 +184,13 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("No voyage data");
         continue;
       }
+      const hasInvalidContainerType = order.containerInfo.containers.some(container => 
+        container.containerType !== "GP" && container.containerType !== "HC"
+    );
+    if (hasInvalidContainerType) {
+        console.log("Container type is not allowed. Cannot place order.");
+        continue; 
+    }
       //const today = moment()
       // const today = moment("2025-03-18");
       // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);

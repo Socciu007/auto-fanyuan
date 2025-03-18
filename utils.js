@@ -112,7 +112,42 @@ async function executeAction(action, delayTime, window = null) {
       }
       console.log(`text ${action.content} success`);
       break;
-    // input text
+    case 'html-input-blur':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
+          new Promise(resolve => {
+          try {
+            const element = document.querySelector('${action.selector}');
+            console.log(element);
+            if (element) {
+              element.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
+
+              element.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
+              element.dispatchEvent(new Event('input', { bubbles: true }));
+              element.dispatchEvent(new Event('blur', { bubbles: true }));
+              element.dispatchEvent(new Event('change', { bubbles: true }));
+
+              // Trigger Angular/React/Vue change detection
+              const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+              element.dispatchEvent(evt);
+              // input.focus();
+            }
+              resolve(true);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        })
+        `, true);
+      console.log(`html-input-blur ${action.content} success`);
+      await delay(delayTime);
+      break;
     case 'scroll-to-view':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -136,8 +171,8 @@ async function executeAction(action, delayTime, window = null) {
         }
       })
       `, true);
-    console.log(`html-input ${action.content} success`);
-    await delay(delayTime);
+      console.log(`html-input ${action.content} success`);
+      await delay(delayTime);
       break;
     case 'html-input':
       if (!window) {
@@ -209,15 +244,6 @@ async function executeAction(action, delayTime, window = null) {
         `, true);
       console.log(`html-input-append ${action.content} success`);
       await delay(delayTime);
-      break;
-    // check url load
-    case 'check-url-load':
-      await new Promise((resolve) => {
-        window.webContents.on('did-finish-load', () => {
-          resolve();
-          console.log('URL load complete');
-        });
-      });
       break;
     // compare with text
     case 'html-compare':
@@ -759,14 +785,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'add-class-in-iframe':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log('click-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'add-class-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -862,14 +888,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-cell-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'change-style-in-iframe':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log('click-cell-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'change-style-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -954,14 +980,14 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-cell-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'find-element-in-iframe':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        await window.webContents.executeJavaScript(`
+      console.log('click-cell-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'find-element-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector, text) {
               try {
@@ -1057,16 +1083,16 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-in-iframe', action.selector);
-        await delay(delayTime);
-        break;
-      case 'enter':
+      console.log('click-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
+    case 'enter':
       robot.keyTap('enter');
       break;
-      default:
-        break;
-    }
-    await delay(delayTime);
+    default:
+      break;
+  }
+  await delay(delayTime);
 }
 
 // function showToast
@@ -1224,18 +1250,18 @@ function findElementInAllIframes(selector, legendText, window) {
 
   const iframes = document.getElementsByTagName('iframe');
   for (const iframe of iframes) {
-      const found = findElementInIframe(iframe, selector, legendText, window);
-      if (found) return { element: found, iframe };
+    const found = findElementInIframe(iframe, selector, legendText, window);
+    if (found) return { element: found, iframe };
 
-      try {
-          const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
-          for (const nestedIframe of nestedIframes) {
-              const nestedFound = findElementInIframe(nestedIframe, selector, legendText, window);
-              if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
-          }
-      } catch (err) {
-          console.error('Error accessing nested iframes:', err);
+    try {
+      const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+      for (const nestedIframe of nestedIframes) {
+        const nestedFound = findElementInIframe(nestedIframe, selector, legendText, window);
+        if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
       }
+    } catch (err) {
+      console.error('Error accessing nested iframes:', err);
+    }
   }
   return { element: null, iframe: null };
 }
