@@ -6,6 +6,7 @@ const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
+const cron = require('node-cron');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
@@ -149,9 +150,75 @@ app.on('window-all-closed', function () {
 
 
 
-// cron.schedule('* * * * *', () => {
-//   dowloadExcel();
-// });
+cron.schedule('* * * * * *', () => {
+  AutoOrder();
+});
+
+let isAutoOrder = false;
+
+async function AutoOrder() {
+  if(isAutoOrder) {
+    // console.log("AutoOrder already running");
+    return;
+  }
+  isAutoOrder = true;
+  try {
+    console.log("AutoOrder");
+    const orders = await getOrderKMTC("111");
+    fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
+    if(!orders) {
+      console.log("No order found");
+      return;
+    }
+    for (const order of orders) {
+      console.log(order.ebNo);
+      if(order.cargoType !== false){
+        console.log(order.cargoType);
+        continue;
+      }
+      if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
+        console.log("No start port data");
+        continue;
+      }
+      if(order.endPort === null || order.endPort === undefined || order.endPort === '') {
+        console.log("No end port data");
+        continue;
+      }
+      if(order.vessel === null || order.vessel === undefined || order.vessel === '') {
+        console.log("No vessel data");
+        continue;
+      }
+      if(order.voyage === null || order.voyage === undefined || order.voyage === '') {
+        console.log("No voyage data");
+        continue;
+      }
+      const hasInvalidContainerType = order.containerInfo.containers.some(container => 
+        container.containerType !== "GP" && container.containerType !== "HC"
+    );
+    if (hasInvalidContainerType) {
+        console.log("Container type is not allowed. Cannot place order.");
+        continue; 
+    }
+      const today = moment()
+      //const today = moment("2025-03-18");
+      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
+      const datemoment = moment(date, "M/D");
+      if (today.isAfter(datemoment)) {
+        console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
+       await playAllActions(order);
+      } else {
+        console.log("Not open booking", date);
+        continue;
+      }
+      //await playAllActions(order);
+    }
+  } catch (error) {
+    console.error('Error in order-kmtc:', error);
+  } finally {
+    isAutoOrder = false;
+    console.log("AutoOrder done");
+  }
+}
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
@@ -191,18 +258,18 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("Container type is not allowed. Cannot place order.");
         continue; 
     }
-      //const today = moment()
-      // const today = moment("2025-03-18");
-      // const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-      // const datemoment = moment(date, "M/D");
-      // if (today.isAfter(datemoment)) {
-      //   console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
-      //   //await playAllActions(order);
-      // } else {
-      //   console.log("Not open booking", date);
-      //   continue;
-      // }
-      await playAllActions(order);
+      const today = moment()
+      //const today = moment("2025-03-18");
+      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
+      const datemoment = moment(date, "M/D");
+      if (today.isAfter(datemoment)) {
+        console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
+        await playAllActions(order);
+      } else {
+        console.log("Not open booking", date);
+        continue;
+      }
+      //await playAllActions(order);
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);
