@@ -2,13 +2,12 @@ const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session,
 const path = require('node:path')
 const robot = require('robotjs');
 const axios = require('axios');
-const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, changeOrderStatus } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -17,6 +16,7 @@ const { loginAgency, goToManifest } = require('./manifest');
 
 let webWindow;
 let mainWindow;
+
 
 function createWindow() {
   console.log('app start', process.versions);
@@ -127,8 +127,8 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
-    await getJsondata1();
-    //dowloadExcel();
+    //await getJsondata1();
+    //await changeOrderStatus("FYAD000002-57736");
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
   });
@@ -150,9 +150,9 @@ app.on('window-all-closed', function () {
 
 
 
-cron.schedule('* * * * * *', () => {
-  AutoOrder();
-});
+// cron.schedule('* * * * *', () => {
+//   AutoOrder();
+// });
 
 let isAutoOrder = false;
 
@@ -171,9 +171,9 @@ async function AutoOrder() {
       return;
     }
     for (const order of orders) {
-      console.log(order.ebNo);
+      console.log("\n"+order.ebNo);
       if(order.cargoType !== false){
-        console.log(order.cargoType);
+        console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
       if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
@@ -205,7 +205,7 @@ async function AutoOrder() {
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
         console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
-       await playAllActions(order);
+        // await playAllActions(order);
       } else {
         console.log("Not open booking", date);
         continue;
@@ -216,7 +216,7 @@ async function AutoOrder() {
     console.error('Error in order-kmtc:', error);
   } finally {
     isAutoOrder = false;
-    console.log("AutoOrder done");
+    console.log("AutoOrder done \n");
   }
 }
 
@@ -232,7 +232,7 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     for (const order of orders) {
       console.log(order.ebNo);
       if(order.cargoType !== false){
-        console.log(order.cargoType);
+        console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
       if(order.startPort === null || order.startPort === undefined || order.startPort === '') {

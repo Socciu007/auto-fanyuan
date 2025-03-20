@@ -1,12 +1,14 @@
-const { app, BrowserWindow, ipcMain, clipboard, globalShortcut, screen, session, dialog } = require('electron')
+const { BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('node:path')
 const robot = require('robotjs');
 const axios = require('axios');
-const xlsx = require('xlsx');
 const fs = require('fs');
 const moment = require('moment');
 const nodemailer = require('nodemailer');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
+const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
+const wcf = new Wechatferry();
+wcf.start()
 
 function portMapping(port, endPortPier) {
     const portMapping = {
@@ -395,6 +397,7 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
                 if (loadingCount === 0) {
                     clearInterval(checkInterval);
                     resolve();
+                    console.log("loading disappeared");
                 } else if (Date.now() - startTime > timeout) {
                     clearInterval(checkInterval);
                     reject(new Error('Timeout waiting for loading to disappear'));
@@ -441,6 +444,24 @@ async function cutText(text, maxLength = 50) {
         cutPart,
         remaining: cleanText.substring(maxLength)
     };
+}
+
+async function changeOrderStatus(ebNo) {
+    try {
+        const response = await axios.post('https://www.dadaex.cn/api/seaOrder/changeStatus', {
+            ebNo: ebNo
+        });
+        if (response.status === 200) {
+            console.log('success:', response.data);
+            return true;
+        } else {
+            console.error('error:', response.status);
+            return false;
+        }
+    } catch (error) {
+        console.error('error:', error);
+        return false;
+    }
 }
 
 async function playAllActions(order) {
@@ -582,7 +603,7 @@ async function playAllActions(order) {
               console.log("close");
             }
           }
-          return false;
+          return foundColor;
         };
         checkVessel();
       `);
@@ -656,16 +677,40 @@ async function playAllActions(order) {
             const unit = unitCode(order.unit);
             await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 1000, bookingWindow);
             //type gross weight
-            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input-blur', selector: '#grsWt', content: order.grossWeight }, 1000, bookingWindow);
             //type measurement
-            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'scroll-to-view', selector: '#autocomplete-form-input' }, 1000, bookingWindow);
-            await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
-            await executeAction({
-                type: 'text', content: order.name
+            // await executeAction({ type: 'scroll-to-view', selector: '#autocomplete-form-input' }, 1000, bookingWindow);
+            // await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
+            // await executeAction({
+            //     type: 'text', content: order.name
+            //         .replace(/HS\s*(?:CODE)?:\s*\d{6,8}(?!\d)\s*/i, '')
+            //         .replace(/\b(\d{3})\s*(\d{3})[*\s]*\b/, '')
+            //         .replace(/(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i, '')
+            //         .replace(/(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i, '')
+            //         .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i, '')
+            //         .replace(/(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i, '')
+            //         .replace(/(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i, '')
+            //         .replace(/(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i, '')
+            //         .replace(/\*\*/g, '')
+            //         .replace(/\s+/g, ' ')
+            //         .trim()
+            // }, 1000, bookingWindow);
+            // await bookingWindow.webContents.executeJavaScript(`
+            //     const buttons = document.querySelectorAll("button.list-group-item");
+            //     buttons.forEach(button => {
+            //         if (button.textContent.includes("Direct Input")) {
+            //             button.click();
+            //         }
+            //     });
+            // `)
+            // await executeAction({ type: 'enter' }, 1000, bookingWindow);
+            await bookingWindow.webContents.executeJavaScript(`
+                let commodity = document.getElementById("autocomplete-form-input");
+                commodity.value = "${order.name
                     .replace(/HS\s*(?:CODE)?:\s*\d{6,8}(?!\d)\s*/i, '')
                     .replace(/\b(\d{3})\s*(\d{3})[*\s]*\b/, '')
                     .replace(/(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i, '')
@@ -676,17 +721,25 @@ async function playAllActions(order) {
                     .replace(/(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i, '')
                     .replace(/\*\*/g, '')
                     .replace(/\s+/g, ' ')
-                    .trim()
-            }, 1000, bookingWindow);
-            await bookingWindow.webContents.executeJavaScript(`
-                const buttons = document.querySelectorAll("button.list-group-item");
-                buttons.forEach(button => {
-                    if (button.textContent.includes("Direct Input")) {
-                        button.click();
+                    .trim().toLowerCase()}";
+                commodity.dispatchEvent(new Event("input", { bubbles: true }));
+                setTimeout(() => {
+                    let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
+                    let itemCount = dropdownItems.length;
+
+                    if (itemCount > 0) {
+                        let arrowDownTimes = itemCount;
+                        for (let i = 0; i < arrowDownTimes; i++) {
+                            setTimeout(() => {
+                                commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+                            }, 100);
+                        }
+                        setTimeout(() => {
+                            commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+                        }, 1000);
                     }
-                });
+                }, 1000);
             `)
-            await executeAction({ type: 'enter' }, 1000, bookingWindow);
             //select quantity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             for (let i = 0; i < order.containerInfo.containers.length; i++) {
@@ -726,26 +779,84 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, bookingWindow);
             }
 
-            await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await bookingWindow.webContents.executeJavaScript(`
-                document.getElementsByClassName('button blue lg mr5')[1].click();
-            `)
             const now = moment();
             if (now.hour() < 9) {
                 const target = moment().hour(9).minute(0).second(2);
                 const msToWait = target.diff(now);
                 console.log(`Đang đợi đến 9 giờ... (${msToWait / 1000} giây)`);
                 await new Promise(resolve => setTimeout(resolve, msToWait));
-                await waitForLoadingToDisappear(60000, bookingWindow);
-                await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-                await waitForLoadingToDisappear(60000, bookingWindow);
-                await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                await showToast(bookingWindow, 'Booking done', 'success');
             }
+            // await new Promise(resolve => setTimeout(resolve, actionDelay));
+            // await bookingWindow.webContents.executeJavaScript(`
+            //     document.getElementsByClassName('button blue lg mr5')[1].click();
+            // `)
+            // await waitForLoadingToDisappear(60000, bookingWindow);
+            // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+            // await waitForLoadingToDisappear(60000, bookingWindow);
+            // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+            await showToast(bookingWindow, 'Booking done', 'success');
 
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
+            await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
+            const color = await bookingWindow.webContents.executeJavaScript(`
+                let retryCount = 0;
+                const maxRetries = 2;
+
+                async function checkVessel() {
+
+                let links = document.querySelectorAll('a');
+                let foundColor = null;
+
+                for (let i = 0; i < links.length; i++) {
+                    foundColor = window.getComputedStyle(links[i]).color;
+
+                    if (foundColor === 'rgb(0, 131, 223)') {
+                    links[i].click();
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+
+                    const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
+                    const visibleElements = vesselName.filter(el => {
+                        const rect = el.getBoundingClientRect();
+                        const style = window.getComputedStyle(el);
+                        return el.offsetParent !== null &&
+                        rect.width > 0 && rect.height > 0 &&
+                        style.display !== 'none' &&
+                        style.visibility !== 'hidden' &&
+                        style.opacity !== '0';
+                    });
+                        console.log(foundColor)
+                    if (visibleElements.length > 1) {
+                        console.log(visibleElements[1].innerText);
+                        
+                        if (visibleElements[1].innerText.includes('${order.routeCode}')) {
+                        console.log("found vessel");
+                        return foundColor;
+                        }
+                    }
+                    }
+                }
+
+                if (retryCount < maxRetries) {
+                    retryCount++;
+                    let nextPageButton = document.getElementsByClassName('next')[0]
+                    if (nextPageButton) {
+                    nextPageButton.click();
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    return checkVessel();
+                    } else {
+                    console.log("not found next page");
+                    return false;
+                    }
+                }
+
+                console.log("tried 3 times but not found");
+                return false;
+                }
+
+                checkVessel();
+            `)
         } else {
             console.log("not found vessel");
             // const waitAndExecute = async () => {
@@ -768,7 +879,7 @@ async function playAllActions(order) {
 
             // Không đợi hành động này hoàn thành
             //waitAndExecute().catch(console.error);
-            
+
         }
     } catch (error) {
         console.error('Error in playAllActions2:', error);
@@ -835,7 +946,7 @@ async function changeOrder(blNo) {
                     document.getElementById('shprCstEnm').value
                     `)
             if (shpr !== shipperParts.cutPart) {
-                await executeAction({ type: 'html-input', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Shipper name correct', 'info');
             }
@@ -844,7 +955,7 @@ async function changeOrder(blNo) {
                         document.getElementById('shprCstAddr').value
                     `)
                 if (shprAddr !== shipperParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Shipper address correct', 'info');
                 }
@@ -856,7 +967,7 @@ async function changeOrder(blNo) {
                     document.getElementById('cneCstEnm').value
                 `)
             if (cne !== consigneeParts.cutPart) {
-                await executeAction({ type: 'html-input', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Consignee name correct', 'info');
             }
@@ -865,7 +976,7 @@ async function changeOrder(blNo) {
                         document.getElementById('cneCstAddr').value
                     `)
                 if (cneAddr !== consigneeParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Consignee address correct', 'info');
                 }
@@ -877,7 +988,7 @@ async function changeOrder(blNo) {
                     document.getElementById('ntifCstEnm').value
                 `)
             if (notifier !== notifierParts.cutPart) {
-                await executeAction({ type: 'html-input', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Notifier name correct', 'info');
             }
@@ -886,7 +997,7 @@ async function changeOrder(blNo) {
                         document.getElementById('ntifCstAddr').value
                     `)
                 if (notifierAddr !== notifierParts.remaining) {
-                    await executeAction({ type: 'html-input', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Notifier address correct', 'info');
                 }
@@ -1047,7 +1158,7 @@ async function changeOrder(blNo) {
                     document.getElementById('pkgQty').value
                 `)
             if (amount !== order.amount) {
-                await executeAction({ type: 'html-input', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#pkgQty', content: order.amount }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Amount correct', 'info');
             }
@@ -1061,7 +1172,7 @@ async function changeOrder(blNo) {
                     document.getElementById('pkgCd').value
                 `)
             if (unit !== unitC) {
-                await executeAction({ type: 'html-input', selector: '#pkgCd', content: unit }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Unit correct', 'info');
             }
@@ -1071,7 +1182,7 @@ async function changeOrder(blNo) {
                     document.getElementById('grsWt').value
                 `)
             if (grossWeight !== order.grossWeight) {
-                await executeAction({ type: 'html-input', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt', content: order.grossWeight }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Gross weight correct', 'info');
             }
@@ -1081,7 +1192,7 @@ async function changeOrder(blNo) {
                     document.getElementById('grsCbm').value
                 `)
             if (measurement !== order.measurement) {
-                await executeAction({ type: 'html-input', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Measurement correct', 'info');
             }
@@ -1090,7 +1201,7 @@ async function changeOrder(blNo) {
                     document.getElementById('autocomplete-form-input').value
                 `)
             if (name !== order.name) {
-                await executeAction({ type: 'html-input', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Commodity correct', 'info');
             }
@@ -1482,5 +1593,6 @@ module.exports = {
     getOrderKMTC,
     playAllActions,
     changeOrder,
-    checkDateforBooking
+    checkDateforBooking,
+    changeOrderStatus
 }
