@@ -625,7 +625,7 @@ async function executeAction(action, delayTime, window = null) {
               const iframes = document.getElementsByTagName('iframe');
               for (const iframe of iframes) {
                 const found = findElementInIframe(iframe, selector);
-                console.log('found: ', found);
+                // console.log('found: ', found);
                 if (found) return { element: found, iframe };
       
                 // Tìm trong các iframe lồng nhau (cấp 2)
@@ -1109,13 +1109,10 @@ async function executeAction(action, delayTime, window = null) {
         if (result2) {
           resolve(true);
           await delay(delayTime);
-          break;
         } else {
           resolve(false);
           await delay(delayTime);
-          break;
         }
-      case 'enter':
       console.log('click-in-iframe', action.selector);
       await delay(delayTime);
       break;
