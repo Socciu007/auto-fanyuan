@@ -7,8 +7,8 @@ const moment = require('moment');
 const nodemailer = require('nodemailer');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
-const wcf = new Wechatferry();
-wcf.start()
+// const wcf = new Wechatferry();
+// wcf.start()
 
 function portMapping(port, endPortPier) {
     const portMapping = {
@@ -475,11 +475,6 @@ async function playAllActions(order) {
     }
 
     if (monthBooking === null) {
-        await dialog.showMessageBox(null, {
-            type: 'error',
-            message: 'Cannot find vessel schedule',
-            buttons: ['OK']
-        });
         return;
     }
 
@@ -683,45 +678,9 @@ async function playAllActions(order) {
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            // await executeAction({ type: 'scroll-to-view', selector: '#autocomplete-form-input' }, 1000, bookingWindow);
-            // await executeAction({ type: 'click', x: 880, y: 415 }, 1000, bookingWindow);
-            // await executeAction({
-            //     type: 'text', content: order.name
-            //         .replace(/HS\s*(?:CODE)?:\s*\d{6,8}(?!\d)\s*/i, '')
-            //         .replace(/\b(\d{3})\s*(\d{3})[*\s]*\b/, '')
-            //         .replace(/(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i, '')
-            //         .replace(/(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i, '')
-            //         .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i, '')
-            //         .replace(/(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i, '')
-            //         .replace(/(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i, '')
-            //         .replace(/(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i, '')
-            //         .replace(/\*\*/g, '')
-            //         .replace(/\s+/g, ' ')
-            //         .trim()
-            // }, 1000, bookingWindow);
-            // await bookingWindow.webContents.executeJavaScript(`
-            //     const buttons = document.querySelectorAll("button.list-group-item");
-            //     buttons.forEach(button => {
-            //         if (button.textContent.includes("Direct Input")) {
-            //             button.click();
-            //         }
-            //     });
-            // `)
-            // await executeAction({ type: 'enter' }, 1000, bookingWindow);
             await bookingWindow.webContents.executeJavaScript(`
                 let commodity = document.getElementById("autocomplete-form-input");
-                commodity.value = "${order.name
-                    .replace(/HS\s*(?:CODE)?:\s*\d{6,8}(?!\d)\s*/i, '')
-                    .replace(/\b(\d{3})\s*(\d{3})[*\s]*\b/, '')
-                    .replace(/(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i, '')
-                    .replace(/(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i, '')
-                    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i, '')
-                    .replace(/(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i, '')
-                    .replace(/(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i, '')
-                    .replace(/(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i, '')
-                    .replace(/\*\*/g, '')
-                    .replace(/\s+/g, ' ')
-                    .trim().toLowerCase()}";
+                commodity.value = "${order.name}";
                 commodity.dispatchEvent(new Event("input", { bubbles: true }));
                 setTimeout(() => {
                     let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
@@ -794,69 +753,70 @@ async function playAllActions(order) {
             // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
             // await waitForLoadingToDisappear(60000, bookingWindow);
             // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-            await showToast(bookingWindow, 'Booking done', 'success');
+            // await changeOrderStatus(order.ebNo);
+            // await showToast(bookingWindow, 'Booking done', 'success');
 
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
-            await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
+            // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
-            const color = await bookingWindow.webContents.executeJavaScript(`
-                let retryCount = 0;
-                const maxRetries = 2;
+            // const color = await bookingWindow.webContents.executeJavaScript(`
+            //     let retryCount = 0;
+            //     const maxRetries = 2;
 
-                async function checkVessel() {
+            //     async function checkVessel() {
 
-                let links = document.querySelectorAll('a');
-                let foundColor = null;
+            //     let links = document.querySelectorAll('a');
+            //     let foundColor = null;
 
-                for (let i = 0; i < links.length; i++) {
-                    foundColor = window.getComputedStyle(links[i]).color;
+            //     for (let i = 0; i < links.length; i++) {
+            //         foundColor = window.getComputedStyle(links[i]).color;
 
-                    if (foundColor === 'rgb(0, 131, 223)') {
-                    links[i].click();
-                    await new Promise(resolve => setTimeout(resolve, 3000));
+            //         if (foundColor === 'rgb(0, 131, 223)') {
+            //         links[i].click();
+            //         await new Promise(resolve => setTimeout(resolve, 3000));
 
-                    const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
-                    const visibleElements = vesselName.filter(el => {
-                        const rect = el.getBoundingClientRect();
-                        const style = window.getComputedStyle(el);
-                        return el.offsetParent !== null &&
-                        rect.width > 0 && rect.height > 0 &&
-                        style.display !== 'none' &&
-                        style.visibility !== 'hidden' &&
-                        style.opacity !== '0';
-                    });
-                        console.log(foundColor)
-                    if (visibleElements.length > 1) {
-                        console.log(visibleElements[1].innerText);
+            //         const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
+            //         const visibleElements = vesselName.filter(el => {
+            //             const rect = el.getBoundingClientRect();
+            //             const style = window.getComputedStyle(el);
+            //             return el.offsetParent !== null &&
+            //             rect.width > 0 && rect.height > 0 &&
+            //             style.display !== 'none' &&
+            //             style.visibility !== 'hidden' &&
+            //             style.opacity !== '0';
+            //         });
+            //             console.log(foundColor)
+            //         if (visibleElements.length > 1) {
+            //             console.log(visibleElements[1].innerText);
                         
-                        if (visibleElements[1].innerText.includes('${order.routeCode}')) {
-                        console.log("found vessel");
-                        return foundColor;
-                        }
-                    }
-                    }
-                }
+            //             if (visibleElements[1].innerText.includes('${order.routeCode}')) {
+            //             console.log("found vessel");
+            //             return foundColor;
+            //             }
+            //         }
+            //         }
+            //     }
 
-                if (retryCount < maxRetries) {
-                    retryCount++;
-                    let nextPageButton = document.getElementsByClassName('next')[0]
-                    if (nextPageButton) {
-                    nextPageButton.click();
-                    await waitForLoadingToDisappear(60000, bookingWindow);
-                    return checkVessel();
-                    } else {
-                    console.log("not found next page");
-                    return false;
-                    }
-                }
+            //     if (retryCount < maxRetries) {
+            //         retryCount++;
+            //         let nextPageButton = document.getElementsByClassName('next')[0]
+            //         if (nextPageButton) {
+            //         nextPageButton.click();
+            //         await waitForLoadingToDisappear(60000, bookingWindow);
+            //         return checkVessel();
+            //         } else {
+            //         console.log("not found next page");
+            //         return false;
+            //         }
+            //     }
 
-                console.log("tried 3 times but not found");
-                return false;
-                }
+            //     console.log("tried 3 times but not found");
+            //     return false;
+            //     }
 
-                checkVessel();
-            `)
+            //     checkVessel();
+            // `)
         } else {
             console.log("not found vessel");
             // const waitAndExecute = async () => {
@@ -887,18 +847,14 @@ async function playAllActions(order) {
     } finally {
         bookingWindow.webContents.removeAllListeners();
         console.log("booking done");
-        //bookingWindow.close();
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        bookingWindow.close();
     }
 }
 
 async function changeOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
     if (!orders) {
-        await dialog.showMessageBox(null, {
-            type: 'error',
-            message: 'Cannot find order',
-            buttons: ['OK']
-        });
         return;
     }
     const order = orders[0];
@@ -1086,11 +1042,6 @@ async function changeOrder(blNo) {
                 }
 
                 if (monthBooking === null) {
-                    await dialog.showMessageBox(null, {
-                        type: 'error',
-                        message: 'Cannot find vessel schedule',
-                        buttons: ['OK']
-                    });
                     return;
                 }
                 const currentMonth = moment().format('MM');
@@ -1338,11 +1289,6 @@ async function cancelBooking(blNo) {
 async function checkingOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
     if (!orders) {
-        await dialog.showMessageBox(null, {
-            type: 'error',
-            message: 'Cannot find orders',
-            buttons: ['OK']
-        });
         return;
     }
     const order = orders[0];
@@ -1411,13 +1357,6 @@ async function checkingOrder(blNo) {
             await showToast(checkingWindow, 'Container found', 'success');
         } else {
             console.log("no data");
-            const response = await dialog.showMessageBox({
-                type: 'question',
-                buttons: ['Yes', 'No'],
-                defaultId: 1,
-                title: 'Check Order in KMTC',
-                message: 'No container data found. Would you like check order in KMTC?'
-            });
             if (response.response === 0) {
                 checkingWindow.loadURL('https://www.ekmtc.com/index.html#/working/progress');
                 await new Promise(resolve => setTimeout(resolve, 2000));

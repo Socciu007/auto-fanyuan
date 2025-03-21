@@ -150,7 +150,7 @@ app.on('window-all-closed', function () {
 
 
 
-// cron.schedule('* * * * *', () => {
+// cron.schedule('*/5 * * * *', () => {
 //   AutoOrder();
 // });
 
@@ -205,7 +205,7 @@ async function AutoOrder() {
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
         console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
-        // await playAllActions(order);
+        await playAllActions(order);
       } else {
         console.log("Not open booking", date);
         continue;
