@@ -128,7 +128,7 @@ app.whenReady().then(() => {
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
     //await getJsondata1();
-    //await changeOrderStatus("FYAD000002-57736");
+    //await changeOrderStatus("FYAD000001-57735", "系统已自动订舱", true);
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
   });
@@ -264,7 +264,7 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
         console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
-        await playAllActions(order);
+        //await playAllActions(order);
       } else {
         console.log("Not open booking", date);
         continue;

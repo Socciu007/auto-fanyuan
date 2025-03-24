@@ -446,11 +446,16 @@ async function cutText(text, maxLength = 50) {
     };
 }
 
-async function changeOrderStatus(ebNo) {
+async function changeOrderStatus(ebNo, remarkSpe, status) {
     try {
-        const response = await axios.post('https://www.dadaex.cn/api/seaOrder/changeStatus', {
-            ebNo: ebNo
-        });
+        let requestBody = {
+            ebNo: ebNo,
+            remarkSpe: remarkSpe
+        };
+        if (status) {
+            requestBody.status = "2";
+        }
+        const response = await axios.post('https://www.dadaex.cn/api/seaOrder/changeStatus', requestBody);
         if (response.status === 200) {
             console.log('success:', response.data);
             return true;
@@ -677,6 +682,7 @@ async function playAllActions(order) {
             //type measurement
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
+            //type commodity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await bookingWindow.webContents.executeJavaScript(`
                 let commodity = document.getElementById("autocomplete-form-input");
@@ -742,7 +748,7 @@ async function playAllActions(order) {
             if (now.hour() < 9) {
                 const target = moment().hour(9).minute(0).second(2);
                 const msToWait = target.diff(now);
-                console.log(`Đang đợi đến 9 giờ... (${msToWait / 1000} giây)`);
+                console.log(`waiting for 9am... (${msToWait / 1000} seconds)`);
                 await new Promise(resolve => setTimeout(resolve, msToWait));
             }
             // await new Promise(resolve => setTimeout(resolve, actionDelay));
@@ -753,13 +759,14 @@ async function playAllActions(order) {
             // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
             // await waitForLoadingToDisappear(60000, bookingWindow);
             // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-            // await changeOrderStatus(order.ebNo);
+            //await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
             // await showToast(bookingWindow, 'Booking done', 'success');
 
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
             // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
+            await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
             // const color = await bookingWindow.webContents.executeJavaScript(`
             //     let retryCount = 0;
             //     const maxRetries = 2;
@@ -1147,12 +1154,33 @@ async function changeOrder(blNo) {
             } else {
                 await showToast(changeWindow, 'Measurement correct', 'info');
             }
+            //type commodity
             await new Promise(resolve => setTimeout(resolve, 2000));
             const name = await changeWindow.webContents.executeJavaScript(`
                     document.getElementById('autocomplete-form-input').value
                 `)
             if (name !== order.name) {
-                await executeAction({ type: 'html-input-blur', selector: '#autocomplete-form-input', content: order.name }, 2000, changeWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+                    let commodity = document.getElementById("autocomplete-form-input");
+                    commodity.value = "${order.name}";
+                    commodity.dispatchEvent(new Event("input", { bubbles: true }));
+                    setTimeout(() => {
+                        let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
+                        let itemCount = dropdownItems.length;
+    
+                        if (itemCount > 0) {
+                            let arrowDownTimes = itemCount;
+                            for (let i = 0; i < arrowDownTimes; i++) {
+                                setTimeout(() => {
+                                    commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+                                }, 100);
+                            }
+                            setTimeout(() => {
+                                commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+                            }, 1000);
+                        }
+                    }, 1000);
+                `)
             } else {
                 await showToast(changeWindow, 'Commodity correct', 'info');
             }
@@ -1198,15 +1226,16 @@ async function changeOrder(blNo) {
                     );
 
                     if (unmappedContainer) {
-                        await executeAction({ type: 'html-input', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
-                        await executeAction({ type: 'html-input', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
-                        await executeAction({ type: 'html-input', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input-blur', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input-blur', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
+                        await executeAction({ type: 'html-input-blur', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
                         if (unmappedContainer.selfCon !== selfConWeb) {
                             await executeAction({ type: 'html-click', selector: `#shprVanYn_${i}` }, 1000, changeWindow);
                         }
                         const today = moment().format('YYYY.MM.DD');
-                        await executeAction({ type: 'html-input', selector: '#pcupReqDt_' + i, content: today }, 1000, changeWindow);
-                        await executeAction({ type: 'html-input', selector: '#pcupCyNm_' + i, content: "Changzhu Xinhuchang Intrn'l Container Co" }, 2000, changeWindow);
+                        await executeAction({ type: 'html-input-blur', selector: '#pcupReqDt_' + i, content: today }, 1000, changeWindow);
+                        await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 1000, changeWindow);
+                        await executeAction({ type: 'click', x: 925, y: 505 }, 1000, changeWindow);
                         unmappedContainer.mapped = true;
                     }
                 } else {
@@ -1226,7 +1255,7 @@ async function changeOrder(blNo) {
                     document.getElementById('mrk_0').value
                 `)
             if (santou !== order.santou) {
-                await executeAction({ type: 'html-input', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#mrk_0', content: order.santou }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Mark & No correct', 'info');
             }
@@ -1236,7 +1265,7 @@ async function changeOrder(blNo) {
                     document.getElementById('dscr_0').value
                 `)
             if (remark !== order.name) {
-                await executeAction({ type: 'html-input', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: order.name }, 1000, changeWindow);
             } else {
                 await showToast(changeWindow, 'Remark correct', 'info');
             }
@@ -1247,7 +1276,7 @@ async function changeOrder(blNo) {
                         document.getElementById('docmRmk').value
                     `)
                 if (transport !== "T/S " + order.transPort) {
-                    await executeAction({ type: 'html-input', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, changeWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, changeWindow);
                 } else {
                     await showToast(changeWindow, 'Transport correct', 'info');
                 }
