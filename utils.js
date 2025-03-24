@@ -404,6 +404,7 @@ async function executeAction(action, delayTime, window = null) {
           new Promise((resolve) => {
             try {
               const element = document.querySelector('${action.selector}');
+              console.log('element: ', element);
               if (element) {
                 element.scrollIntoView({ 
                   behavior: 'smooth', 
@@ -1116,6 +1117,39 @@ async function executeAction(action, delayTime, window = null) {
       console.log('click-in-iframe', action.selector);
       await delay(delayTime);
       break;
+    case 'add-value-all-element':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
+        new Promise(async (resolve) => {
+          try {
+            const elements = document.querySelectorAll('${action.selectorParent}');
+            for (const element of elements) {
+              setTimeout(() => {
+                element.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                console.log('element: ', element);
+                element.querySelector('${action.selectorChild}').value = '${action.value}';
+                element.querySelector('${action.selectorChild}').dispatchEvent(new Event('input', { bubbles: true }));
+                element.querySelector('${action.selectorChild}').dispatchEvent(new Event('change', { bubbles: true }));
+                const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
+                element.querySelector('${action.selectorChild}').dispatchEvent(inputEvent);
+              }, 1000);
+            }
+            resolve(true);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        })
+      `, true);
+      console.log('add-value-all-element: ', action.selectorParent, action.selectorChild, action.value);
+      await delay(delayTime);
+      break;
     case 'enter':
       robot.keyTap('enter');
       break;
@@ -1354,6 +1388,26 @@ async function searchTagSameLevel(selector, parentSelector, selectorToSearch, le
   return result;
 }
 
+async function addValueAllElement(selectorParent, selectorChild, value, window, delayTime = 1000) {
+  if (!window) {
+    throw new Error('WebWindow is not created');
+  }
+  window.webContents.executeJavaScript(`
+    new Promise(async (resolve) => {
+      const elements = document.querySelectorAll('${selectorParent}');
+      for (const element of elements) {
+        element.querySelector('${selectorChild}').value = '${value}';
+        element.querySelector('${selectorChild}').dispatchEvent(new Event('input', { bubbles: true }));
+        element.querySelector('${selectorChild}').dispatchEvent(new Event('change', { bubbles: true }));
+        const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
+        element.querySelector('${selectorChild}').dispatchEvent(inputEvent);
+        resolve(true);
+      }
+    })
+  `, true);
+  await delay(delayTime);
+}
+
 module.exports = {
   autoLogin,
   executeAction,
@@ -1363,5 +1417,6 @@ module.exports = {
   showToast,
   checkLogin,
   inputElementInIframe,
-  searchTagSameLevel
+  searchTagSameLevel,
+  addValueAllElement
 }
