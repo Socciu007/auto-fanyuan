@@ -404,6 +404,7 @@ async function executeAction(action, delayTime, window = null) {
           new Promise((resolve) => {
             try {
               const element = document.querySelector('${action.selector}');
+              console.log('element: ', element);
               if (element) {
                 element.scrollIntoView({ 
                   behavior: 'smooth', 
