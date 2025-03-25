@@ -90,9 +90,23 @@ async function getVGMData(blNo, filePath) {
     }
 }
 
+async function checkVGMComplete(window) {
+  const bkNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 1}, 500, window);
+  const blNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 2}, 500, window);
+  const isComplete = await executeAction({ type: 'get-text', selector: `div#docs00_tt_${bkNo.innerText}_${blNo.innerText} p.title.text_left`}, 500, window);
+  return isComplete === 'Completed';
+}
+
 async function inputVGM(window, blNo, filePath) {
     try {
-      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
+      //check if VGM is complete
+      const isComplete = await checkVGMComplete(window);
+      if (isComplete) {
+        await showToast(window, 'VGM is complete', 'success');
+        return;
+      }
+      
+      await executeAction({ type: 'html-click-2', selector: 'a.link'}, 500, window);
   
       const vgmDataList = await getVGMData(blNo, filePath);
       if (!vgmDataList) {
