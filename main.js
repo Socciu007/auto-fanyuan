@@ -20,57 +20,6 @@ let mainWindow;
 
 function createWindow() {
   console.log('app start', process.versions);
-  //MSK window
-  // webWindow = new BrowserWindow({
-  //   width: 1500,
-  //   height: 800,
-  //   webPreferences: {
-  //     preload: path.join(__dirname, 'preload.js'),
-  //     nodeIntegration: false,
-  //     contextIsolation: true
-  //   },
-  // });
-
-  // // 加载URL
-  // webWindow.loadURL('https://www.ekmtc.com/index.html#/common/notice')
-  // //webWindow.loadURL('https://www.ekmtc.com/index.html#/schedule/leg')
-  // // 阻止下载新窗口
-  // session.defaultSession.on('will-download', (event, item, webContents) => {
-  //   const downloadDir = path.join(__dirname, 'downloads');
-  //   const filePath = path.join(downloadDir, item.getFilename());
-
-  //   if (!fs.existsSync(downloadDir)) {
-  //     fs.mkdirSync(downloadDir);
-  //   }
-
-  //   if (fs.existsSync(filePath)) {
-  //     console.log(`File ${item.getFilename()} already exists. Download canceled.`);
-  //     item.cancel();
-  //     return;
-  //   }
-
-  //   item.setSavePath(filePath);
-
-  //   item.once('done', async (event, state) => {
-  //     if (state === 'completed') {
-  //       console.log('Download successfully');
-  //       const lastedName = path.basename(filePath);
-  //       let data;
-  //       if (lastedName.includes("-")) {
-  //         data = await convertExcel2();
-  //       } else {
-  //         data = await convertExcel();
-  //       }
-  //       try {
-  //         await axios.post('https://vn.dadaex.cn/api/binapi/open-date-kmtc', data);
-  //       } catch (error) {
-  //         console.error('Error in send data to server:', error.response.data);
-  //       }
-  //     } else {
-  //       console.log(`Download failed: ${state}`);
-  //     }
-  //   });
-  // });
   // Create the browser window.
   mainWindow = new BrowserWindow({
     width: 800,
@@ -150,7 +99,11 @@ app.on('window-all-closed', function () {
 
 
 
-// cron.schedule('*/5 * * * *', () => {
+// cron.schedule('45 8 * * *', () => {
+//   AutoOrder();
+// });
+
+// cron.schedule('5,10,15,20,25,30,35,40,45,50,55 9-17 * * *', () => {
 //   AutoOrder();
 // });
 
@@ -251,6 +204,10 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("No voyage data");
         continue;
       }
+      if(order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
+        console.log("Full booking");
+        continue;
+      }
       const hasInvalidContainerType = order.containerInfo.containers.some(container => 
         container.containerType !== "GP" && container.containerType !== "HC"
     );
@@ -264,7 +221,7 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
         console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
-        //await playAllActions(order);
+        await playAllActions(order);
       } else {
         console.log("Not open booking", date);
         continue;

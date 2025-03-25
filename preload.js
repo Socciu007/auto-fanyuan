@@ -20,4 +20,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cancelBooking: (blNo) => ipcRenderer.invoke('cancel-booking', blNo),
   checkingOrder: (blNo) => ipcRenderer.invoke('checking-order', blNo),
   changeOrder: (blNo) => ipcRenderer.invoke('change-order', blNo),
+  sendEmail: (data) => ipcRenderer.send('send-email', data),
+  receiveEmailStatus: (callback) => {
+      ipcRenderer.on('email-sent', (event, message) => callback(message));
+      ipcRenderer.on('email-error', (event, message) => callback(message));
+  },
+  setEmailData: (callback) => ipcRenderer.on('set-email-data', (event, data) => callback(data))
 });

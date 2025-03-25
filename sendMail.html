@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Sender</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            width: 500px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        textarea#subject {
+            height: 40px;
+            resize: vertical;
+        }
+
+        textarea#text {
+            height: 180px;
+            resize: vertical;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px;
+            border: none;
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        p#status {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: bold;
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Send Mail</h2>
+        <label>To:</label>
+        <input type="text" id="to">
+
+        <label>Subject:</label>
+        <textarea id="subject" rows="2"></textarea>
+
+        <label>Text:</label>
+        <textarea id="text" rows="5"></textarea>
+
+        <button id="sendEmail">Send Mail</button>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        window.electronAPI.setEmailData((data) => {
+            console.log("set email data");
+            document.getElementById('to').value = data.to;
+            document.getElementById('subject').value = data.subject;
+            document.getElementById('text').value = data.text;
+        });
+
+        // send email
+        document.getElementById('sendEmail').addEventListener('click', () => {
+            const emailData = {
+                to: document.getElementById('to').value,
+                subject: document.getElementById('subject').value,
+                text: document.getElementById('text').value
+            };
+            window.electronAPI.sendEmail(emailData);
+        });
+
+        // receive email status
+        window.electronAPI.receiveEmailStatus((message) => {
+            document.getElementById('status').innerText = message;
+        });
+    </script>
+</body>
+
+</html>
