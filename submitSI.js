@@ -786,7 +786,7 @@ async function inputSIData(window, blNo) {
     const textDes = getCTypeCount(siData.containers, siData.cargo.amount, pkgCdValue.innerText);
     const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]'}, 500, window);
     await executeAction({ type: 'html-click', selector: 'button.layer_close'}, 500, window);
-    siData.name = (siData.name + '\n\n' + textAgent.innerText)
+    siData.name = (textDes + '\n\n' + siData.name + '\n\n' + textAgent.innerText)
       .split('\n')
       .filter((line, index, arr) => arr.indexOf(line) === index || line.trim() === '')
       .reduce((acc, line) => {
