@@ -423,6 +423,7 @@ async function executeAction(action, delayTime, window = null) {
             }
           })
         `);
+      console.log('html-click', action.selector);
       await delay(delayTime);
       break;
     // search and click with text
@@ -522,48 +523,100 @@ async function executeAction(action, delayTime, window = null) {
                   block: 'center',
                   inline: 'nearest'
                 });
-                return element.innerHTML
-                  .replace(/<br\\/?>/gi, '\\n')
-                  .replace(/\\s+\\n/g, '\\n')
-                  .replace(/\\n\\s+/g, '\\n')
-                  .trim();
+                return {
+                  innerText: element?.innerHTML
+                    ?.replace(/<br\\/?>/gi, '\\n')
+                    ?.replace(/\\s+\\n/g, '\\n')
+                    ?.replace(/\\n\\s+/g, '\\n')
+                    ?.trim(),
+                  value: element?.value
+                    ?.replace(/\\s+\\n/g, '\\n')
+                    ?.replace(/\\n\\s+/g, '\\n')
+                    ?.trim()
+                };
               }
-              return '';
+              return {
+                innerText: '',
+                value: ''
+              };
             } catch (err) {
               console.error('Get text error:', err);
-              return '';
+              return {
+                innerText: '',
+                value: ''
+              };
             }
           })()
         `);
       return text;
-    case 'get-text-2':
+    // get text in index
+    case 'get-text-index':
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      const text2 = await window.webContents.executeJavaScript(`
+      const text3 = await window.webContents.executeJavaScript(`
           (async () => {
             try {
-              const element = document.querySelector('${action.selector}');
-              if (element) {
-                element.scrollIntoView({ 
-                  behavior: 'smooth', 
-                  block: 'center',
-                  inline: 'nearest'
-                });
-                return element.value
-                  .replace(/\\s+\\n/g, '\\n')
-                  .replace(/\\n\\s+/g, '\\n')
-                  .trim();
+              const element = document.querySelectorAll('${action.selector}');
+              if (element && element.length > ${action.index - 1}) {
+                return {
+                  innerText: element[${action.index - 1}]?.innerText
+                    ?.replace(/\\s+\\n/g, '\\n')
+                    ?.replace(/\\n\\s+/g, '\\n')
+                    ?.trim(),
+                  value: element[${action.index - 1}]?.value
+                    ?.replace(/\\s+\\n/g, '\\n')
+                    ?.replace(/\\n\\s+/g, '\\n')
+                    ?.trim()
+                };
               }
-              return '';
+              return {
+                innerText: '',
+                value: ''
+              };
             } catch (err) {
               console.error('Get text error:', err);
-              return '';
-            }
+              return {
+                innerText: '',
+                value: ''
+              };
+            } 
           })()
         `);
-      return text2;
+      return text3;
     // search and input
+    case 'get-text-value-in-select-option':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const textValue = await window.webContents.executeJavaScript(`
+        (async () => {
+          try {
+            const element = document.querySelector('${action.selector}');
+            const option = Array.from(element.options).find(opt => 
+              opt.value.replace(':', '').toUpperCase() === '${action.text}'.toUpperCase() || opt.innerText.toUpperCase() === '${action.text}'.toUpperCase()
+            );
+            if (option) {
+              return {
+                innerText: option.innerText,
+                value: option.value
+              };
+            } else {
+              return {
+                innerText: '',
+                value: ''
+              };
+            }
+          } catch (err) {
+            console.error('Get text error:', err);
+            return {
+              innerText: '',
+              value: ''
+            };
+          }
+        })()
+      `, true);
+      return textValue;
     case 'html-search-input':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1088,32 +1141,32 @@ async function executeAction(action, delayTime, window = null) {
         console.log('click-in-iframe', action.selector);
         await delay(delayTime);
         break;
-      case 'search-tag-same-level':
-        if (!window) {
-          throw new Error('WebWindow is not created');
-        }
-        const result2 = await window.webContents.executeJavaScript(`
-          new Promise(async (resolve) => {
-            const tags = document.querySelectorAll('${action.selector}');
-            tags.forEach(tag => {
-              if (tag.innerText.includes('${action.text}')) {
-                const parentTag = tag.closest('${action.parentSelector}');
-                const tagToSearch = parentTag.querySelector('${action.tagToSearch}');
-                if (tagToSearch) {
-                  resolve(true);
-                }
+    case 'search-tag-same-level':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const result2 = await window.webContents.executeJavaScript(`
+        new Promise(async (resolve) => {
+          const tags = document.querySelectorAll('${action.selector}');
+          tags.forEach(tag => {
+            if (tag.innerText.includes('${action.text}')) {
+              const parentTag = tag.closest('${action.parentSelector}');
+              const tagToSearch = parentTag.querySelector('${action.tagToSearch}');
+              if (tagToSearch) {
+                resolve(true);
               }
-            });
-            resolve(false);
-          })
-        `);
-        if (result2) {
-          resolve(true);
-          await delay(delayTime);
-        } else {
+            }
+          });
           resolve(false);
-          await delay(delayTime);
-        }
+        })
+      `);
+      if (result2) {
+        resolve(true);
+        await delay(delayTime);
+      } else {
+        resolve(false);
+        await delay(delayTime);
+      }
       console.log('click-in-iframe', action.selector);
       await delay(delayTime);
       break;

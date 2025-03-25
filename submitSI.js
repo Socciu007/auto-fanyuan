@@ -1,11 +1,10 @@
-const { executeAction, showToast, searchBooking, searchTagSameLevel } = require('./utils');
+const { executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay } = require('./utils');
 const XLSX = require('xlsx');
 
 
 async function getSIData(blNo, filePath) {
   try {
-    let siData = {};
-    siData = {
+    let siData = {
       shContact: {},
       cneContact: {},
       ntifContact: {}
@@ -30,7 +29,6 @@ async function getSIData(blNo, filePath) {
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
         siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
         const trimmedAddress = contact.address?.replace(/\n+$/, '');
-        // siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Address`] = masterExtra ? `${masterExtra}\n${trimmedAddress}` : trimmedAddress;
 
         // handle address longer than 5 lines
         let addressLines = trimmedAddress?.split('\n') || [];
@@ -66,6 +64,7 @@ async function getSIData(blNo, filePath) {
         amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
         volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
         hscode: order.goods[0].hscode?.slice(0, 6),
+        unit: order.goods[0].unit,
       }
       let shantou = order.goods.map(good => good.shantou).join('\n');
       let name = order.goods.map(good => good.name).join('\n')
@@ -100,6 +99,13 @@ async function getSIData(blNo, filePath) {
               siData.currency = match[1].toUpperCase();
               siData.value = match[2].replace(/\.?0+$/, '');
             }
+          }
+        }
+      } else {
+        if (order.tdRemark) {
+          const taxNumber = extractTaxNumber(order.tdRemark);
+          if (taxNumber) {
+            siData.tax = taxNumber;
           }
         }
       }
@@ -187,6 +193,7 @@ async function getSIDatas() {
           amount: seaOrder.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
           volume: seaOrder.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
           hscode: seaOrder.goods[0].hscode?.slice(0, 6),
+          unit: seaOrder.goods[0].unit,
         }
         let shantou = seaOrder.goods.map(good => good.shantou).join('\n');
         let name = seaOrder.goods.map(good => good.name).join('\n')
@@ -223,6 +230,13 @@ async function getSIDatas() {
               }
             }
           }
+        } else {
+          if (seaOrder.tdRemark) {
+            const taxNumber = extractTaxNumber(seaOrder.tdRemark);
+            if (taxNumber) {
+              siData.tax = taxNumber;
+            }
+          }
         }
         siDatas.push(siData);
       }
@@ -235,6 +249,17 @@ async function getSIDatas() {
   }
 }
 
+function extractTaxNumber(text) {
+  // find tax number
+  const taxNumberPattern = /\b\d{10}\b/;
+  const match = text.match(taxNumberPattern);
+  
+  if (match) {
+    return match[0];
+  } else {
+    return null;
+  }
+}
 
 function formatGoods(shantou, name) {
   let goods = [];
@@ -450,40 +475,43 @@ async function inputSIDatas(window) {
         await showToast(window, `${siData.blNo}: SI data has been confirmed!`, 'success');
         continue;
       }
-    // input Cargo Information
-      const inputActions1 = [
+
+      const gotoSIInterface = [
         { type: 'html-click-2', selector: 'a', text: siData.blNo.slice(4)},
         { type: 'html-click', selector: 'input#agreea1'},
         { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm'},
-        // notice the difference port
-        { type: 'html-compare', selector: '#porPlcNm', content: siData.startPortData.startPortalias, field: 'Place of Receipt'},
-        { type: 'html-compare', selector: '#polPortNm', content: siData.startPortData.startPortalias, field: 'Port of Loading'},
-        { type: 'html-compare', selector: '#podPortNm', content: siData.purposePortData.purposePortalias, field: 'Port of Discharge'},
-        { type: 'html-compare', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias, field: 'Place of Delivery'},
-        // input Shipper/Consignee/Notify Information
+      ]
+      for (const action of gotoSIInterface) {
+        await executeAction(action, 500, window);
+      }
+
+      await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 500, window);
+
+      const inputPorts = [
+        {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias},
+        {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias},
+        {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias},
+        {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias},
+      ]
+      for (const action of inputPorts) {
+        await executeAction(action, 500, window);
+      }
+
+      const inputAddress = [
         { type: 'html-input', selector: '#shprCstEnm', content: siData.shContact.master},
         { type: 'html-input', selector: '#shprCstAddr', content: siData.shContact.address, blur: true},
         { type: 'html-input', selector: '#cneCstEnm', content: siData.cneContact.master},
         { type: 'html-input', selector: '#cneCstAddr', content: siData.cneContact.address},
         { type: 'html-input', selector: '#ntifCstEnm', content: siData.ntifContact.master},
         { type: 'html-input', selector: '#ntifCstAddr', content: siData.ntifContact.address},
-
-      // input cargo information
-        { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
-        { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
-        { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
-        { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode},
-      ];
-      for (const action of inputActions1) {
-        if (action.type === 'html-compare') {
-          await executeAction(action, 1000, window);
-        } else {
+      ]
+      for (const action of inputAddress) {
         await executeAction(action, 500, window);
       }
-      }
 
+      // input contact information if the purpose port is India
       if (siData.purposePortData?.purposePortalias?.includes('INDIA')) {
-        const actions = [
+        const inputContact = [
           // shipper
           { type: 'html-input', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
           { type: 'html-input', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
@@ -508,15 +536,18 @@ async function inputSIDatas(window) {
           { type: 'html-input', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
           { type: 'html-input', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax},
           { type: 'html-input', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
-          
-          // INDIA info
+        ]
+        for (const action of inputContact) {
+          await executeAction(action, 500, window);
+        }
+        const inputIndia = [
           { type: 'html-input', selector: '#iecNo', content: siData.cneContact?.contact?.cin},
           { type: 'html-input', selector: '#ntifPanNo', content: siData.cneContact?.contact?.panNo},
           { type: 'html-input', selector: '#panNo', content: siData.cneContact?.contact?.panNo},
           { type: 'html-input', selector: '#invValCurCd', content: siData.currency},
           { type: 'html-input', selector: '#invValExp', content: siData.value},
         ]
-        for (const action of actions) {
+        for (const action of inputIndia) {
           await executeAction(action, 500, window);
         }
       }
@@ -525,20 +556,40 @@ async function inputSIDatas(window) {
       if(siData.cneContact?.contact?.tax) {
         await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.cneContact?.contact?.tax}, 500, window);
       }
+
+      // input cargo information
+      const inputCargo = [
+        { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
+        { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
+        { type: 'html-search-input', selector: '#pkgCd', text: siData.cargo.unit},
+        { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
+        { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode},
+      ];
+      for (const action of inputCargo) {
+        await executeAction(action, 500, window);
+      }
+
       // input containers
       await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
       for (let i = 0; i < siData.containers.length; i++) {
-        const inputActions2 = [
-          { type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true},
-          { type: 'html-click', selector: `#e-alert-set2-btn1`},
-          { type: 'html-click', selector: `#rfSelect_0`},
-          { type: 'html-click', selector: `.button.lg.blue.font_16`},
-          { type: 'html-input', selector: `#sealNo_${i}`, content: siData.containers[i].sealNUb},
-          { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
-          { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
-        ];
-        for (const action of inputActions2) {
-          await executeAction(action, 1000, window);
+        await executeAction({ type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
+        if (siData.containers[i].cType === 5 || siData.containers[i].cType === 6) {
+          const selectRFInfo = [
+            { type: 'html-click', selector: `#e-alert-set2-btn1`},
+            { type: 'html-click', selector: `#rfSelect_0`},
+            { type: 'html-click', selector: `.button.lg.blue.font_16`},
+          ]
+          for (const action of selectRFInfo) {
+            await executeAction(action, 1000, window);
+          }
+          const inputContainer = [
+            { type: 'html-input', selector: `#sealNo_${i}`, content: siData.containers[i].sealNUb},
+            { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
+            { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
+          ]
+          for (const action of inputContainer) {
+            await executeAction(action, 500, window);
+          }
         }
       }
       // click Auto Say button
@@ -550,8 +601,7 @@ async function inputSIDatas(window) {
       // process siData.goods
       const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]'}, 500, window);
       await executeAction({ type: 'html-click', selector: 'button.layer_close'}, 500, window);
-      const textDes = await executeAction({ type: 'get-text-2', selector: '#dscr_0'}, 500, window);
-      siData.name = (textDes + '\n\n' + siData.name + '\n\n' + textAgent)
+      siData.name = (siData.name + '\n\n' + textAgent.innerText)
         .split('\n')
         .filter((line, index, arr) => arr.indexOf(line) === index || line.trim() === '')
         .reduce((acc, line) => {
@@ -561,6 +611,13 @@ async function inputSIDatas(window) {
           acc.push(line);
           return acc;
         }, [])
+        .map((line, index) => {
+          // if the first line and ctype is 5 or 6, add 'RF' to the line
+          if (index === 0 && (siData.goods[0].cType === 5 || siData.goods[0].cType === 6)) {
+            return line + 'RF';
+          }
+          return line;
+        })
         .join('\n')
         .replace(/\n+$/, '');
       siData.goods = formatGoods(siData.shantou.split('\n'), siData.name.split('\n'));
@@ -591,18 +648,19 @@ async function inputSIDatas(window) {
 
 async function inputSIData(window, blNo) {
   try {
+    await searchBooking(window, blNo);
+
     const siData = await getSIData(blNo);
     if (!siData) {
       throw new Error('SI data not found');
     }
-    console.log('siData: ', siData);
-    // return;
-    const gotoSIIntreface = [
+
+    const gotoSIInterface = [
       { type: 'html-click-2', selector: 'a', text: blNo.slice(4)},
       { type: 'html-click', selector: 'input#agreea1'},
       { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm'},
     ]
-    for (const action of gotoSIIntreface) {
+    for (const action of gotoSIInterface) {
       await executeAction(action, 500, window);
     }
 
@@ -629,19 +687,10 @@ async function inputSIData(window, blNo) {
     for (const action of inputAddress) {
       await executeAction(action, 500, window);
     }
-    // input cargo information
-    const inputCargo = [
-      { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
-      { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
-      { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
-      { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode},
-    ];
-    for (const action of inputCargo) {
-      await executeAction(action, 500, window);
-    }
 
+    // input contact information if the purpose port is India
     if (siData.purposePortData?.purposePortalias?.includes('INDIA')) {
-      const actions = [
+      const inputContact = [
         // shipper
         { type: 'html-input', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
         { type: 'html-input', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
@@ -666,37 +715,65 @@ async function inputSIData(window, blNo) {
         { type: 'html-input', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
         { type: 'html-input', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax},
         { type: 'html-input', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
-        
-        // INDIA info
+      ]
+      for (const action of inputContact) {
+        await executeAction(action, 500, window);
+      }
+      const inputIndia = [
         { type: 'html-input', selector: '#iecNo', content: siData.cneContact?.contact?.cin},
         { type: 'html-input', selector: '#ntifPanNo', content: siData.cneContact?.contact?.panNo},
         { type: 'html-input', selector: '#panNo', content: siData.cneContact?.contact?.panNo},
         { type: 'html-input', selector: '#invValCurCd', content: siData.currency},
         { type: 'html-input', selector: '#invValExp', content: siData.value},
       ]
-      for (const action of actions) {
+      for (const action of inputIndia) {
         await executeAction(action, 500, window);
       }
     }
+
     //tax
     await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
     if(siData.cneContact?.contact?.tax) {
       await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.cneContact?.contact?.tax}, 500, window);
     }
+    
+    // input cargo information
+    const inputCargo = [
+      { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
+      { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
+      { type: 'html-search-input', selector: '#pkgCd', text: siData.cargo.unit},
+      { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
+      { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode},
+    ];
+    for (const action of inputCargo) {
+      await executeAction(action, 500, window);
+    }
+
+    const pkgCdValue = await executeAction({ type: 'get-text-value-in-select-option', selector: '#pkgCd', text: siData.cargo.unit}, 500, window);
+
     // input containers
     await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
     for (let i = 0; i < siData.containers.length; i++) {
-      const inputActions2 = [
-        { type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true},
-        { type: 'html-click', selector: 'a#e-alert-set2-btn1'},
-        { type: 'html-click', selector: '#rfSelect_0'},
-        { type: 'html-click', selector: '.button.lg.blue.font_16'},
+      await executeAction({ type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
+      console.log(siData.containers[i].cType === 5 || siData.containers[i].cType === 6);
+      if (siData.containers[i].cType === 5 || siData.containers[i].cType === 6) {
+        const selectRFInfo = [
+          { type: 'html-click', selector: 'a#e-alert-set2-btn1'},
+          { type: 'html-click', selector: '#rfSelect_0'},
+          { type: 'html-click', selector: '.button.lg.blue.font_16'},
+        ];
+        for (const action of selectRFInfo) {
+          await executeAction(action, 1000, window);
+        }
+      }
+      
+      const inputContainer = [
         { type: 'html-input', selector: `#sealNo_${i}`, content: siData.containers[i].sealNUb},
         { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
         { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
-      ];
-      for (const action of inputActions2) {
-        await executeAction(action, 1000, window);
+      ]
+      for (const action of inputContainer) {
+        await executeAction(action, 500, window);
       }
     }
     // click Auto Say button
@@ -706,10 +783,10 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.code}, 500, window);
 
     // process siData.goods
+    const textDes = getCTypeCount(siData.containers, siData.cargo.amount, pkgCdValue.innerText);
     const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]'}, 500, window);
     await executeAction({ type: 'html-click', selector: 'button.layer_close'}, 500, window);
-    const textDes = await executeAction({ type: 'get-text-2', selector: '#dscr_0'}, 500, window);
-    siData.name = (textDes + '\n\n' + siData.name + '\n\n' + textAgent)
+    siData.name = (siData.name + '\n\n' + textAgent.innerText)
       .split('\n')
       .filter((line, index, arr) => arr.indexOf(line) === index || line.trim() === '')
       .reduce((acc, line) => {
@@ -744,6 +821,42 @@ async function inputSIData(window, blNo) {
     await showToast(window, 'Error while inputting SI data: ' + '${error.message}', 'error');
     console.error('inputSIData error:', error);
   }
+}
+
+function getCTypeCount(containers, amount, unit) {
+  let cTypeCount = {}
+  const cTypeDirt = {
+    "0": `20'GP`,
+    "1": `40'GP`,
+    "2": `40'HQ`,
+    "3": `20'FR`,
+    "4": `40'FR`,
+    "5": `20'RF`,
+    "6": `40'RF`,
+    "7": `20'OT`,
+    "8": `40'OT`,
+    "9": `40'OH`,
+    "10": `20'TK`,
+    "11": `40'TK`,
+    "12": `20'HT`,
+    "13": `40'HT`,
+    "14": `45'HQ`,
+    "15": `20'GD`,
+    "16": `40'GD`
+  };
+  for (let i = 0; i < containers.length; i++) {
+    const cType = containers[i].cType;
+    if (cTypeCount[cType]) {
+      cTypeCount[cType]++;
+    } else {
+      cTypeCount[cType] = 1;
+    }
+  }
+  let result = {}
+  for (const [key, count] of Object.entries(cTypeCount)) {
+    result[key] = `${count}X${cTypeDirt[key]}`;
+  }
+  return Object.values(result).join('\n')+ `\n${amount}${unit}`;
 }
 
 module.exports = {
