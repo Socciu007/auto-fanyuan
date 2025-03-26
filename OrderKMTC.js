@@ -4,7 +4,6 @@ const robot = require('robotjs');
 const axios = require('axios');
 const fs = require('fs');
 const moment = require('moment');
-const nodemailer = require('nodemailer');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { createEmailWindow } = require('./sendMail');
 const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
@@ -604,6 +603,7 @@ async function playAllActions(order) {
               }
             } else {
               console.log("close");
+              return 'rgb(220, 88, 78)';
             }
           }
           return foundColor;
@@ -689,7 +689,7 @@ async function playAllActions(order) {
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await bookingWindow.webContents.executeJavaScript(`
                 let commodity = document.getElementById("autocomplete-form-input");
-                commodity.value = "${order.name.replace(/\s+/g, ' ')}";
+                commodity.value = "${order.name.replace(/\s+/g, ' ').toLowerCase()}";
                 commodity.dispatchEvent(new Event("input", { bubbles: true }));
                 setTimeout(() => {
                     let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
@@ -726,7 +726,25 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-input-blur', selector: '#pcupReqDt_' + i, content: today }, 1000, bookingWindow);
                 //click pick up place
                 await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 1000, bookingWindow);
-                await executeAction({ type: 'click', x: 925, y: 505 }, 1000, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+                    try {
+                        if (window.app) {
+                            window.app.$emit('selectFunc', {
+                                plcCd: "SHA",
+                                plcEnm: "SHANGHAI,CHINA",
+                                cyCd: "CXIC", 
+                                cyNm: "Changzhu Xinhuchang Intrn'l Container Co",
+                                rstChk: "0"
+                            });
+                            setTimeout(() => {
+                                window.app.$emit('close');
+                            }, 500);
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                    }
+                `);
+                // await executeAction({ type: 'click', x: 925, y: 505 }, 1000, bookingWindow);
                 if (i < order.containerInfo.containers.length - 1) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementsByClassName('tbl_icon plus')[0].click()
@@ -795,87 +813,221 @@ async function playAllActions(order) {
             console.log("vessel closed");
             // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
-            await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
-            // const color = await bookingWindow.webContents.executeJavaScript(`
-            //     let retryCount = 0;
-            //     const maxRetries = 2;
+            //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
+            const color = await bookingWindow.webContents.executeJavaScript(`
+                let retryCount = 0;
+                const maxRetries = 2;
 
-            //     async function checkVessel() {
+                async function checkVessel() {
 
-            //     let links = document.querySelectorAll('a');
-            //     let foundColor = null;
+                let links = document.querySelectorAll('a');
+                let foundColor = null;
 
-            //     for (let i = 0; i < links.length; i++) {
-            //         foundColor = window.getComputedStyle(links[i]).color;
+                for (let i = 0; i < links.length; i++) {
+                    foundColor = window.getComputedStyle(links[i]).color;
 
-            //         if (foundColor === 'rgb(0, 131, 223)') {
-            //         links[i].click();
-            //         await new Promise(resolve => setTimeout(resolve, 3000));
+                    if (foundColor === 'rgb(0, 131, 223)') {
+                    links[i].click();
+                    await new Promise(resolve => setTimeout(resolve, 3000));
 
-            //         const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
-            //         const visibleElements = vesselName.filter(el => {
-            //             const rect = el.getBoundingClientRect();
-            //             const style = window.getComputedStyle(el);
-            //             return el.offsetParent !== null &&
-            //             rect.width > 0 && rect.height > 0 &&
-            //             style.display !== 'none' &&
-            //             style.visibility !== 'hidden' &&
-            //             style.opacity !== '0';
-            //         });
-            //             console.log(foundColor)
-            //         if (visibleElements.length > 1) {
-            //             console.log(visibleElements[1].innerText);
+                    const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
+                    const visibleElements = vesselName.filter(el => {
+                        const rect = el.getBoundingClientRect();
+                        const style = window.getComputedStyle(el);
+                        return el.offsetParent !== null &&
+                        rect.width > 0 && rect.height > 0 &&
+                        style.display !== 'none' &&
+                        style.visibility !== 'hidden' &&
+                        style.opacity !== '0';
+                    });
+                        console.log(foundColor)
+                    if (visibleElements.length > 1) {
+                        console.log(visibleElements[1].innerText);
 
-            //             if (visibleElements[1].innerText.includes('${order.routeCode}')) {
-            //             console.log("found vessel");
-            //             return foundColor;
-            //             }
-            //         }
-            //         }
-            //     }
+                        if (visibleElements[1].innerText.includes('${order.routeCode}')) {
+                        console.log("found vessel");
+                        return foundColor;
+                        }
+                    }
+                    }
+                }
 
-            //     if (retryCount < maxRetries) {
-            //         retryCount++;
-            //         let nextPageButton = document.getElementsByClassName('next')[0]
-            //         if (nextPageButton) {
-            //         nextPageButton.click();
-            //         await waitForLoadingToDisappear(60000, bookingWindow);
-            //         return checkVessel();
-            //         } else {
-            //         console.log("not found next page");
-            //         return false;
-            //         }
-            //     }
+                if (retryCount < maxRetries) {
+                    retryCount++;
+                    let nextPageButton = document.getElementsByClassName('next')[0]
+                    if (nextPageButton) {
+                    nextPageButton.click();
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    return checkVessel();
+                    } else {
+                    console.log("not found next page");
+                    return false;
+                    }
+                }
 
-            //     console.log("tried 3 times but not found");
-            //     return false;
-            //     }
+                console.log("tried 3 times but not found");
+                return false;
+                }
 
-            //     checkVessel();
-            // `)
+                checkVessel();
+            `)
+            console.log(color);
+            if (color === 'rgb(0, 131, 223)') {
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                await bookingWindow.webContents.executeJavaScript(`
+                Array.from(document.querySelectorAll("a.button.blue.lg"))
+                    .filter(el => el.textContent.trim() === "Booking")[0].click();
+                `)
+
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
+                //type ship name
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                console.log(order.shipName);
+                const shipperParts = await cutText(order.shipName);
+                console.log(shipperParts);
+                await executeAction({ type: 'html-input-blur', selector: '#shprCstEnm', content: shipperParts.cutPart }, 1000, bookingWindow);
+                if (shipperParts.remaining) {
+                    await executeAction({ type: 'html-input-blur', selector: '#shprCstAddr', content: shipperParts.remaining }, 1000, bookingWindow);
+                }
+                //type cnee name
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
+                await executeAction({ type: 'html-input-blur', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 1000, bookingWindow);
+                if (consigneeParts.remaining) {
+                    await executeAction({ type: 'html-input-blur', selector: '#cneCstAddr', content: consigneeParts.remaining }, 1000, bookingWindow);
+                }
+                //type notifier name
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
+                await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 1000, bookingWindow);
+                if (notifierParts.remaining) {
+                    await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 1000, bookingWindow);
+                }
+                if (order.notifierName.includes('SAME AS CONSIGNEE')) {
+                    await executeAction({ type: 'html-click', selector: '#cneeCopy' }, 1000, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#cnePicNm', content: "1" }, 1000, bookingWindow);
+                //type cnee name
+                await executeAction({ type: 'html-input-blur', selector: '#cnePicTelNo', content: "1" }, 1000, bookingWindow);
+                //type cnee fax
+                await executeAction({ type: 'html-input-blur', selector: '#cnePicFaxNo', content: "1" }, 1000, bookingWindow);
+                //type cnee email
+                await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "JASMINE@SFYF.CN" }, 1000, bookingWindow);
+                //select type danger or not
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                if (order.cargoType === true) {
+                    await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementById('chemicalY').click()
+                    `)
+                } else {
+                    await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementById('chemicalN').click()
+                    `)
+                }
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await executeAction({ type: 'html-input-blur', selector: '#polShtmCd', content: order.transportTerms.origin }, 1000, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#podShtmCd', content: order.transportTerms.destination }, 1000, bookingWindow);
+                if (order.paymentType === true) {
+                    await executeAction({ type: 'html-input-blur', selector: '#frtPncCd', content: "C" }, 1000, bookingWindow);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    await executeAction({ type: 'html-input-blur', selector: '#soNo', content: order.appointNumber }, 1000, bookingWindow);
+                }
+                //type amount
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await executeAction({ type: 'html-input-blur', selector: '#pkgQty', content: order.amount }, 1000, bookingWindow);
+                //select unit
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                const unit = unitCode(order.unit);
+                await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 1000, bookingWindow);
+                //type gross weight
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt', content: order.grossWeight }, 1000, bookingWindow);
+                //type measurement
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
+                //type commodity
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await bookingWindow.webContents.executeJavaScript(`
+                    let commodity = document.getElementById("autocomplete-form-input");
+                    commodity.value = "${order.name.replace(/\s+/g, ' ').toLowerCase()}";
+                    commodity.dispatchEvent(new Event("input", { bubbles: true }));
+                    setTimeout(() => {
+                        let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
+                        let itemCount = dropdownItems.length;
+
+                        if (itemCount > 0) {
+                            let arrowDownTimes = itemCount;
+                            for (let i = 0; i < arrowDownTimes; i++) {
+                                setTimeout(() => {
+                                    commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+                                }, 100);
+                            }
+                            setTimeout(() => {
+                                commodity.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+                            }, 1000);
+                        }
+                    }, 1000);
+                `)
+                //select quantity
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                for (let i = 0; i < order.containerInfo.containers.length; i++) {
+                    const container = order.containerInfo.containers[i];
+                    //select size
+                    await executeAction({ type: 'html-input-blur', selector: '#cntrSzCd_' + i, content: container.conSize }, 1000, bookingWindow);
+                    //select type
+                    await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: container.containerType }, 1000, bookingWindow);
+                    //select self container
+                    await executeAction({ type: 'html-input-blur', selector: '#cntrQty_' + i, content: container.quantity.toString() }, 1000, bookingWindow);
+                    if (container.selfCon === true) {
+                        await executeAction({ type: 'html-click', selector: '#shprVanYn_' + i }, 1000, bookingWindow);
+                    }
+                    // choose date
+                    const today = moment().format('YYYY.MM.DD');
+                    await executeAction({ type: 'html-input-blur', selector: '#pcupReqDt_' + i, content: today }, 1000, bookingWindow);
+                    //click pick up place
+                    await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 1000, bookingWindow);
+                    await bookingWindow.webContents.executeJavaScript(`
+                    try {
+                        if (window.app) {
+                            window.app.$emit('selectFunc', {
+                                plcCd: "SHA",
+                                plcEnm: "SHANGHAI,CHINA",
+                                cyCd: "CXIC", 
+                                cyNm: "Changzhu Xinhuchang Intrn'l Container Co",
+                                rstChk: "0"
+                            });
+                            setTimeout(() => {
+                                window.app.$emit('close');
+                            }, 500);
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                    }
+                `);
+                    // await executeAction({ type: 'click', x: 925, y: 505 }, 1000, bookingWindow);
+                    if (i < order.containerInfo.containers.length - 1) {
+                        await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementsByClassName('tbl_icon plus')[0].click()
+                    `)
+                    }
+                }
+                //write santou
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await executeAction({ type: 'html-input-blur', selector: '#mrk_0', content: order.santou }, 1000, bookingWindow);
+
+                //write remark
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: order.name }, 1000, bookingWindow);
+
+                //write transport
+                if (order.transPort !== order.endPort) {
+                    await new Promise(resolve => setTimeout(resolve, actionDelay));
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, bookingWindow);
+                }
+            }
         } else {
             console.log("not found vessel");
-            // const waitAndExecute = async () => {
-            //     const now = moment();
-            //     if (now.hour() < 18) {
-            //         // Sửa lại cách set giờ cho moment
-            //         const target = moment().set({
-            //             hour: 17,
-            //             minute: 54,
-            //             second: 0
-            //         });
-
-            //         const msToWait = target.diff(now);
-            //         console.log(`Đang đợi đến 9 giờ... (${msToWait / 1000} giây)`);
-
-            //         await new Promise(resolve => setTimeout(resolve, msToWait));
-            //         console.log("done");
-            //     }
-            // };
-
-            // Không đợi hành động này hoàn thành
-            //waitAndExecute().catch(console.error);
-
         }
     } catch (error) {
         console.error('Error in playAllActions2:', error);
