@@ -64,7 +64,7 @@ async function getVGMData(blNo, filePath) {
           containerNo: vgm.boxNub,
           method: "SM2",
           overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
-          signature: vgm.signature || "MYLAN"
+          signature: vgm.signature.toUpperCase() || "MYLAN"
         }));
         return vgmData;
       }
@@ -99,14 +99,14 @@ async function checkVGMComplete(window) {
 
 async function inputVGM(window, blNo, filePath) {
     try {
-      //check if VGM is complete
+      // check if VGM is complete
       const isComplete = await checkVGMComplete(window);
       if (isComplete) {
         await showToast(window, 'VGM is complete', 'success');
         return;
       }
       
-      await executeAction({ type: 'html-click-2', selector: 'a.link'}, 500, window);
+      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
   
       const vgmDataList = await getVGMData(blNo, filePath);
       if (!vgmDataList) {
@@ -130,6 +130,9 @@ async function inputVGM(window, blNo, filePath) {
       await executeAction({ x: 716, y: 590 }, 500);
       console.log('VGM input successfully!');
       //click save button
+      await executeAction({ type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Save'}, 500, window);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
       await showToast(window, 'VGM data has been input successfully!', 'success');
       
     } catch (error) {
