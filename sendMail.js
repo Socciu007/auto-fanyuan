@@ -51,6 +51,20 @@ ipcMain.on('send-email', async (event, emailData) => {
     }
 });
 
+async function sendEmailfullOrder(order) {
+    let endPortText = order.endPort;
+    if (order.endPort === 'PORT KELANG' && order.endPortPier) {
+        endPortText += ` ${order.endPortPier}`;
+    }
+    const grossWeightText = parseInt(order.grossWeight) === 0 ? '' : `实际货重: ${order.grossWeight}kgs`;
+    createEmailWindow({
+        to: 'recivemail',
+        subject: `申请舱位: ${order.routeCode} ${order.vessel} ${order.voyage} ${endPortText} ${order.containerInfo.summary}`,
+        text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage}\n\n麻烦帮忙看下这条船是否可以加放一票\n${endPortText} ${order.containerInfo.summary} ${grossWeightText}\n\n谢谢~`
+    });
+}
+
 module.exports = {
-    createEmailWindow
+    createEmailWindow,
+    sendEmailfullOrder
 };

@@ -5,7 +5,7 @@ const axios = require('axios');
 const fs = require('fs');
 const moment = require('moment');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
-const { createEmailWindow } = require('./sendMail');
+const { createEmailWindow, sendEmailfullOrder } = require('./sendMail');
 const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
 
 // const wcf = new Wechatferry();
@@ -603,10 +603,9 @@ async function playAllActions(order) {
               }
             } else {
               console.log("close");
-              return 'rgb(220, 88, 78)';
             }
           }
-          return foundColor;
+          return 'rgb(220, 88, 78)';
         };
         checkVessel();
       `);
@@ -813,6 +812,7 @@ async function playAllActions(order) {
             console.log("vessel closed");
             // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
+            await sendEmailfullOrder(order);
             //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
             const color = await bookingWindow.webContents.executeJavaScript(`
                 let retryCount = 0;
@@ -878,7 +878,6 @@ async function playAllActions(order) {
                 Array.from(document.querySelectorAll("a.button.blue.lg"))
                     .filter(el => el.textContent.trim() === "Booking")[0].click();
                 `)
-
                 await waitForLoadingToDisappear(60000, bookingWindow);
                 await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
                 //type ship name
@@ -1696,10 +1695,14 @@ async function sendEmail(order, recivemail, bookingNo) {
             order.grossWeight.toString().trim() !== ''
         ) {
             const grossWeightText = parseInt(order.grossWeight) === 0 ? '' : ` ${order.grossWeight}kgs`;
+            let endPortText = order.endPort;
+            if (order.endPort === 'PORT KELANG' && order.endPortPier) {
+                endPortText += ` ${order.endPortPier}`;
+            }
             createEmailWindow({
                 to: recivemail,
-                subject: `申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${order.endPort} ${order.containerInfo.summary}`,
-                text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${order.endPort} ${order.containerInfo.summary} ${grossWeightText}\n\n以上请帮忙放舱 谢谢~`
+                subject: `IT TEST 申请放舱: ${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} // ${bookingNo} ${endPortText} ${order.containerInfo.summary}`,
+                text: `Dear KMTC,\n\n${order.routeCode} ${order.vessel} ${order.voyage} ${order.blNo} ${endPortText} ${order.containerInfo.summary} ${grossWeightText}\n\n以上请帮忙放舱 谢谢~`
             });
 
         } else {
