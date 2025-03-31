@@ -128,7 +128,7 @@ async function getSIDatas() {
     let remainingLines = [];
 
     if (data.status === 1 && data.data.length > 0) {
-      const orders = data.data.filter(item => {
+      const bookings = data.data.filter(item => {
         if (item.sea_order.userId) {
           let goods = item.sea_order.goods
           for (let good of goods) {
@@ -140,24 +140,20 @@ async function getSIDatas() {
         }
         return false;
       });
-      // console.log('orders: ', orders);
-      // return;
 
-      for (let order of orders) {
+      for (let booking of bookings) {
         let siData = {
           shContact: {},
           cneContact: {},
           ntifContact: {}
         };
-        const seaOrder = order.sea_order;
-        // console.log('seaOrder: ', seaOrder);
-        for (let i = 0; i < seaOrder.sea_order_contacts.length; i++) {
-          siData.blNo = seaOrder.blNo;
-          const contact = seaOrder.sea_order_contacts[i];
+        const order = booking.sea_order;
+        for (let i = 0; i < order.sea_order_contacts.length; i++) {
+          siData.blNo = order.blNo;
+          const contact = order.sea_order_contacts[i];
           const [masterMain, masterExtra] = (contact.master || '').split('\n');
           siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
           const trimmedAddress = contact.address?.replace(/\n+$/, '');
-          // siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Address`] = masterExtra ? `${masterExtra}\n${trimmedAddress}` : trimmedAddress;
 
           // handle address longer than 5 lines
           let addressLines = trimmedAddress?.split('\n') || [];
@@ -189,28 +185,28 @@ async function getSIDatas() {
         }
       
         siData.cargo = {
-          weight: seaOrder.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
-          amount: seaOrder.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
-          volume: seaOrder.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-          hscode: seaOrder.goods[0].hscode?.slice(0, 6),
-          unit: seaOrder.goods[0].unit,
+          weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
+          amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
+          volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
+          hscode: order.goods[0].hscode?.slice(0, 6),
+          unit: order.goods[0].unit,
         }
-        let shantou = seaOrder.goods.map(good => good.shantou).join('\n');
-        let name = seaOrder.goods.map(good => good.name).join('\n')
+        let shantou = order.goods.map(good => good.shantou).join('\n');
+        let name = order.goods.map(good => good.name).join('\n')
         if (remainingLines.length > 0) {
           name = name + `\n\n${remainingLines.join('\n')}`;
         }
         siData.name = name
         siData.shantou = shantou
 
-        siData.containers = seaOrder.containner_vgms;
-        siData.startPortData = seaOrder.startPortData || '';
-        siData.startPortData.startPortalias = seaOrder.startPortalias || '';
-        siData.purposePortData = seaOrder.purposePortData || '';
-        siData.purposePortData.purposePortalias = seaOrder.purposePortalias || '';
-        siData.uploadPortsea = seaOrder.uploadPortsea || '';
-        siData.uploadPortsea.uploadPortalias = seaOrder.uploadPortalias || '';
-        if(seaOrder.purposePortalias.includes('INDIA')) {
+        siData.containers = order.containner_vgms;
+        siData.startPortData = order.startPortData || '';
+        siData.startPortData.startPortalias = order.startPortalias || '';
+        siData.purposePortData = order.purposePortData || '';
+        siData.purposePortData.purposePortalias = order.purposePortalias || '';
+        siData.uploadPortsea = order.uploadPortsea || '';
+        siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
+        if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
           const cne = combineAddress(siData.cneContact.address, siData.name);
@@ -221,9 +217,9 @@ async function getSIDatas() {
             const ntif = combineAddress(siData.ntifContact.address, siData.name);
             siData.ntifContact.contact = await formatContact(ntif, siData.uploadPortsea?.uploadPortalias, siData.uploadPortsea?.nameEn);
           }
-          if (seaOrder.tdRemark) {
-            if (seaOrder.tdRemark.includes('货值')) {
-              const match = seaOrder.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
+          if (order.tdRemark) {
+            if (order.tdRemark.includes('货值')) {
+              const match = order.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
               if (match) {
                 siData.currency = match[1].toUpperCase();
                 siData.value = match[2].replace(/\.?0+$/, '');
@@ -231,8 +227,8 @@ async function getSIDatas() {
             }
           }
         } else {
-          if (seaOrder.tdRemark) {
-            const taxNumber = extractTaxNumber(seaOrder.tdRemark);
+          if (order.tdRemark) {
+            const taxNumber = extractTaxNumber(order.tdRemark);
             if (taxNumber) {
               siData.tax = taxNumber;
             }
@@ -460,6 +456,14 @@ function combineAddress(mainAddress, additionalInfo) {
   }
 }
 
+async function checkSIInConfirm(window) {
+  const text = await executeAction({ type: 'get-text', selector: 'span.label2.red'}, 500, window);
+  if (text.innerText.includes('B/L Created')) {
+    return true;
+  }
+  return false;
+}
+
 async function inputSIDatas(window) {
   try {
     const siDatas = await getSIDatas();
@@ -470,9 +474,9 @@ async function inputSIDatas(window) {
     // return;
     for (let siData of siDatas) {
       await searchBooking(window, siData.blNo);
-      const isConfirm = await searchTagSameLevel('a', 'div.rg-renderer', 'span.label2.green', siData.blNo.slice(4), window);
-      if (isConfirm) {
-        await showToast(window, `${siData.blNo}: SI data has been confirmed!`, 'success');
+      const isInConfirm = await checkSIInConfirm(window);
+      if (!isInConfirm) {
+        await showToast(window, `${siData.blNo}: SI data has been saved!`, 'success');
         continue;
       }
 
@@ -569,6 +573,8 @@ async function inputSIDatas(window) {
         await executeAction(action, 500, window);
       }
 
+      const pkgCdValue = await executeAction({ type: 'get-text-value-in-select-option', selector: '#pkgCd', text: siData.cargo.unit}, 500, window);
+
       // input containers
       await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
       for (let i = 0; i < siData.containers.length; i++) {
@@ -583,7 +589,8 @@ async function inputSIDatas(window) {
             await executeAction(action, 1000, window);
           }
           const inputContainer = [
-            { type: 'html-input', selector: `#sealNo_${i}`, content: siData.containers[i].sealNUb},
+            { type: 'html-input', selector: `input[name="sealNo_${i}_0"]
+            `, content: siData.containers[i].sealNUb},
             { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
             { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
           ]
@@ -599,26 +606,21 @@ async function inputSIDatas(window) {
       await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.code}, 500, window);
 
       // process siData.goods
+      const textDes = getCTypeCount(siData.containers, parseFloat(siData.cargo.amount).toLocaleString('en-US'), pkgCdValue.innerText);
       const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]'}, 500, window);
       await executeAction({ type: 'html-click', selector: 'button.layer_close'}, 500, window);
-      siData.name = (siData.name + '\n\n' + textAgent.innerText)
+      siData.name = (textDes + '\n\n' + siData.name + '\n\n' + textAgent.innerText)
         .split('\n')
         .filter((line, index, arr) => arr.indexOf(line) === index || line.trim() === '')
         .reduce((acc, line) => {
           if (line.trim() === '' && acc[acc.length - 1] === '') {
             return acc;
           }
-          acc.push(line);
+          acc.push(line.trim());
           return acc;
         }, [])
-        .map((line, index) => {
-          // if the first line and ctype is 5 or 6, add 'RF' to the line
-          if (index === 0 && (siData.goods[0].cType === 5 || siData.goods[0].cType === 6)) {
-            return line + 'RF';
-          }
-          return line;
-        })
         .join('\n')
+        .replace(/\n{2,}/g, '\n\n')
         .replace(/\n+$/, '');
       siData.goods = formatGoods(siData.shantou.split('\n'), siData.name.split('\n'));
 
@@ -649,6 +651,11 @@ async function inputSIDatas(window) {
 async function inputSIData(window, blNo) {
   try {
     await searchBooking(window, blNo);
+    const isInConfirm = await checkSIInConfirm(window);
+    if (!isInConfirm) {
+      await showToast(window, `${blNo}: SI data has been saved!`, 'success');
+      return;
+    }
 
     const siData = await getSIData(blNo);
     if (!siData) {
@@ -755,7 +762,6 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
     for (let i = 0; i < siData.containers.length; i++) {
       await executeAction({ type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
-      console.log(siData.containers[i].cType === 5 || siData.containers[i].cType === 6);
       if (siData.containers[i].cType === 5 || siData.containers[i].cType === 6) {
         const selectRFInfo = [
           { type: 'html-click', selector: 'a#e-alert-set2-btn1'},
@@ -768,7 +774,7 @@ async function inputSIData(window, blNo) {
       }
       
       const inputContainer = [
-        { type: 'html-input', selector: `#sealNo_${i}`, content: siData.containers[i].sealNUb},
+        { type: 'html-input', selector: `input[name="sealNo_${i}_0"]`, content: siData.containers[i].sealNUb},
         { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
         { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
       ]
@@ -783,7 +789,7 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.code}, 500, window);
 
     // process siData.goods
-    const textDes = getCTypeCount(siData.containers, siData.cargo.amount, pkgCdValue.innerText);
+    const textDes = getCTypeCount(siData.containers, parseFloat(siData.cargo.amount).toLocaleString('en-US'), pkgCdValue.innerText);
     const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]'}, 500, window);
     await executeAction({ type: 'html-click', selector: 'button.layer_close'}, 500, window);
     siData.name = (textDes + '\n\n' + siData.name + '\n\n' + textAgent.innerText)
@@ -793,10 +799,11 @@ async function inputSIData(window, blNo) {
         if (line.trim() === '' && acc[acc.length - 1] === '') {
           return acc;
         }
-        acc.push(line);
+        acc.push(line.trim());
         return acc;
       }, [])
       .join('\n')
+      .replace(/\n{2,}/g, '\n\n')
       .replace(/\n+$/, '');
     siData.goods = formatGoods(siData.shantou.split('\n'), siData.name.split('\n'));
 
@@ -828,7 +835,7 @@ function getCTypeCount(containers, amount, unit) {
   const cTypeDirt = {
     "0": `20'GP`,
     "1": `40'GP`,
-    "2": `40'HQ`,
+    "2": `40'HC`,
     "3": `20'FR`,
     "4": `40'FR`,
     "5": `20'RF`,
