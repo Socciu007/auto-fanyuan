@@ -135,7 +135,10 @@ async function getOrderKMTC(ebNo) {
             const endPort = order.sea_order.purposePortData.nameEn;
             const transPort = order.sea_order.uploadPortsea.nameEn;
             const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
-            const specialRemark = JSON.parse(order.specialRemark);
+            let specialRemark = null;
+            if (order.specialRemark) {
+                specialRemark = JSON.parse(order.specialRemark);
+            }
             const vessel = order.sea_order.shipName;
             const voyage = order.sea_order.voyage;
             const contacts = order.sea_order.sea_order_contacts;
@@ -829,7 +832,6 @@ async function playAllActions(order) {
                     if (foundColor === 'rgb(0, 131, 223)') {
                     links[i].click();
                     await new Promise(resolve => setTimeout(resolve, 3000));
-
                     const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
                     const visibleElements = vesselName.filter(el => {
                         const rect = el.getBoundingClientRect();
@@ -1729,5 +1731,7 @@ module.exports = {
     playAllActions,
     changeOrder,
     checkDateforBooking,
-    changeOrderStatus
+    changeOrderStatus,
+    processContainerTypes,
+    getVesselSchedule
 }

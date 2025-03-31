@@ -13,6 +13,7 @@ const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
 // const { getJsondata1 } = require('./imageToText');
+const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 
 let webWindow;
 let mainWindow;
@@ -77,9 +78,11 @@ app.whenReady().then(() => {
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
     //await getJsondata1();
-    //await changeOrderStatus("FYAD000001-57735", "系统已自动订舱", true);
+    //await getListVessel(moment("29/03/2025", "DD/MM/YYYY"));
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
+    //const orders = await getKMTCOrderbyName("ZHONG GU PENG LAI", "2503S");
+    await writeMailContentforPrice();
   });
 
   app.on('activate', function () {
