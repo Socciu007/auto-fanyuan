@@ -43,14 +43,15 @@ async function getJsondata(jsonString) {
   
   async function geminiConvertImage(base64) {
     try {
+      console.log("Converting image to JSON...");
       const response = await axios.post(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
         {
           "contents": [
             {
               "parts": [
                 {
-                  "text": "Lấy dữ liệu từ bảng trong ảnh, trả về dữ liệu json sao cho thật dễ phân tích, chú ý đừng để sót dòng nào, đặc biệt là những dòng cuối cùng"
+                  "text": "Hãy phân tích bảng trong ảnh và chuyển đổi thành JSON với format như sau: {\"serviceCode\": \"KTX\", \"vesselName\": \"KMTC TOKYO\", \"voyageOut\": \"2504S\", \"shaETD\": \"2025-3-11\", \"rvETD\": \"2025-3-22\", \"eirOpenDate\": \"2025-3-10\", \"remark\": null}. Chỉ trả về JSON, không kèm text giải thích."
                 },
                 {
                   "inlineData": {
@@ -71,7 +72,7 @@ async function getJsondata(jsonString) {
           }
         }
       );
-      
+      console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text);
       return response.data.candidates[0].content.parts[0].text;
     } catch (error) {
       console.error('Error calling Gemini API:', error.response?.data || error.message);

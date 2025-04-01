@@ -378,8 +378,10 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 
         const data = response.data.data.data;
         const result = data.find(item =>
-            item.vessel === vessel &&
-            item.voyage === voyage &&
+            item.vessel &&
+            item.voyage &&
+            item.vessel.includes(vessel) &&
+            item.voyage.includes(voyage) &&
             item.additionalRemark !== "只接非普货"
         );
         //console.log(result);
@@ -732,14 +734,14 @@ async function playAllActions(order) {
                     try {
                         if (window.app) {
                             window.app.$emit('selectFunc', {
-                                plcCd: "SHA",
-                                plcEnm: "SHANGHAI,CHINA",
-                                cyCd: "CXIC", 
-                                cyNm: "Changzhu Xinhuchang Intrn'l Container Co",
-                                rstChk: "0"
+                            plcCd: "SHA",
+                            plcEnm: "SHANGHAI,CHINA",
+                            cyCd: "CXIC",
+                            cyNm: "Changzhu Xinhuchang Intrn'l Container Co", 
+                            rstChk: "0"
                             });
                             setTimeout(() => {
-                                window.app.$emit('close');
+                            window.app.$emit('close');
                             }, 500);
                         }
                     } catch (error) {
@@ -921,7 +923,7 @@ async function playAllActions(order) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementById('chemicalY').click()
                     `)
-                } else {
+        } else {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementById('chemicalN').click()
                     `)
@@ -1024,8 +1026,12 @@ async function playAllActions(order) {
                 //write transport
                 if (order.transPort !== order.endPort) {
                     await new Promise(resolve => setTimeout(resolve, actionDelay));
-                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort }, 1000, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort + "\n请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~"}, 1000, bookingWindow);
+                }else{
+                    await new Promise(resolve => setTimeout(resolve, actionDelay));
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~"}, 1000, bookingWindow);
                 }
+
             }
         } else {
             console.log("not found vessel");

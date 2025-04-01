@@ -60,25 +60,25 @@ async function getKMTCOrder() {
     let matchedOrders = [];
     try {
         for (let i = 0; i < status.length; i++) {
-            console.log("status: ",status[i]);
+            console.log("status: ", status[i]);
             const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status[i]}`);
             if (response.data.data.length !== 0) {
                 const orders = response.data.data
-                .filter(order => isValidOrder(order))
-                .map(order => ({
-                    ebNo: order.sea_order.ebNo,
-                    blNo: order.sea_order.blNo,
-                    startPort: order.sea_order.startPortData.nameEn,
-                    endPort: order.sea_order.purposePortData.nameEn,
-                    endPortPier: order.sea_order.endPortPier,
-                    transPort: order.sea_order.uploadPortsea.nameEn,
-                    routeCode: order.routeCode,
-                    vessel: order.sea_order.shipName,
-                    voyage: order.sea_order.voyage,
-                    cargoType: order.sea_order.goods[0].cargoType,
-                    containerInfo: processContainerTypes(order.sea_order.containner_vgms),
-                    tetd: order.sea_order.tetd
-                }));
+                    .filter(order => isValidOrder(order))
+                    .map(order => ({
+                        ebNo: order.sea_order.ebNo,
+                        blNo: order.sea_order.blNo,
+                        startPort: order.sea_order.startPortData.nameEn,
+                        endPort: order.sea_order.purposePortData.nameEn,
+                        endPortPier: order.sea_order.endPortPier,
+                        transPort: order.sea_order.uploadPortsea.nameEn,
+                        routeCode: order.routeCode,
+                        vessel: order.sea_order.shipName,
+                        voyage: order.sea_order.voyage,
+                        cargoType: order.sea_order.goods[0].cargoType,
+                        containerInfo: processContainerTypes(order.sea_order.containner_vgms),
+                        tetd: order.sea_order.tetd
+                    }));
                 matchedOrders.push(...orders);
             }
         }
@@ -96,7 +96,7 @@ async function getListVessel(date) {
         const jsonData = JSON.parse(data);
 
         const filteredData = jsonData.data.data.filter(item => {
-            if (item.etd) { 
+            if (item.etd) {
                 const itemDate = moment(item.etd, 'DD/MM');
                 return itemDate.isSame(date, 'day');
             }
@@ -109,8 +109,9 @@ async function getListVessel(date) {
 }
 
 async function writeMailContentforPrice() {
-    const vessels = await getListVessel(moment("08/03/2025", "DD/MM/YYYY"));
-    let mailContent = 'Dear,\n\n';
+    const date = moment("29/03/2025", "DD/MM/YYYY");
+    const vessels = await getListVessel(date);
+    let mailContent = 'Dear,\n';
     let lateETD = "";
     //const AllOrders = await getKMTCOrder();
     const AllOrders = JSON.parse(fs.readFileSync('matchedOrders.json', 'utf8'));
@@ -118,36 +119,48 @@ async function writeMailContentforPrice() {
         const vessel = vessels[i];
         const orders = AllOrders.filter(order => order.vessel === vessel.vessel && order.voyage === vessel.voyageOut);
         if (orders.length !== 0) {
-            if(orders[0].tetd && moment(orders[0].tetd).isAfter(moment("29/03/2025", "DD/MM/YYYY"))) {
+            if (orders[0].tetd && moment(orders[0].tetd).isAfter(date)) {
                 lateETD = moment(orders[0].tetd).format("MM/DD");
-            }else if(!orders[0].tetd){
+            } else if (!orders[0].tetd) {
                 let actualDeparture = "";
                 if (orders[0].endPort === "PORT KELANG") {
                     actualDeparture = await getMonthSchedule(orders[0].startPort, orders[0].endPort, orders[0].endPortPier, orders[0].vessel, orders[0].voyage);
                 } else {
                     actualDeparture = await getMonthSchedule(orders[0].startPort, orders[0].endPort, '', orders[0].vessel, orders[0].voyage);
                 }
-                if(moment(actualDeparture, "MM/DD").isAfter(moment("29/03/2025", "DD/MM/YYYY"))) {
+                if (moment(actualDeparture, "MM/DD").isAfter(date)) {
                     lateETD = actualDeparture;
                 }
-            }else{
+            } else {
                 lateETD = "";
             }
-            if(lateETD !== ""){
-            mailContent += `ETD: ${vessel.etd}\t ${vessel.serviceCode}\t ${vessel.vessel}\t ${vessel.voyageOut} \t (预计晚到${lateETD})\n`;
-            }else{
-                mailContent += `ETD: ${vessel.etd}\t ${vessel.serviceCode}\t ${vessel.vessel}\t ${vessel.voyageOut}\n`;
+            if (lateETD !== "") {
+                mailContent += `\nETD: ${moment(vessel.etd, "DD/MM").format("MM/DD")}\t ${vessel.serviceCode}\t ${vessel.vessel}\t ${vessel.voyageOut} \t (预计晚到${lateETD})\n`;
+            } else {
+                mailContent += `\nETD: ${moment(vessel.etd, "DD/MM").format("MM/DD")}\t ${vessel.serviceCode}\t ${vessel.vessel}\t ${vessel.voyageOut}\n`;
             }
             for (let j = 0; j < orders.length; j++) {
                 const order = orders[j];
-                mailContent += `${order.blNo}\t ${order.containerInfo.summary}\t ${order.endPort}\t \n`;
+                let orderType = "";
+                if (order.cargoType === 2) {
+                    orderType = "DG";
+                } else if (order.containerInfo.containers.some(container =>
+                    container.containerType === "RF"
+                )) {
+                    orderType = "冷箱";
+                } else if (order.containerInfo.containers.some(container =>
+                    container.containerType === "FR" || container.containerType === "OT" || container.containerType === "TK" || container.containerType === "HT" || container.containerType === "GD"
+                )) {
+                    orderType = "特种箱";
+                }
+                mailContent += `${order.blNo}\t ${order.containerInfo.summary}\t ${order.endPort}\t ${orderType}\n`;
             }
         }
     }
     console.log("mailContent: ", mailContent);
     createEmailWindow({
         to: 'recivemail',
-        subject: `KMTC 申请价格 `,
+        subject: `KMTC 申请价格 ${date.format("MM/DD")}`,
         text: mailContent
     });
 }

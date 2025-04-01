@@ -7,12 +7,12 @@ const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, changeOrderStatus } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
-// const { getJsondata1 } = require('./imageToText');
+const { getJsondata1 } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 
 let webWindow;
@@ -113,7 +113,7 @@ app.on('window-all-closed', function () {
 let isAutoOrder = false;
 
 async function AutoOrder() {
-  if(isAutoOrder) {
+  if (isAutoOrder) {
     // console.log("AutoOrder already running");
     return;
   }
@@ -122,45 +122,45 @@ async function AutoOrder() {
     console.log("AutoOrder");
     const orders = await getOrderKMTC("111");
     fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
-    if(!orders) {
+    if (!orders) {
       console.log("No order found");
       return;
     }
     for (const order of orders) {
-      console.log("\n"+order.ebNo);
-      if(order.cargoType !== false){
+      console.log("\n" + order.ebNo);
+      if (order.cargoType !== false) {
         console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
-      if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
+      if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
         console.log("No start port data");
         continue;
       }
-      if(order.endPort === null || order.endPort === undefined || order.endPort === '') {
+      if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
         console.log("No end port data");
         continue;
       }
-      if(order.vessel === null || order.vessel === undefined || order.vessel === '') {
+      if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
         console.log("No vessel data");
         continue;
       }
-      if(order.voyage === null || order.voyage === undefined || order.voyage === '') {
+      if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
         console.log("No voyage data");
         continue;
       }
-      const hasInvalidContainerType = order.containerInfo.containers.some(container => 
+      const hasInvalidContainerType = order.containerInfo.containers.some(container =>
         container.containerType !== "GP" && container.containerType !== "HC"
-    );
-    if (hasInvalidContainerType) {
+      );
+      if (hasInvalidContainerType) {
         console.log("Container type is not allowed. Cannot place order.");
-        continue; 
-    }
+        continue;
+      }
       const today = moment()
       //const today = moment("2025-03-18");
       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
-        console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
+        console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
         await playAllActions(order);
       } else {
         console.log("Not open booking", date);
@@ -181,49 +181,49 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     console.log("order-kmtc", ebNo);
     const orders = await getOrderKMTC(ebNo);
     fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
-    if(!orders) {
+    if (!orders) {
       console.log("No order found");
       return;
     }
     for (const order of orders) {
       console.log(order.ebNo);
-      if(order.cargoType !== false){
+      if (order.cargoType !== false) {
         console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
-      if(order.startPort === null || order.startPort === undefined || order.startPort === '') {
+      if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
         console.log("No start port data");
         continue;
       }
-      if(order.endPort === null || order.endPort === undefined || order.endPort === '') {
+      if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
         console.log("No end port data");
         continue;
       }
-      if(order.vessel === null || order.vessel === undefined || order.vessel === '') {
+      if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
         console.log("No vessel data");
         continue;
       }
-      if(order.voyage === null || order.voyage === undefined || order.voyage === '') {
+      if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
         console.log("No voyage data");
         continue;
       }
-      if(order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
+      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
         console.log("Full booking");
         continue;
       }
-      const hasInvalidContainerType = order.containerInfo.containers.some(container => 
+      const hasInvalidContainerType = order.containerInfo.containers.some(container =>
         container.containerType !== "GP" && container.containerType !== "HC"
-    );
-    if (hasInvalidContainerType) {
+      );
+      if (hasInvalidContainerType) {
         console.log("Container type is not allowed. Cannot place order.");
-        continue; 
-    }
+        continue;
+      }
       const today = moment()
       //const today = moment("2025-03-18");
       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
       const datemoment = moment(date, "M/D");
       if (today.isAfter(datemoment)) {
-        console.log("booking today", today.format("YYYY-MM-DD")+ " " + datemoment.format("YYYY-MM-DD"));
+        console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
         await playAllActions(order);
       } else {
         console.log("Not open booking", date);
