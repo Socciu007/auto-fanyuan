@@ -89,31 +89,52 @@ async function goToManifest(window) {
     for (const action of notifyInfoActions) {
         await executeAction(action, 1000, window);
     }
-    // const VesselInfoActions = [
-    //     { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: 'POS LAEMCHABANG' },
-    //     { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: '1017W' },
-    //     { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfDepartureDate"]', content: '2025-03-01' },
-    // ]
-    // for (const action of VesselInfoActions) {
-    //     await executeAction(action, 1000, window);
-    // }
     const VesselInfoActions = [
-        { type: 'click-in-iframe', selector: '#voyage_img' },
-        { type: 'input-element-in-iframe', selector: '#ext-comp-1116', content: '1017W' },
-        { type: 'click-in-iframe', selector: '#ext-gen1054'},
+        { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: 'POS LAEMCHABANG' },
+        { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: '1017W' },
+        { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfDepartureDate"]', content: '2025-03-01' },
     ]
     for (const action of VesselInfoActions) {
         await executeAction(action, 1000, window);
     }
-    await delay(5000);
-    const VesselInfoActions2 = [
-        // { type: 'click-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: 'POS LAEMCHABANG' , dblclick: true},
-        // { type: 'click-in-iframe', selector: '#ext-gen979'},
+    // const VesselInfoActions = [
+    //     { type: 'click-in-iframe', selector: '#voyage_img' },
+    //     { type: 'input-element-in-iframe', selector: '#ext-comp-1116', content: '1017W' },
+    //     { type: 'click-in-iframe', selector: '#ext-gen1054'},
+    // ]
+    // for (const action of VesselInfoActions) {
+    //     await executeAction(action, 1000, window);
+    // }
+    // await delay(5000);
+    // const VesselInfoActions2 = [
+    //     { type: 'click-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: 'POS LAEMCHABANG' , dblclick: true},
+    //     { type: 'click-in-iframe', selector: '#ext-gen979'},
+    // ]
+    // for (const action of VesselInfoActions2) {
+    //     await executeAction(action, 1000, window);
+    // }
+
+    const portInfoActions = [
+        { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: 'HO CHI MINH CITY' },
+        { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: 'HO CHI MINH CITY' },
+        { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: 'HO CHI MINH CITY' },
     ]
-    for (const action of VesselInfoActions2) {
+    for (const action of portInfoActions) {
         await executeAction(action, 1000, window);
     }
 
+    const cargoInfoActions = [
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: '123' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: '123' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: '20' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: '20' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: '20' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: 'PACKAGES' },
+        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: 'PACKAGES' },
+    ]
+    for (const action of cargoInfoActions) {
+        await executeAction(action, 1000, window);
+    }
     console.log('Go to manifest successfully');
 }
 
