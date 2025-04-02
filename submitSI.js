@@ -18,7 +18,7 @@ async function getSIData(blNo, filePath) {
       return data;
     }
     const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
-    const response = await fetch(`${url}?blNo=${blNo}`);
+    const response = await fetch(`${url}?blNo=${blNo.trim()}`);
     const data = await response.json();
     let remainingLines = [];
 
@@ -133,6 +133,12 @@ async function getSIDatas() {
           let goods = item.sea_order.goods
           for (let good of goods) {
             if (good.cargoType === 2) {
+              return false;
+            }
+          }
+          const vgms = item.sea_order.containner_vgms
+          for (const vgm of vgms) {
+            if (!vgm.boxNub || !vgm.sealNUb || vgm.overweight !== '0.000' || vgm.weight !== '0.000' || vgm.amount !== 0 || vgm.volume !== '0.000') {
               return false;
             }
           }
@@ -469,6 +475,10 @@ async function inputSIDatas(window) {
     const siDatas = await getSIDatas();
     if (!siDatas) {
       throw new Error('SI data not found');
+    }
+    if (siDatas.length === 0) {
+      await showToast(window, 'No SI data to input', 'success');
+      return;
     }
     // console.log('siDatas: ', siDatas);
     // return;
