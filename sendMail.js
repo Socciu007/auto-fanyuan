@@ -9,8 +9,8 @@ function createEmailWindow(emailData) {
     }
 
     emailWindow = new BrowserWindow({
-        width: 600,
-        height: 400,
+        width: 1200,
+        height: 800,
         webPreferences: {
             preload: __dirname + '/preload.js'
         }

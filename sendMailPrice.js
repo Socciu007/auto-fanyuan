@@ -109,7 +109,7 @@ async function getListVessel(date) {
 }
 
 async function writeMailContentforPrice() {
-    const date = moment("29/03/2025", "DD/MM/YYYY");
+    const date = moment("22/03/2025", "DD/MM/YYYY");
     const vessels = await getListVessel(date);
     let mailContent = 'Dear,\n';
     let lateETD = "";
