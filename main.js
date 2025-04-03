@@ -268,8 +268,6 @@ ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
     await delay(3000);
     await autoLogin(window);
     await delay(3000);
-    await searchBooking(window, blNo);
-    await delay(3000);
     await inputVGM(window, blNo, filePath);
 
     await delay(2000);
@@ -290,8 +288,6 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
 
     await delay(3000);
     await autoLogin(window);
-    // await delay(3000);
-    // await searchBooking(window, blNo);
     await delay(3000);
     await inputSIData(window, blNo);
 
