@@ -1,70 +1,58 @@
 const XLSX = require('xlsx');
-const { executeAction, showToast } = require('./utils');
+const { executeAction, showToast, delay, searchBooking } = require('./utils');
 
 const url = "https://www.dadaex.cn/api/seaOrder/getKmtcOrder";
+
+async function changeVgmStatus(vgmData) {
+  const vgmIds = vgmData.map(vgm => vgm.id);
+  const payload = {
+    soid: vgmData[0].soid,
+    id: vgmIds
+  }
+  try {
+    const response = await fetch('https://www.dadaex.cn/api/seaOrder/changeVgmStatus', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (data.status === 0) {
+      throw new Error('Failed to change VGM status: ' + data.message);
+    }
+    return true;
+  } catch (error) {
+    console.error('Error changing VGM status:', error);
+    throw new Error('Failed to change VGM status');
+  }
+}
+
+
+async function checkVGMComplete(window) {
+  const bkNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 1}, 500, window);
+  const blNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 2}, 500, window);
+  console.log('bkNo: ', bkNo);
+  console.log('blNo: ', blNo);
+  const isComplete = await executeAction({ type: 'get-text', selector: `div#docs00_tt_${bkNo.innerText}_${blNo.innerText} p.title.text_left`}, 500, window);
+  console.log('isComplete: ', isComplete);
+  return isComplete.innerText === 'Completed';
+}
 
 async function getVGMData(blNo, filePath) {
     try {
       if (!filePath) {
-        const response = await fetch(`${url}?blNo=${blNo}`);
+        const response = await fetch(`${url}?blNo=${blNo.trim()}`);
         const data = await response.json();
-        // const data = {
-        //   "status": 1,
-        //   "message": "查询成功",
-        //   "data": [
-        //     {
-        //       "id": 101310,
-        //       "routeCode": "CVT",
-        //       "sea_order": {
-        //         "id": 104727,
-        //         "ebNo": "FYEB074707-104727",
-        //         "blNo": "KMTCSHAN590473",
-        //         "shipName": "TS QINGDAO",
-        //         "voyage": "25003S",
-        //         "portVoyage": "25003S",
-        //         "transportTerms": "1",
-        //         "appointNub": null,
-        //         "freightTerms": false,
-        //         "startPortalias": "SHANGHAI,CHINA A",
-        //         "purposePortalias": "SINGAPORE A",
-        //         "uploadPortalias": "SINGAPORE A",
-        //         "containner_vgms": [
-        //           {
-        //             "cType": 5,
-        //             "boxNub": "BEAU2854855",
-        //             "weight": "10320.000",
-        //             "self": false,
-        //             "signature": "MR MIAO",
-        //             "overweight": "13150.000",
-        //             "sealNUb": "CE844775",
-        //             "amount": 16,
-        //             "volume": "20.000"
-        //           },
-        //           {
-        //             "cType": 5,
-        //             "boxNub": "DFSU3098147",
-        //             "weight": "10320.000",
-        //             "self": false,
-        //             "signature": "MR MIAO",
-        //             "overweight": "13150.000",
-        //             "sealNUb": "CE844776",
-        //             "amount": 16,
-        //             "volume": "20.000"
-        //           }
-        //         ],
-        //       }
-        //     }
-        //   ]
-        // }
-
-        // return data;
         if (data.status === 1 && data.data.length > 0) {
         const order = data.data[0].sea_order;
         const vgmData = order.containner_vgms.map(vgm => ({
+          soid: order.id,
+          id: vgm.id,
           containerNo: vgm.boxNub,
           method: "SM2",
           overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
-          signature: vgm.signature.toUpperCase() || "MYLAN"
+          signature: vgm.signature?.toUpperCase() || "MYLAN"
         }));
         return vgmData;
       }
@@ -90,57 +78,154 @@ async function getVGMData(blNo, filePath) {
     }
 }
 
-async function checkVGMComplete(window) {
-  const bkNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 1}, 500, window);
-  const blNo = await executeAction({ type: 'get-text-index', selector: 'div.rg-renderer a', index: 2}, 500, window);
-  const isComplete = await executeAction({ type: 'get-text', selector: `div#docs00_tt_${bkNo.innerText}_${blNo.innerText} p.title.text_left`}, 500, window);
-  return isComplete === 'Completed';
+async function inputVGM(window, blNo, filePath) {
+  try {
+    await delay(1000);
+    await searchBooking(window, blNo);
+    await delay(1000);
+    // check if VGM is complete
+    const isComplete = await checkVGMComplete(window);
+    if (isComplete) {
+      await showToast(window, `${blNo}: VGM is complete`, 'success');
+      return;
+    }
+
+    const vgmData = await getVGMData(blNo, filePath);
+    if (!vgmData) {
+      throw new Error('VGM data not found');
+    }
+
+    await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
+
+    for (let i = 0; i < vgmData.length; i++) {
+      const inputActions = [
+        { type: 'html-input', selector: `#cntr_${i}`, content: vgmData[i].containerNo, blur: true },
+        { type: 'html-input', selector: `#method_${i}`, content: vgmData[i].method },
+        { type: 'html-input', selector: `#wt_${i}`, content: vgmData[i].overweight },
+        { type: 'html-input', selector: `#sign_${i}`, content: vgmData[i].signature },
+      ];
+
+      for (const action of inputActions) {
+        await executeAction(action, 500, window);
+      }
+    }
+    //click save button
+    await executeAction({ type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Save'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+    // change VGM status
+    await showToast(window, 'VGM data has been input successfully!', 'success');
+    await changeVgmStatus(vgmData);
+    return;
+  } catch (error) {
+    await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
+    console.error('inputVGM error:', error);
+  }
 }
 
-async function inputVGM(window, blNo, filePath) {
-    try {
+async function getVGMDatas() {
+  try {
+    let vgmDatas = [];
+    const status = [3, 5];
+    const response = await fetch(`${url}?status=${status}`);
+    const data = await response.json();
+    if (data.status === 1 && data.data.length > 0) {
+      const bookings = data.data.filter(item => {
+        if (item.sea_order.userId) {
+          const goods = item.sea_order.goods
+          for (let good of goods) {
+            if (good.cargoType === 2) {
+              return false;
+            }
+          }
+          const vgms = item.sea_order.containner_vgms
+          for (const vgm of vgms) {
+            if (!vgm.boxNub || !vgm.sealNUb || vgm.overweight !== '0.000') {
+              return false;
+            }
+          }
+          return true;
+        }
+        return false;
+      });
+      for (let booking of bookings) {
+        let data = {}
+        const order = booking.sea_order;
+        data.soid = order.id;
+        data.blNo = order.blNo;
+        data.vgmData = order.containner_vgms.map(vgm => ({
+          id: vgm.id,
+          containerNo: vgm.boxNub,
+          method: "SM2",
+          overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
+          signature: vgm.signature?.toUpperCase() || "MYLAN"
+        }));
+        vgmDatas.push(data);
+      }
+      return vgmDatas;
+    }
+    throw new Error('No data found');
+  } catch (error) {
+    console.error('Error getting VGM data:', error);
+    return null;
+  }
+}
+
+async function inputVGMs(window, blNo, filePath) {
+  try {
+    const datas = await getVGMDatas();
+    if (!datas) {
+      throw new Error('VGM data not found');
+    }
+    if (datas.length === 0) {
+      await showToast(window, 'No VGM data to input', 'success');
+      return;
+    }
+
+    // console.log(vgmDatas);
+    // return;
+
+    for (let data of datas) {
+      const vgmData = data.vgmData;
+      const blNo = data.blNo;
+      // const soid = data.soid;
+      await delay(1000);
+      await searchBooking(window, blNo);
+      await delay(1000);
       // check if VGM is complete
       const isComplete = await checkVGMComplete(window);
       if (isComplete) {
-        await showToast(window, 'VGM is complete', 'success');
-        return;
+        await showToast(window, `${data.blNo}: VGM is complete`, 'success');
+        continue;
       }
       
       await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
-  
-      const vgmDataList = await getVGMData(blNo, filePath);
-      if (!vgmDataList) {
-        throw new Error('VGM data not found');
-      }
-  
-      for (let i = 0; i < vgmDataList.length; i++) {
-        const vgmData = vgmDataList[i];
+
+      for (let i = 0; i < vgmData.length; i++) {
         const inputActions = [
-          { type: 'html-input', selector: `#cntr_${i}`, content: vgmData.containerNo, blur: true },
-          { type: 'html-input', selector: `#method_${i}`, content: vgmData.method },
-          { type: 'html-input', selector: `#wt_${i}`, content: vgmData.overweight },
-          { type: 'html-input', selector: `#sign_${i}`, content: vgmData.signature },
+          { type: 'html-input', selector: `#cntr_${i}`, content: vgmData[i].containerNo, blur: true },
+          { type: 'html-input', selector: `#method_${i}`, content: vgmData[i].method },
+          { type: 'html-input', selector: `#wt_${i}`, content: vgmData[i].overweight },
+          { type: 'html-input', selector: `#sign_${i}`, content: vgmData[i].signature },
         ];
-  
+
         for (const action of inputActions) {
           await executeAction(action, 500, window);
         }
       }
-  
-      await executeAction({ x: 716, y: 590 }, 500);
-      console.log('VGM input successfully!');
-      //click save button
       await executeAction({ type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Save'}, 500, window);
       await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
-      await showToast(window, 'VGM data has been input successfully!', 'success');
-      
-    } catch (error) {
-      await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
-      console.error('inputVGM error:', error);
+      await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
+      await showToast(window, `${data.blNo}: VGM data has been input successfully!`, 'success');
     }
+  } catch (error) {
+    await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
+    console.error('inputVGM error:', error);
+  }
 }
 
 module.exports = {
-    inputVGM
+    inputVGM,
+    inputVGMs
 }
