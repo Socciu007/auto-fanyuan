@@ -80,7 +80,6 @@ async function getVGMData(blNo, filePath) {
 
 async function inputVGM(window, blNo, filePath) {
   try {
-    await delay(1000);
     await searchBooking(window, blNo);
     await delay(1000);
     // check if VGM is complete
@@ -171,7 +170,7 @@ async function getVGMDatas() {
   }
 }
 
-async function inputVGMs(window, blNo, filePath) {
+async function inputVGMs(window) {
   try {
     const datas = await getVGMDatas();
     if (!datas) {
@@ -182,14 +181,10 @@ async function inputVGMs(window, blNo, filePath) {
       return;
     }
 
-    // console.log(vgmDatas);
-    // return;
-
     for (let data of datas) {
       const vgmData = data.vgmData;
       const blNo = data.blNo;
       // const soid = data.soid;
-      await delay(1000);
       await searchBooking(window, blNo);
       await delay(1000);
       // check if VGM is complete
@@ -218,6 +213,8 @@ async function inputVGMs(window, blNo, filePath) {
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
       await showToast(window, `${data.blNo}: VGM data has been input successfully!`, 'success');
+      await changeVgmStatus(vgmData);
+      await delay(2000);
     }
   } catch (error) {
     await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');

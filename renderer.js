@@ -94,3 +94,12 @@ function resetData() {
   blNo.dispatchEvent(new Event('change'));
   ebNo.dispatchEvent(new Event('change'));
 }
+
+async function swb() {
+  const blNo = document.getElementById('blNo').value;
+  try {
+    await window.electronAPI.swb(blNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}

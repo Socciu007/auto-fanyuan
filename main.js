@@ -14,6 +14,7 @@ const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
 const { getJsondata1 } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
+const { swb } = require('./swb');
 
 let webWindow;
 let mainWindow;
@@ -309,6 +310,19 @@ ipcMain.handle('manifest', async (event, blNo) => {
   await loginAgency(window);
   await delay(3000);
   await goToManifest(window);
+
+  await new Promise(resolve => {
+    window.webContents.once('did-finish-load', resolve);
+  });
+});
+
+ipcMain.handle('swb', async (event, blNo) => {
+  const url = "https://www.ekmtc.com/index.html#/working/progress";
+  const window = await createWebWindow(url);
+  await delay(3000);
+  await autoLogin(window);
+  await delay(3000);
+  await swb(window, blNo);
 
   await new Promise(resolve => {
     window.webContents.once('did-finish-load', resolve);
