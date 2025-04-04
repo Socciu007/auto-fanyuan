@@ -14,6 +14,7 @@ const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
 const { getJsondata1 } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
+const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 
 let webWindow;
 let mainWindow;
@@ -82,7 +83,7 @@ app.whenReady().then(() => {
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
     //const orders = await getKMTCOrderbyName("ZHONG GU PENG LAI", "2503S");
-    await writeMailContentforPrice();
+    await mailEquipmentFullContainer("KMTCSHAN634218");
   });
 
   app.on('activate', function () {
@@ -148,11 +149,19 @@ async function AutoOrder() {
         console.log("No voyage data");
         continue;
       }
+      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
+        console.log("Full booking");
+        continue;
+      }
       const hasInvalidContainerType = order.containerInfo.containers.some(container =>
         container.containerType !== "GP" && container.containerType !== "HC"
       );
       if (hasInvalidContainerType) {
         console.log("Container type is not allowed. Cannot place order.");
+        continue;
+      }
+      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
+        console.log("Order already has BL number. Skipping...");
         continue;
       }
       const today = moment()
@@ -216,6 +225,10 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
       );
       if (hasInvalidContainerType) {
         console.log("Container type is not allowed. Cannot place order.");
+        continue;
+      }
+      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
+        console.log("Order already has BL number. Skipping...");
         continue;
       }
       const today = moment()

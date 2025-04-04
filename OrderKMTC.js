@@ -185,6 +185,10 @@ async function getOrderKMTCbyBLNo(blNo) {
             const endPort = order.sea_order.purposePortData.nameEn;
             const transPort = order.sea_order.uploadPortsea.nameEn;
             const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
+            let specialRemark = null;
+            if (order.specialRemark) {
+                specialRemark = JSON.parse(order.specialRemark);
+            }
             const vessel = order.sea_order.shipName;
             const voyage = order.sea_order.voyage;
             const contacts = order.sea_order.sea_order_contacts;
@@ -200,7 +204,6 @@ async function getOrderKMTCbyBLNo(blNo) {
             const grossWeight = removeTrailingZeros(order.sea_order.goods[0].weight);
             const measurement = removeTrailingZeros(order.sea_order.goods[0].volume);
             const name = order.sea_order.goods[0].name;
-            const conAmount = order.sea_order.containner_vgms.length;
             const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
             const santou = order.sea_order.goods[0].shantou;
             const routeCode = order.routeCode;
@@ -328,7 +331,7 @@ async function getVesselSchedule(actualMonth, actualYear, startPort, endPort, en
         return response.data.data;
 
     } catch (error) {
-        console.error('Error:', error.message);
+        console.error('Error when get vessel schedule:', error.message);
         return null;
     }
 }
@@ -423,7 +426,8 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
 }
 
 async function cutText(text, maxLength = 50) {
-    const cleanText = text.replace(/^#\d{10}\s+/, '');
+    const removeNewLine = text.replace(/\n/g, '');
+    const cleanText = removeNewLine.replace(/^#\d{10}\s+/, '');
 
     if (cleanText.length <= maxLength) {
         return {
@@ -1739,5 +1743,6 @@ module.exports = {
     checkDateforBooking,
     changeOrderStatus,
     processContainerTypes,
-    getVesselSchedule
+    getVesselSchedule,
+    getOrderKMTCbyBLNo
 }
