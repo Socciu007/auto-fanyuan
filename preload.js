@@ -25,5 +25,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('email-sent', (event, message) => callback(message));
       ipcRenderer.on('email-error', (event, message) => callback(message));
   },
-  setEmailData: (callback) => ipcRenderer.on('set-email-data', (event, data) => callback(data))
+  setEmailData: (callback) => ipcRenderer.on('set-email-data', (event, data) => callback(data)),
+  swb: (blNo) => ipcRenderer.invoke('swb', blNo)
 });

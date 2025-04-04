@@ -6,7 +6,7 @@ const fs = require('fs');
 const moment = require('moment');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { createEmailWindow, sendEmailfullOrder } = require('./sendMail');
-const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
+// const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
 
 // const wcf = new Wechatferry();
 // wcf.start()

@@ -10,7 +10,6 @@ async function checkLogin(window) {
       new Promise((resolve) => {
         try {
           const accessToken = sessionStorage.getItem('access_token');
-          const user = JSON.parse(localStorage.getItem('userInfoData')).username;
           if (accessToken) {
             // check if token is expired
             const payload = JSON.parse(atob(accessToken.split('.')[1]));
@@ -20,8 +19,6 @@ async function checkLogin(window) {
             } else {
               resolve(false);
             }
-          } else if (user !== 'GUEST') {
-            resolve(true);
           } else {
             resolve(false);
           }
@@ -41,6 +38,7 @@ async function checkLogin(window) {
 async function autoLogin(window) {
   try {
     const isLoggedIn = await checkLogin(window);
+    console.log('isLoggedIn: ', isLoggedIn);
     if (isLoggedIn) {
       console.log('Already logged in');
       return;
@@ -617,6 +615,26 @@ async function executeAction(action, delayTime, window = null) {
         })()
       `, true);
       return textValue;
+    case 'search-element':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const searchElement = await window.webContents.executeJavaScript(`
+        (async () => {
+          try {
+            const element = document.querySelector('${action.selector}');
+            if (element) {
+              return true;
+            } else {
+              return false;
+            }
+          } catch (err) {
+            console.error('Search element error:', err);  
+            return false;
+          }
+        })()
+      `, true);
+      return searchElement;
     case 'html-search-input':
       if (!window) {
         throw new Error('WebWindow is not created');
