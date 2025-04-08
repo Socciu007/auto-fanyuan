@@ -162,11 +162,6 @@ async function getOrderKMTC(ebNo) {
 
         return orders;
     } catch (error) {
-        await dialog.showMessageBox(null, {
-            type: 'error',
-            message: 'Error fetching order KMTC:',
-            buttons: ['OK']
-        });
         console.error('Error fetching order KMTC:', error);
     }
 }
@@ -411,11 +406,6 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
                 } else if (Date.now() - startTime > timeout) {
                     clearInterval(checkInterval);
                     reject(new Error('Timeout waiting for loading to disappear'));
-                    await dialog.showMessageBox(null, {
-                        type: 'error',
-                        message: 'Timeout waiting for loading to disappear',
-                        buttons: ['OK']
-                    });
                 }
             } catch (error) {
                 clearInterval(checkInterval);
@@ -824,11 +814,22 @@ async function playAllActions(order) {
             await sendEmailfullOrder(order);
             //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
             const color = await bookingWindow.webContents.executeJavaScript(`
-                let retryCount = 0;
+                async function waitForStageToDisappear(checkInterval = 500, timeout = 60000) {
+                    const start = Date.now();
+                    while (document.getElementsByClassName('stage').length > 0) {
+                        if (Date.now() - start > timeout) {
+                        console.warn('Quá thời gian chờ, tiếp tục dù "stage" chưa biến mất.');
+                        break;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, checkInterval));
+                    }
+                        if (document.getElementsByClassName('stage').length === 0) {
+                            console.log('stage disappeared');
+                        }
+                }
+
+                async function checkVessel(retryCount = 0) {
                 const maxRetries = 2;
-
-                async function checkVessel() {
-
                 let links = document.querySelectorAll('a');
                 let foundColor = null;
 
@@ -865,8 +866,9 @@ async function playAllActions(order) {
                     let nextPageButton = document.getElementsByClassName('next')[0]
                     if (nextPageButton) {
                     nextPageButton.click();
-                    await waitForLoadingToDisappear(60000, bookingWindow);
-                    return checkVessel();
+                    await waitForStageToDisappear();
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    return await checkVessel();
                     } else {
                     console.log("not found next page");
                     return false;
@@ -927,7 +929,7 @@ async function playAllActions(order) {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementById('chemicalY').click()
                     `)
-        } else {
+                } else {
                     await bookingWindow.webContents.executeJavaScript(`
                         document.getElementById('chemicalN').click()
                     `)
@@ -1030,10 +1032,10 @@ async function playAllActions(order) {
                 //write transport
                 if (order.transPort !== order.endPort) {
                     await new Promise(resolve => setTimeout(resolve, actionDelay));
-                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort + "\n请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~"}, 1000, bookingWindow);
-                }else{
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "T/S " + order.transPort + "\n请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~" }, 1000, bookingWindow);
+                } else {
                     await new Promise(resolve => setTimeout(resolve, actionDelay));
-                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~"}, 1000, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~" }, 1000, bookingWindow);
                 }
 
             }
