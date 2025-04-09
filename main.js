@@ -9,7 +9,7 @@ const cron = require('node-cron');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
-const { inputVGM } = require('./inputVGM');
+const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
 const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
@@ -113,6 +113,11 @@ app.on('window-all-closed', function () {
 
 // cron.schedule('5,10,15,20,25,30,35,40,45,50,55 9-17 * * *', () => {
 //   AutoOrder();
+// });
+
+// cron.schedule('*/5 * * * *', async () => {
+//   console.log('Start run input vgm every 5 minutes');
+//   await inputVGMs();
 // });
 
 let isAutoOrder = false;
@@ -283,11 +288,7 @@ ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
     const window = await createWebWindow(url);
 
     await delay(3000);
-    await autoLogin(window);
-    await delay(3000);
     await inputVGM(window, blNo, filePath);
-
-    await delay(2000);
 
     await new Promise(resolve => {
       window.webContents.once('did-finish-load', resolve);

@@ -24,6 +24,7 @@ async function getSIData(blNo, filePath) {
 
     if (data.status === 1 && data.data.length > 0) {
       const order = data.data[0].sea_order;
+      
       for (let i = 0; i < order.sea_order_contacts.length; i++) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
@@ -81,6 +82,7 @@ async function getSIData(blNo, filePath) {
       siData.purposePortData.purposePortalias = order.purposePortalias || '';
       siData.uploadPortsea = order.uploadPortsea || '';
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
+      siData.tax = order.dutyNumber || '';
       if(order.purposePortalias.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -101,13 +103,6 @@ async function getSIData(blNo, filePath) {
             }
           }
         }
-      } else {
-        if (order.tdRemark) {
-          const taxNumber = extractTaxNumber(order.tdRemark);
-          if (taxNumber) {
-            siData.tax = taxNumber;
-          }
-        }
       }
       return siData;
     }
@@ -120,8 +115,6 @@ async function getSIData(blNo, filePath) {
 async function getSIDatas() {
   try {
     let siDatas = [];
-    
-    // const url = 'http://localhost:3001/seaOrder/getKmtcOrder';
     const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
     const response = await fetch(`${url}?status=5`);
     const data = await response.json();
@@ -136,11 +129,15 @@ async function getSIDatas() {
               return false;
             }
           }
-          const vgms = item.sea_order.containner_vgms
-          for (const vgm of vgms) {
-            if (!vgm.boxNub || !vgm.sealNUb || vgm.overweight !== '0.000' || vgm.weight !== '0.000' || vgm.amount !== 0 || vgm.volume !== '0.000') {
+          let vgms = item.sea_order.containner_vgms
+          for (let vgm of vgms) {
+            if (!vgm.boxNub || !vgm.sealNUb || vgm.weight !== '0.000' || vgm.amount !== 0 || vgm.volume !== '0.000') {
               return false;
             }
+          }
+          let startPort = item.sea_order.startPortData
+          if (!startPort.nameEn.toUpperCase().includes('SHANGHAI')) {
+            return false;
           }
           return true;
         }
@@ -212,6 +209,7 @@ async function getSIDatas() {
         siData.purposePortData.purposePortalias = order.purposePortalias || '';
         siData.uploadPortsea = order.uploadPortsea || '';
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
+        siData.tax = order.dutyNumber || '';
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -232,33 +230,13 @@ async function getSIDatas() {
               }
             }
           }
-        } else {
-          if (order.tdRemark) {
-            const taxNumber = extractTaxNumber(order.tdRemark);
-            if (taxNumber) {
-              siData.tax = taxNumber;
-            }
-          }
         }
         siDatas.push(siData);
       }
     }
-    console.log('siDatas: ', siDatas);
     return siDatas;
   } catch (error) {
     console.error('Error getting SI data:', error);
-    return null;
-  }
-}
-
-function extractTaxNumber(text) {
-  // find tax number
-  const taxNumberPattern = /\b\d{10}\b/;
-  const match = text.match(taxNumberPattern);
-  
-  if (match) {
-    return match[0];
-  } else {
     return null;
   }
 }
@@ -318,7 +296,6 @@ async function formatContact(contact, port, nameEnPort) {
       email: '',
       panNo: '',
       cin: '',
-      tax: '',
     }
     const lines = contact.split('\n').map(line => line.trim());
 
@@ -328,7 +305,6 @@ async function formatContact(contact, port, nameEnPort) {
     const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i;
     const panNoPattern = /(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i;
     const cinPattern = /(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i;
-    const taxPattern = /(?:GST|TAX)\s*(?:NO\.?|NUMBER)?[:\s]*([0-9A-Z]{15,})/i;
 
     lines.forEach(line => {
       // phone
@@ -365,11 +341,6 @@ async function formatContact(contact, port, nameEnPort) {
         result.cin = cinMatch[1].trim().replace(/[;.,\s]+$/, '');
       }
 
-      // tax
-      const taxMatch = line.match(taxPattern);
-      if (taxMatch && !result.tax) {
-        result.tax = taxMatch[1].trim().replace(/[;.,\s]+$/, '');
-      }
     });
 
     if(port) {
@@ -567,8 +538,8 @@ async function inputSIDatas(window) {
       }
       //tax
       await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
-      if(siData.cneContact?.contact?.tax) {
-        await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.cneContact?.contact?.tax}, 500, window);
+      if(siData.tax) {
+        await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.tax}, 500, window);
       }
 
       // input cargo information
@@ -750,8 +721,8 @@ async function inputSIData(window, blNo) {
 
     //tax
     await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
-    if(siData.cneContact?.contact?.tax) {
-      await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.cneContact?.contact?.tax}, 500, window);
+    if(siData.tax) {
+      await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.tax}, 500, window);
     }
     
     // input cargo information
