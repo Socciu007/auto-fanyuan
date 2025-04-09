@@ -12,7 +12,7 @@ const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
 const { loginAgency, goToManifest } = require('./manifest');
-const { getJsondata1 } = require('./imageToText');
+const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
@@ -84,7 +84,10 @@ app.whenReady().then(() => {
     //cancelBooking("KMTCSHAN634218");
     //checkingOrder("KMTCSHAN634218");
     //const orders = await getKMTCOrderbyName("ZHONG GU PENG LAI", "2503S");
-    await mailEquipmentFullContainer("KMTCSHAN634218");
+    //await mailEquipmentFullContainer("KMTCSHAN634218");
+    // await autoDowloadExcel();
+    await getKMTCNotice();
+
   });
 
   app.on('activate', function () {

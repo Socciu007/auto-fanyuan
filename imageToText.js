@@ -1,92 +1,257 @@
 const axios = require('axios');
 const fs = require('fs');
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, session } = require('electron');
+const path = require('node:path')
+const xlsx = require('xlsx');
 
 
 async function getJsondata(jsonString) {
-    const cleanedJsonString = jsonString.replace('```json', '').replace('```', '');
-    data = cleanedJsonString;
-    fs.writeFileSync('jsondata.json', data);
-  }
-  
-  async function getImageAsBase64(url = "https://mp.weixin.qq.com/s/8zU7UBVgCGFbMB_8Stp-aQ") {
-    const hiddenWindow = new BrowserWindow({
-      width: 800,
-      height: 600,
-      show: false,
-      webPreferences: {
-          nodeIntegration: false,
-          contextIsolation: true
-      }
+  const cleanedJsonString = jsonString.replace('```json', '').replace('```', '');
+  data = cleanedJsonString;
+  fs.writeFileSync('jsondata.json', data);
+}
+
+async function getImageAsBase64(url = "https://mp.weixin.qq.com/s/8zU7UBVgCGFbMB_8Stp-aQ") {
+  const hiddenWindow = new BrowserWindow({
+    width: 800,
+    height: 600,
+    show: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    }
   });
-    hiddenWindow.loadURL(url);
-    try {
-      await new Promise(resolve => {
-        hiddenWindow.webContents.once('did-finish-load', resolve);
-      });
-      const imageUrl = await hiddenWindow.webContents.executeJavaScript(`
+  hiddenWindow.loadURL(url);
+  try {
+    await new Promise(resolve => {
+      hiddenWindow.webContents.once('did-finish-load', resolve);
+    });
+    const imageUrl = await hiddenWindow.webContents.executeJavaScript(`
         document.getElementsByClassName('rich_pages wxw-img js_insertlocalimg')[0].src
       `);
-      console.log(imageUrl);
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const response = await axios.get(imageUrl, {
-        responseType: 'arraybuffer'
+    console.log(imageUrl);
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const response = await axios.get(imageUrl, {
+      responseType: 'arraybuffer'
+    });
+    const base64 = Buffer.from(response.data, 'binary').toString('base64');
+    fs.writeFileSync("response.json", base64)
+    return base64;
+  } catch (error) {
+    console.error('Error converting image to base64:', error);
+    return null;
+  }
+}
+
+async function geminiConvertImage(base64) {
+  try {
+    console.log("Converting image to JSON...");
+    const response = await axios.post(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
+      {
+        "contents": [
+          {
+            "parts": [
+              {
+                "text": "Hãy phân tích bảng trong ảnh và chuyển đổi thành JSON với format như sau: {\"serviceCode\": \"KTX\", \"vesselName\": \"KMTC TOKYO\", \"voyageOut\": \"2504S\", \"shaETD\": \"2025-3-11\", \"rvETD\": \"2025-3-22\", \"eirOpenDate\": \"2025-3-10\", \"remark\": null}. Chỉ trả về JSON, không kèm text giải thích."
+              },
+              {
+                "inlineData": {
+                  "mimeType": "image/jpeg",
+                  "data": base64
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        params: {
+          key: 'AIzaSyCKqWNdYS5Fl5PRk7vAPkvh3Llt3Y2HfHM'
+        },
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text);
+    return response.data.candidates[0].content.parts[0].text;
+  } catch (error) {
+    console.error('Error calling Gemini API:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
+async function autoDowloadExcel() {
+  try {
+    console.log("Đang mở cửa sổ KMTC Notice...");
+    const KMTCNotice = new BrowserWindow({
+      width: 1500,
+      height: 800,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        nodeIntegration: false,
+        contextIsolation: true
+      },
+    });
+    KMTCNotice.loadURL('https://www.ekmtc.com/index.html#/common/notice');
+
+    session.defaultSession.on('will-download', (event, item, webContents) => {
+      const downloadDir = path.join(__dirname, 'downloads');
+      const filePath = path.join(downloadDir, item.getFilename());
+
+      if (!fs.existsSync(downloadDir)) {
+        fs.mkdirSync(downloadDir);
+      }
+
+      if (fs.existsSync(filePath)) {
+        console.log(`File ${item.getFilename()} already exists. Download canceled.`);
+        item.cancel();
+        return;
+      }
+
+      item.setSavePath(filePath);
+
+      item.once('done', (event, state) => {
+        if (state === 'completed') {
+          console.log('Download successfully');
+        } else {
+          console.log(`Download failed: ${state}`);
+        }
       });
-      const base64 = Buffer.from(response.data, 'binary').toString('base64');
-      fs.writeFileSync("response.json", base64)
-      return base64;
-    } catch (error) {
-      console.error('Error converting image to base64:', error);
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    await dowloadExcel(KMTCNotice);
+
+    return true;
+  } catch (error) {
+    console.error('Lỗi khi tải xuống thông báo KMTC:', error);
+    return false;
+  }
+}
+
+async function dowloadExcel(KMTCNotice) {
+  try {
+    await KMTCNotice.webContents.executeJavaScript(`
+      (async function() {
+        const excelPost = document.querySelectorAll("a");
+        const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("KMTC SHA 2025")); 
+        for (const link of excelLink) {
+          link.click();
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const links = Array.from(document.querySelectorAll("a"))
+            .filter(a => a.textContent.endsWith(".xlsx"));
+          if (links.length > 0) {
+            links[0].click();
+          }
+        } 
+      })();
+    `);
+  } catch (error) {
+    console.error('Error executing JavaScript:', error);
+  }
+}
+
+const downloadsDir = path.join(__dirname, 'downloads');
+
+async function readExcelFile() {
+  try {
+    const excelFiles = fs.readdirSync(downloadsDir)
+      .filter(file => file.endsWith('.xlsx'))
+      .sort((a, b) => {
+        const statA = fs.statSync(path.join(downloadsDir, a));
+        const statB = fs.statSync(path.join(downloadsDir, b));
+        return statB.ctime.getTime() - statA.ctime.getTime();
+      });
+    
+    if (excelFiles.length === 0) {
+      console.log('Không tìm thấy file Excel nào trong thư mục downloads');
       return null;
     }
-  }
-  
-  async function geminiConvertImage(base64) {
-    try {
-      console.log("Converting image to JSON...");
-      const response = await axios.post(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
-        {
-          "contents": [
-            {
-              "parts": [
-                {
-                  "text": "Hãy phân tích bảng trong ảnh và chuyển đổi thành JSON với format như sau: {\"serviceCode\": \"KTX\", \"vesselName\": \"KMTC TOKYO\", \"voyageOut\": \"2504S\", \"shaETD\": \"2025-3-11\", \"rvETD\": \"2025-3-22\", \"eirOpenDate\": \"2025-3-10\", \"remark\": null}. Chỉ trả về JSON, không kèm text giải thích."
-                },
-                {
-                  "inlineData": {
-                    "mimeType": "image/jpeg",
-                    "data": base64
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          params: {
-            key: 'AIzaSyCKqWNdYS5Fl5PRk7vAPkvh3Llt3Y2HfHM'
-          },
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-      console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text);
-      return response.data.candidates[0].content.parts[0].text;
-    } catch (error) {
-      console.error('Error calling Gemini API:', error.response?.data || error.message);
-      throw error;
+    console.log(excelFiles);
+    const workbook = xlsx.readFile(path.join(downloadsDir, excelFiles[1]));
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    
+    // Lấy dữ liệu từ ô B6
+    const data = [];
+    let currentRow = 6;
+    
+    while (true) {
+      const cellValue = sheet[`B${currentRow}`]?.v;
+      if (cellValue === undefined || cellValue === null) {
+        break;
+      }
+      data.push(cellValue);
+      currentRow++;
     }
+    
+    console.log("Dữ liệu đã đọc từ file Excel:", data);
+    return data;
+  } catch (error) {
+    console.error('Error reading Excel file:', error);
+    return null;
   }
+}
 
-  async function getJsondata1() {
-    const base64 = await getImageAsBase64()
-    const json = await geminiConvertImage(base64)
-    await getJsondata(json)
+async function getKMTCNotice() {
+  try {
+    console.log("Đang lấy thông báo KMTC...");
+    const data = await readExcelFile();
+    if (!data || data.length === 0) {
+      console.error("Không có dữ liệu để phân tích");
+      return null;
+    }
+    const changeKeywords = ['替代', '更新', '变更', '变更为', '船名航次变更为', '船名航次更新为'];
+    const filteredLines = data.filter(line =>
+      changeKeywords.some(keyword => line.includes(keyword))
+    );
+    console.log("Các dòng có thay đổi tàu:", filteredLines);
+    if (filteredLines.length === 0) {
+      console.log("Không tìm thấy thông tin thay đổi tàu");
+      return null;
+    }
+    console.log("Đang gửi dữ liệu đã lọc đến Gemini API...");
+    const response = await axios.post(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
+      {
+        "contents": [
+          {
+            "parts": [
+              {
+                "text": "Hãy phân tích dữ liệu trong mảng sau: " + filteredLines + ". Trả về kết quả những tàu nào bị thay đổi tên tàu và mã tàu và ngày thay đổi theo mẫu sau, chú ý chỉ viết tên tàu bằng tiếng anh và sẽ có nhiều cách viết khác nhau ví dụ 替代, 更新, 变更 ...: {\"oldVessel\":oldVessel, \"oldVoyage\": oldVoyage, \"newVessel\": newVessel, \"newVoyage\": newVoyage, \"changeDate\": DD/MM}. Chỉ trả về JSON, không kèm text giải thích."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        params: {
+          key: 'AIzaSyCKqWNdYS5Fl5PRk7vAPkvh3Llt3Y2HfHM'
+        },
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, ''));
+    return response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '');
+  } catch (error) {
+    console.error('Error calling Gemini API:', error.response?.data || error.message);
+    throw error;
   }
-  
-  module.exports = {
-    getJsondata1
-  };
-  
+}
+
+async function getJsondata1() {
+  const base64 = await getImageAsBase64()
+  const json = await geminiConvertImage(base64)
+  await getJsondata(json)
+}
+
+module.exports = {
+  getJsondata1,
+  getKMTCNotice,
+  autoDowloadExcel,
+  readExcelFile
+};
