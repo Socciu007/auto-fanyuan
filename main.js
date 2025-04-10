@@ -115,10 +115,10 @@ app.on('window-all-closed', function () {
 //   AutoOrder();
 // });
 
-// cron.schedule('*/5 * * * *', async () => {
-//   console.log('Start run input vgm every 5 minutes');
-//   await inputVGMs();
-// });
+cron.schedule('*/5 * * * *', async () => {
+  console.log('Start run input vgm every 5 minutes');
+  await inputVGMs();
+});
 
 let isAutoOrder = false;
 
