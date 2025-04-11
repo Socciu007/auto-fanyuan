@@ -129,21 +129,28 @@ async function inputVGM(window, blNo, filePath) {
 async function getVGMDatas() {
   try {
     let vgmDatas = [];
-    const status = [3, 5];
-    const response = await fetch(`${url}?status=${status}`);
+    const response = await fetch(`${url}?status=3&status=4&status=5`);
     const data = await response.json();
     if (data.status === 1 && data.data.length > 0) {
       const bookings = data.data.filter(item => {
         if (item.sea_order.userId) {
+          console.log('--------------------------------');
+          console.log('item: ', item.sea_order.blNo);
           const goods = item.sea_order.goods
           for (let good of goods) {
             if (good.cargoType === 2) {
+              console.log('cargoType: ', good.cargoType);
               return false;
             }
           }
           const vgms = item.sea_order.containner_vgms
+          // console.log('vgms: ', vgms);
           for (const vgm of vgms) {
-            if (!vgm.boxNub || !vgm.sealNUb || vgm.overweight !== '0.000') {
+            // console.log('boxNub: ', vgm.boxNub);
+            // console.log('sealNUb: ', vgm.sealNUb);
+            // console.log('overweight: ', vgm.overweight);
+            if (!vgm.boxNub || !vgm.sealNUb || !vgm.overweight || vgm.overweight === '0.000') {
+              console.log('vgm: ', vgm);
               return false;
             }
           }
@@ -151,6 +158,7 @@ async function getVGMDatas() {
         }
         return false;
       });
+      console.log('bookings: ', bookings);
       for (let booking of bookings) {
         let data = {}
         const order = booking.sea_order;
