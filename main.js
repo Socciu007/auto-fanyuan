@@ -79,15 +79,8 @@ app.whenReady().then(() => {
     });
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
-    //await getJsondata1();
-    //await getListVessel(moment("29/03/2025", "DD/MM/YYYY"));
-    //cancelBooking("KMTCSHAN634218");
-    //checkingOrder("KMTCSHAN634218");
-    //const orders = await getKMTCOrderbyName("ZHONG GU PENG LAI", "2503S");
-    //await mailEquipmentFullContainer("KMTCSHAN634218");
-    // await autoDowloadExcel();
-    await getKMTCNotice();
-
+    //const monthSchedule = await getMonthSchedule("SHANGHAI", "HOCHIMINH", "KMTC SHANGHAI", "2501S");
+    // getKMTCNotice();
   });
 
   app.on('activate', function () {
@@ -107,13 +100,13 @@ app.on('window-all-closed', function () {
 
 
 
-// cron.schedule('45 8 * * *', () => {
-//   AutoOrder();
-// });
+  // cron.schedule('45 8 * * *', () => {
+  //   AutoOrder();
+  // });
 
-// cron.schedule('5,10,15,20,25,30,35,40,45,50,55 9-17 * * *', () => {
-//   AutoOrder();
-// });
+  // cron.schedule('5,10,15,20,25,30,35,40,45,50,55 9-17 * * *', () => {
+  //   AutoOrder();
+  // });
 
 let isAutoOrder = false;
 
@@ -153,7 +146,7 @@ async function AutoOrder() {
         console.log("No voyage data");
         continue;
       }
-      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
+      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
         console.log("Full booking");
         continue;
       }
@@ -231,10 +224,10 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
-      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
-        console.log("Order already has BL number. Skipping...");
-        continue;
-      }
+      // if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
+      //   console.log("Order already has BL number. Skipping...");
+      //   continue;
+      // }
       const today = moment()
       //const today = moment("2025-03-18");
       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);

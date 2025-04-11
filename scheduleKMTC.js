@@ -1,0 +1,183 @@
+const axios = require("axios");
+const moment = require('moment');
+
+function portMapping(port, endPortPier) {
+    const portMapping = {
+        "BANGKOK": "Bangkok, Thailand (BKK)",
+        "BOMBAY": "Mumbai, India (BOM)",
+        "CALCUTTA": "Kolkata, India (CCU)",
+        "INCHON": "Incheon, Korea",
+        "LAT KRABANG": "Latkrabang, Thailand (LKB)",
+        "SONEPAT": "Icd Sonipat, India (BDM)",
+    };
+
+    if (port === "PORT KELANG" && endPortPier) {
+        if (endPortPier === "NORTH") {
+            return "Port Kelang Northport, Malaysia (PKG)"
+        } else if (endPortPier === "WEST") {
+            return "Port Kelang Westport, Malaysia (PKW)"
+        }
+    }
+    return portMapping[port] || port;
+}
+
+async function getPclName(placeName, endPortPier) {
+    const port = portMapping(placeName, endPortPier);
+    try {
+        const res = await axios.get(`https://api.ekmtc.com/common/commons/places?plcNm=${port}`, {
+            headers: {
+                'Accept': 'application/json, text/plain, */*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Connection': 'keep-alive',
+                'Origin': 'https://www.ekmtc.com',
+                'Referer': 'https://www.ekmtc.com/',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36',
+                'service-ctrcd': 'CN',
+                'service-lang': 'CHN'
+            }
+        });
+
+        if (!res.data || !res.data[0]) {
+            throw new Error(`Không tìm thấy thông tin cho cảng ${placeName}`);
+        }
+
+        const ctrCd = res.data[0].ctrCd;
+        const plcCd = res.data[0].plcCd;
+        const plcEnm = res.data[0].plcEnm;
+        return { ctrCd, plcCd, plcEnm };
+    } catch (error) {
+        console.error(`Lỗi khi lấy thông tin cảng ${placeName}:`, error.message);
+        throw error;
+    }
+}
+
+function formTime(dateString) {
+    if (moment(dateString, 'YYYYMMDD', true).isValid()) {
+        const timeData = moment(dateString, 'YYYYMMDD').format('YYYY-MM-DD');
+        return timeData.toString();
+    }
+    return null;
+}
+
+async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
+    try {
+        const year = moment().format('YYYY');
+        const startPortInfo = await getPclName(startPort, endPortPier);
+        if (!startPortInfo) {
+            throw new Error(`Không thể lấy thông tin cảng đi ${startPort}`);
+        }
+
+        const destPortInfo = await getPclName(destPort, endPortPier);
+        if (!destPortInfo) {
+            throw new Error(`Không thể lấy thông tin cảng đến ${destPort}`);
+        }
+
+        const response = await axios.get('https://api.ekmtc.com/schedule/schedule/leg/search-schedule', {
+            params: {
+                startPlcCd: startPortInfo.plcCd,
+                searchMonth: month,
+                pointChangeYN: '',
+                bound: 'O',
+                filterPolCd: '',
+                pointLength: '',
+                startPlcName: startPortInfo.plcEnm,
+                destPlcCd: destPortInfo.plcCd,
+                searchYear: year,
+                filterYn: 'N',
+                searchYN: 'Y',
+                filterPodCd: '',
+                hiddestPlcCd: '',
+                startCtrCd: startPortInfo.ctrCd,
+                destCtrCd: destPortInfo.ctrCd,
+                polTrmlStr: '',
+                podTrmlStr: '',
+                rteCd: '',
+                filterTs: 'Y',
+                filterDirect: 'Y',
+                filterTranMax: '0',
+                filterTranMin: '0',
+                hidstartPlcCd: '',
+                destPlcName: destPortInfo.plcEnm,
+                main: 'N',
+                legIdx: '0',
+                vslType01: '01',
+                vslType03: '03',
+                unno: '',
+                commodityCd: '',
+                eiCatCd: 'O',
+                calendarOrList: 'C',
+                cpYn: 'N',
+                promotionChk: 'N',
+                vslCd: '',
+                voyNo: ''
+            },
+            headers: {
+                'Accept': 'application/json, text/plain, */*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Connection': 'keep-alive',
+                'Origin': 'https://www.ekmtc.com',
+                'Referer': 'https://www.ekmtc.com/',
+                'Sec-Fetch-Dest': 'empty',
+                'Sec-Fetch-Mode': 'cors',
+                'Sec-Fetch-Site': 'same-site',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36',
+                'sec-ch-ua': '"Google Chrome";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+                'sec-ch-ua-mobile': '?0',
+                'sec-ch-ua-platform': '"Windows"',
+                'selected-profile': '{}',
+                'service-ctrcd': 'CN',
+                'service-lang': 'CHN',
+                'service-path': '#/schedule/leg'
+            }
+        });
+        const schedule = response.data.listSchedule;
+        if (!schedule || schedule.length === 0) {
+            throw new Error('Không tìm thấy lịch tàu');
+        }
+
+        const scheduleList = [];
+        for (const schedule of response.data.listSchedule) {
+            const rteCd = schedule.rteCd;
+            const vslNm = schedule.vslNm;
+            const voyNo = schedule.voyNo;
+            const polNm = schedule.polNm;
+            const podNm = schedule.podNm;
+            const etd = formTime(schedule.etd);
+            const eta = formTime(schedule.eta);
+            scheduleList.push({ rteCd, vslNm, voyNo, polNm, podNm, etd, eta });
+        }
+        return scheduleList;
+    } catch (error) {
+        console.error('Eror when get schedule:', error.message);
+        return null;
+    }
+}
+
+async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier) {
+    const currentDate = moment();
+    const months = [];
+
+    for (let i = 0; i < 1; i++) {
+        const monthDate = moment(currentDate).add(i, 'months');
+        const formattedMonth = monthDate.format('MM');
+        months.push(formattedMonth);
+    }
+
+    for (const month of months) {
+        const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+        for (const schedule of schedules) {
+            if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
+                const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM');
+                console.log(monthSchedule);
+                return monthSchedule;
+            }
+        }
+    }
+    console.log('Không tìm thấy lịch tàu');
+    return null;
+}
+
+module.exports = {
+    getKMTCSchedule,
+    getMonthSchedule
+}
