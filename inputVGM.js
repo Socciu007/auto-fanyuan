@@ -1,5 +1,7 @@
 const XLSX = require('xlsx');
-const { executeAction, showToast, delay, searchBooking } = require('./utils');
+const { executeAction, showToast, delay, searchBooking, autoLogin } = require('./utils');
+const { BrowserWindow } = require('electron');
+const path = require('node:path');
 
 const url = "https://www.dadaex.cn/api/seaOrder/getKmtcOrder";
 
@@ -80,6 +82,8 @@ async function getVGMData(blNo, filePath) {
 
 async function inputVGM(window, blNo, filePath) {
   try {
+    await autoLogin(window);
+    await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
     // check if VGM is complete
@@ -170,16 +174,35 @@ async function getVGMDatas() {
   }
 }
 
-async function inputVGMs(window) {
+async function inputVGMs() {
+
+  const url = "https://www.ekmtc.com/index.html#/working/progress";
+  let window = new BrowserWindow({
+      width: 1500,
+      height: 800,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        nodeIntegration: false,
+        contextIsolation: true
+      },
+    });
+  window.loadURL(url)
+
   try {
     const datas = await getVGMDatas();
     if (!datas) {
       throw new Error('VGM data not found');
     }
+
     if (datas.length === 0) {
       await showToast(window, 'No VGM data to input', 'success');
+      await delay(2000);
+      window.close();
       return;
     }
+
+    await autoLogin(window);
+    await delay(1000);
 
     for (let data of datas) {
       const vgmData = data.vgmData;
@@ -216,6 +239,9 @@ async function inputVGMs(window) {
       await changeVgmStatus(vgmData);
       await delay(2000);
     }
+    
+    window.webContents.removeAllListeners();
+    window.close();
   } catch (error) {
     await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
     console.error('inputVGM error:', error);
