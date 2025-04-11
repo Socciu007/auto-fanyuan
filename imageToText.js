@@ -126,7 +126,7 @@ async function autoDowloadExcel() {
 
     return true;
   } catch (error) {
-    console.error('Lỗi khi tải xuống thông báo KMTC:', error);
+    console.error('Error downloading KMTC notice:', error);
     return false;
   }
 }
@@ -166,29 +166,34 @@ async function readExcelFile() {
       });
     
     if (excelFiles.length === 0) {
-      console.log('Không tìm thấy file Excel nào trong thư mục downloads');
+      console.log('not found file excel in downloads');
       return null;
     }
-    console.log(excelFiles);
-    const workbook = xlsx.readFile(path.join(downloadsDir, excelFiles[1]));
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
+    console.log('List of Excel files:', excelFiles);
+
+    const allData = [];
     
-    // Lấy dữ liệu từ ô B6
-    const data = [];
-    let currentRow = 6;
-    
-    while (true) {
-      const cellValue = sheet[`B${currentRow}`]?.v;
-      if (cellValue === undefined || cellValue === null) {
-        break;
+    // Đọc từng file Excel
+    for (const file of excelFiles) {
+      const workbook = xlsx.readFile(path.join(downloadsDir, file));
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      
+      // Lấy dữ liệu từ ô B6
+      let currentRow = 6;
+      
+      while (true) {
+        const cellValue = sheet[`B${currentRow}`]?.v;
+        if (cellValue === undefined || cellValue === null) {
+          break;
+        }
+        allData.push(cellValue);
+        currentRow++;
       }
-      data.push(cellValue);
-      currentRow++;
     }
     
-    console.log("Dữ liệu đã đọc từ file Excel:", data);
-    return data;
+    console.log("Total data read:", allData.length);
+    return allData;
   } catch (error) {
     console.error('Error reading Excel file:', error);
     return null;
@@ -197,22 +202,21 @@ async function readExcelFile() {
 
 async function getKMTCNotice() {
   try {
-    console.log("Đang lấy thông báo KMTC...");
     const data = await readExcelFile();
     if (!data || data.length === 0) {
-      console.error("Không có dữ liệu để phân tích");
+      console.error("No data to analyze");
       return null;
     }
     const changeKeywords = ['替代', '更新', '变更', '变更为', '船名航次变更为', '船名航次更新为'];
     const filteredLines = data.filter(line =>
       changeKeywords.some(keyword => line.includes(keyword))
     );
-    console.log("Các dòng có thay đổi tàu:", filteredLines);
+    console.log("Lines with vessel name changes:", filteredLines);
     if (filteredLines.length === 0) {
-      console.log("Không tìm thấy thông tin thay đổi tàu");
+      console.log("No change information found");
       return null;
     }
-    console.log("Đang gửi dữ liệu đã lọc đến Gemini API...");
+    console.log("Sending filtered data to Gemini API...");
     const response = await axios.post(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
       {
@@ -220,7 +224,7 @@ async function getKMTCNotice() {
           {
             "parts": [
               {
-                "text": "Hãy phân tích dữ liệu trong mảng sau: " + filteredLines + ". Trả về kết quả những tàu nào bị thay đổi tên tàu và mã tàu và ngày thay đổi theo mẫu sau, chú ý chỉ viết tên tàu bằng tiếng anh và sẽ có nhiều cách viết khác nhau ví dụ 替代, 更新, 变更 ...: {\"oldVessel\":oldVessel, \"oldVoyage\": oldVoyage, \"newVessel\": newVessel, \"newVoyage\": newVoyage, \"changeDate\": DD/MM}. Chỉ trả về JSON, không kèm text giải thích."
+                "text": "Hãy phân tích dữ liệu trong mảng sau: " + filteredLines + ". Trả về kết quả những tàu nào bị thay đổi tên tàu và mã tàu và ngày thay đổi theo mẫu sau, chú ý chỉ viết tên tàu bằng tiếng anh và sẽ có nhiều cách viết khác nhau ví dụ 替代, 更新, 变更 ...: {\"oldVessel\":oldVessel, \"oldVoyage\": oldVoyage, \"newVessel\": newVessel, \"newVoyage\": newVoyage, \"dateChange\": DD/MM}. Chỉ trả về JSON, không kèm text giải thích."
               }
             ]
           }
@@ -235,8 +239,18 @@ async function getKMTCNotice() {
         }
       }
     );
-    console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, ''));
-    return response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '');
+    const jsonData = response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '');
+    const dataconvert = JSON.parse(jsonData);
+    try {
+      const res = await axios.post("http://localhost:3001/vn/changekmtc/postChangeKMTC", {
+        data: dataconvert
+      });
+      console.log(res.data);
+      return res.data;
+    } catch (error) {
+      console.error('Error calling localhost API:', error.message);
+      return false;
+    }
   } catch (error) {
     console.error('Error calling Gemini API:', error.response?.data || error.message);
     throw error;
