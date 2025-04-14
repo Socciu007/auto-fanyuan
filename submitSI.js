@@ -131,7 +131,7 @@ async function getSIDatas() {
           }
           let vgms = item.sea_order.containner_vgms
           for (let vgm of vgms) {
-            if (!vgm.boxNub || !vgm.sealNUb || vgm.weight !== '0.000' || vgm.amount !== 0 || vgm.volume !== '0.000') {
+            if (!vgm.boxNub || !vgm.sealNUb || !vgm.weight || vgm.weight === '0.000' || !vgm.amount || vgm.amount === 0 || !vgm.volume || vgm.volume === '0.000') {
               return false;
             }
           }

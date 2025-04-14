@@ -117,8 +117,8 @@ app.on('window-all-closed', function () {
 //   }
 // });
 
-// cron.schedule('*/5 * * * *', async () => {
-//   console.log('Start run input vgm every 5 minutes');
+// cron.schedule('*/10 * * * *', async () => {
+//   console.log('Start run input vgm every 10 minutes');
 //   await inputVGMs();
 // });
 
