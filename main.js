@@ -7,7 +7,7 @@ const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -100,18 +100,27 @@ app.on('window-all-closed', function () {
 
 
 
-  // cron.schedule('45 8 * * *', () => {
-  //   AutoOrder();
-  // });
+// cron.schedule('45 8 * * *', () => {
+//   AutoOrder();
+// });
 
-  // cron.schedule('5,10,15,20,25,30,35,40,45,50,55 9-17 * * *', () => {
-  //   AutoOrder();
-  // });
+// cron.schedule('*/5 9-18 * * *', () => {
+//   const now = new Date();
+//   const hour = now.getHours();
+//   const minute = now.getMinutes();
+//   if (
+//     (hour === 9 && minute >= 5) ||
+//     (hour > 9 && hour < 18) ||
+//     (hour === 18 && minute === 0)
+//   ) {
+//     AutoOrder();
+//   }
+// });
 
-cron.schedule('*/5 * * * *', async () => {
-  console.log('Start run input vgm every 5 minutes');
-  await inputVGMs();
-});
+// cron.schedule('*/5 * * * *', async () => {
+//   console.log('Start run input vgm every 5 minutes');
+//   await inputVGMs();
+// });
 
 let isAutoOrder = false;
 
@@ -251,6 +260,14 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
   }
 });
 
+ipcMain.handle('send-mail-overload', async (event, ebNo) => {
+  try {
+    await sendMailOverload(ebNo);
+  } catch (error) {
+    console.error('Error in send-mail-overload:', error);
+  }
+});
+
 ipcMain.handle('change-order', async (event, blNo) => {
   try {
     await changeOrder(blNo);
@@ -337,6 +354,15 @@ ipcMain.handle('swb', async (event, blNo) => {
   await new Promise(resolve => {
     window.webContents.once('did-finish-load', resolve);
   });
+});
+
+ipcMain.handle('send-mail-price', async (event, scheduleTime) => {
+  try {
+    await writeMailContentforPrice(scheduleTime);
+  } catch (error) {
+    console.error('Error in send-mail-price:', error);
+    throw error;
+  }
 });
 
 app.on('will-quit', () => {

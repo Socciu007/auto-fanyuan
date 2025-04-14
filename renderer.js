@@ -4,8 +4,21 @@ async function orderKMTC() {
     alert('EB No. is required');
     return;
   }
-  try {
+  try { 
     await window.electronAPI.orderKMTC(ebNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
+async function sendMailOverload() {
+  const ebNo = document.getElementById('ebNo').value;
+  if (!ebNo) {
+    alert('EB No. is required');
+    return;
+  }
+  try {
+    await window.electronAPI.sendMailOverload(ebNo);
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -99,6 +112,19 @@ async function swb() {
   const blNo = document.getElementById('blNo').value;
   try {
     await window.electronAPI.swb(blNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
+async function sendMailPrice() {
+  const scheduleTime = document.getElementById('scheduleTime').value;
+  if (!scheduleTime) {
+    alert('ETD is required');
+    return;
+  }
+  try {
+    await window.electronAPI.sendMailPrice(scheduleTime);
   } catch (error) {
     alert('Error: ' + error.message);
   }

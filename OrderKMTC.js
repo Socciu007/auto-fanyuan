@@ -509,7 +509,7 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
 
 
 async function playAllActions(order) {
-    const actionDelay = 2000;
+    const actionDelay = 1000;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
     if (order.endPort === "PORT KELANG") {
@@ -849,7 +849,7 @@ async function playAllActions(order) {
             console.log("vessel closed");
             // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
-            await sendEmailfullOrder(order);
+            // await sendEmailfullOrder(order);
             if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
                 //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
                 const color = await bookingWindow.webContents.executeJavaScript(`
@@ -1082,9 +1082,28 @@ async function playAllActions(order) {
             console.log("not found vessel");
         }
     } catch (error) {
-        console.error('Error in playAllActions2:', error);
+        console.error('Error in playAllActions:', error);
         await showToast(bookingWindow, 'Error while booking: ' + '${error.message}', 'error');
     }
+}
+
+async function sendMailOverload(ebNo) {
+    if(ebNo ==="111"){
+        await dialog.showMessageBox({
+            type: 'error',
+            buttons: ['OK'],
+            defaultId: 1,
+            title: 'Send Mail Overload',
+            message: 'EB No. is required'
+        });
+        return;
+    }
+    const orders = await getOrderKMTC(ebNo);
+    if (!orders) {
+        return;
+    }
+    const order = orders[0];
+    await sendEmailfullOrder(order);
 }
 
 async function changeOrder(blNo) {
@@ -1784,5 +1803,6 @@ module.exports = {
     checkDateforBooking,
     changeOrderStatus,
     processContainerTypes,
-    getOrderKMTCbyBLNo
+    getOrderKMTCbyBLNo,
+    sendMailOverload
 }

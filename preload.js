@@ -12,6 +12,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   orderKMTC: (ebNo) => ipcRenderer.invoke('order-kmtc', ebNo),
+  sendMailOverload: (ebNo) => ipcRenderer.invoke('send-mail-overload', ebNo),
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
   onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
   sendVGM: (blNo, filePath) => ipcRenderer.invoke('send-vgm', blNo, filePath),
@@ -26,5 +27,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('email-error', (event, message) => callback(message));
   },
   setEmailData: (callback) => ipcRenderer.on('set-email-data', (event, data) => callback(data)),
-  swb: (blNo) => ipcRenderer.invoke('swb', blNo)
+  swb: (blNo) => ipcRenderer.invoke('swb', blNo),
+  sendMailPrice: (scheduleTime) => ipcRenderer.invoke('send-mail-price', scheduleTime)
 });

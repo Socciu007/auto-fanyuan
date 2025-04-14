@@ -156,6 +156,38 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
 async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier) {
     const currentDate = moment();
     const months = [];
+    try {
+        for (let i = 0; i < 1; i++) {
+            const monthDate = moment(currentDate).add(i, 'months');
+            const formattedMonth = monthDate.format('MM');
+            months.push(formattedMonth);
+        }
+
+        for (const month of months) {
+            const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+            if (!Array.isArray(schedules)) {
+                console.log('Schedules is not iterable:', schedules);
+                return null;
+            }
+            for (const schedule of schedules) {
+                if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
+                    const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM');
+                    console.log(monthSchedule);
+                    return monthSchedule;
+                }
+            }
+        }
+        console.log('Can not find schedule');
+        return null;
+    } catch (error) {
+        console.error('Error when get month schedule:', error.message);
+        return null;
+    }
+}
+
+async function getDateSchedule(startPort, destPort, vessel, voyage, endPortPier, etd) {
+    const currentDate = moment(etd, "DD");
+    const months = [];
 
     for (let i = 0; i < 1; i++) {
         const monthDate = moment(currentDate).add(i, 'months');
@@ -167,17 +199,18 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
         const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
         for (const schedule of schedules) {
             if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
-                const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM');
+                const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM/DD');
                 console.log(monthSchedule);
                 return monthSchedule;
             }
         }
     }
-    console.log('Không tìm thấy lịch tàu');
+    console.log('Can not find schedule');
     return null;
 }
 
 module.exports = {
     getKMTCSchedule,
-    getMonthSchedule
+    getMonthSchedule,
+    getDateSchedule
 }

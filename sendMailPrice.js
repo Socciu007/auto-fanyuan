@@ -1,7 +1,7 @@
-const { BrowserWindow, ipcMain, dialog } = require('electron')
 const { createEmailWindow } = require('./sendMail');
 const axios = require('axios');
-const { processContainerTypes, getVesselSchedule } = require('./OrderKMTC');
+const { processContainerTypes } = require('./OrderKMTC');
+const { getDateSchedule } = require('./scheduleKMTC');
 const fs = require('fs');
 const moment = require('moment');
 
@@ -20,45 +20,24 @@ function isValidOrder(order) {
     );
 }
 
-async function getMonthSchedule(startPort, endPort, endArea = '', vessel, voyage) {
-    const moment = require('moment');
-    const currentMonth = moment().month() + 1;
-    for (let i = 0; i < 3; i++) {
-        const month = currentMonth + i;
-        const year = moment().year();
-        const actualMonth = month > 12 ? month - 12 : month;
-        const actualYear = month > 12 ? year + 1 : year;
-        const formattedMonth = actualMonth.toString().padStart(2, '0');
-        const schedule = await getVesselSchedule(
-            formattedMonth,
-            actualYear,
-            startPort,
-            endPort,
-            endArea,
-        );
-        if (schedule) {
-            const matchingVessel = schedule.find(item =>
-                item.ship_name === vessel &&
-                item.voyage === voyage
-            );
+async function getKMTCOrder() {
+    try {
+        if (fs.existsSync('matchedOrders.json')) {
+            const stats = fs.statSync('matchedOrders.json');
+            const fileDate = moment(stats.mtime);
+            const now = moment();
 
-            if (matchingVessel) {
-                const etdMonth = moment(matchingVessel.etd).format('MM/DD');
-                console.log(etdMonth);
-                return etdMonth;
+            if (fileDate.isSame(now, 'day')) {
+                console.log("Read data from cache file");
+                const cachedData = JSON.parse(fs.readFileSync('matchedOrders.json', 'utf8'));
+                return cachedData;
             }
         }
-        await new Promise(resolve => setTimeout(resolve, 1000));
-    }
 
-    return null;
-}
-
-
-async function getKMTCOrder() {
-    let status = [3, 4, 5, 6, 14, 15];
-    let matchedOrders = [];
-    try {
+        console.log("Call API to get new data");
+        let status = [3, 4, 5, 6, 14, 15];
+        let matchedOrders = [];
+        
         for (let i = 0; i < status.length; i++) {
             console.log("status: ", status[i]);
             const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status[i]}`);
@@ -86,12 +65,18 @@ async function getKMTCOrder() {
         return matchedOrders;
     } catch (error) {
         console.error('Error fetching order KMTC:', error.message);
+        
+        if (fs.existsSync('matchedOrders.json')) {
+            console.log("Error API, read data from cache");
+            const cachedData = JSON.parse(fs.readFileSync('matchedOrders.json', 'utf8'));
+            return cachedData;
+        }
         return [];
     }
 }
 
 async function getListVessel(date) {
-    const data = fs.readFileSync('ETDschedule.json', 'utf8');
+    const data = fs.readFileSync('ETDschedule_cleaned.json', 'utf8');
     try {
         const jsonData = JSON.parse(data);
 
@@ -104,17 +89,17 @@ async function getListVessel(date) {
         });
         return filteredData;
     } catch (parseError) {
-        console.error("Lỗi khi phân tích JSON:", parseError);
+        console.error("Error when parse JSON:", parseError);
     }
 }
 
-async function writeMailContentforPrice() {
-    const date = moment("22/03/2025", "DD/MM/YYYY");
+async function writeMailContentforPrice(dateString) {
+    const date = moment(dateString);
     const vessels = await getListVessel(date);
     let mailContent = 'Dear,\n';
     let lateETD = "";
-    //const AllOrders = await getKMTCOrder();
-    const AllOrders = JSON.parse(fs.readFileSync('matchedOrders.json', 'utf8'));
+    const AllOrders = await getKMTCOrder();
+    //const AllOrders = JSON.parse(fs.readFileSync('matchedOrders.json', 'utf8'));
     for (let i = 0; i < vessels.length; i++) {
         const vessel = vessels[i];
         const orders = AllOrders.filter(order => order.vessel === vessel.vessel && order.voyage === vessel.voyageOut);
@@ -124,9 +109,9 @@ async function writeMailContentforPrice() {
             } else if (!orders[0].tetd) {
                 let actualDeparture = "";
                 if (orders[0].endPort === "PORT KELANG") {
-                    actualDeparture = await getMonthSchedule(orders[0].startPort, orders[0].endPort, orders[0].endPortPier, orders[0].vessel, orders[0].voyage);
+                    actualDeparture = await getDateSchedule(orders[0].startPort, orders[0].endPort, orders[0].vessel, orders[0].voyage, orders[0].endPortPier, vessel.etd);
                 } else {
-                    actualDeparture = await getMonthSchedule(orders[0].startPort, orders[0].endPort, '', orders[0].vessel, orders[0].voyage);
+                    actualDeparture = await getDateSchedule(orders[0].startPort, orders[0].endPort, orders[0].vessel, orders[0].voyage, '', vessel.etd);
                 }
                 if (moment(actualDeparture, "MM/DD").isAfter(date)) {
                     lateETD = actualDeparture;
@@ -152,12 +137,15 @@ async function writeMailContentforPrice() {
                     container.containerType === "FR" || container.containerType === "OT" || container.containerType === "TK" || container.containerType === "HT" || container.containerType === "GD"
                 )) {
                     orderType = "特种箱";
+                }else if(order.containerInfo.containers.some(container =>
+                    container.selfCon === true
+                )) {
+                    orderType = "SOC";
                 }
                 mailContent += `${order.blNo}\t ${order.containerInfo.summary}\t ${order.endPort}\t ${orderType}\n`;
             }
         }
     }
-    console.log("mailContent: ", mailContent);
     createEmailWindow({
         to: 'recivemail',
         subject: `KMTC 申请价格 ${date.format("MM/DD")}`,
