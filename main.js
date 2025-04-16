@@ -306,7 +306,7 @@ ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
     const window = await createWebWindow(url);
 
     await delay(3000);
-    await inputVGM(window, blNo, filePath);
+    await inputVGM(window, blNo.trim(), filePath);
 
     await new Promise(resolve => {
       window.webContents.once('did-finish-load', resolve);
@@ -323,9 +323,7 @@ ipcMain.handle('submit-si', async (event, blNo, filePath) => {
     const window = await createWebWindow(url);
 
     await delay(3000);
-    await autoLogin(window);
-    await delay(3000);
-    await inputSIData(window, blNo);
+    await inputSIData(window, blNo.trim());
 
     await delay(2000);
 

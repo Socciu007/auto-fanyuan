@@ -44,18 +44,27 @@ async function checkVGMComplete(window) {
 async function getVGMData(blNo, filePath) {
     try {
       if (!filePath) {
-        const response = await fetch(`${url}?blNo=${blNo.trim()}`);
+        const response = await fetch(`${url}?blNo=${blNo}`);
         const data = await response.json();
         if (data.status === 1 && data.data.length > 0) {
         const order = data.data[0].sea_order;
-        const vgmData = order.containner_vgms.map(vgm => ({
-          soid: order.id,
-          id: vgm.id,
-          containerNo: vgm.boxNub,
-          method: "SM2",
-          overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
-          signature: vgm.signature?.toUpperCase() || "MYLAN"
-        }));
+        const vgmData = order.containner_vgms.map(vgm => {
+          if (vgm.boxNub && vgm.overweight && vgm.overweight !== '0.000' && vgm.refer === 0) {
+            return {
+              soid: order.id,
+              id: vgm.id,
+              containerNo: vgm.boxNub,
+              method: "SM2",
+              overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
+              signature: vgm.signature?.toUpperCase() || "MYLAN"
+            }
+          } else {
+            return null;
+          }
+        });
+        if (vgmData.some(vgm => vgm === null)) {
+          return null;
+        }
         return vgmData;
       }
       throw new Error('No data found');
@@ -98,7 +107,7 @@ async function inputVGM(window, blNo, filePath) {
       throw new Error('VGM data not found');
     }
 
-    await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
+    await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
 
     for (let i = 0; i < vgmData.length; i++) {
       const inputActions = [
@@ -149,7 +158,7 @@ async function getVGMDatas() {
             // console.log('boxNub: ', vgm.boxNub);
             // console.log('sealNUb: ', vgm.sealNUb);
             // console.log('overweight: ', vgm.overweight);
-            if (!vgm.boxNub || !vgm.sealNUb || !vgm.overweight || vgm.overweight === '0.000') {
+            if (!vgm.boxNub || !vgm.sealNUb || !vgm.overweight || vgm.overweight === '0.000' || vgm.refer === 0) {
               console.log('vgm: ', vgm);
               return false;
             }
@@ -210,12 +219,11 @@ async function inputVGMs() {
     }
 
     await autoLogin(window);
-    await delay(1000);
-
+    await delay(3000);
+    
     for (let data of datas) {
       const vgmData = data.vgmData;
       const blNo = data.blNo;
-      // const soid = data.soid;
       await searchBooking(window, blNo);
       await delay(1000);
       // check if VGM is complete
@@ -225,7 +233,7 @@ async function inputVGMs() {
         continue;
       }
       
-      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 500, window);
+      await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
 
       for (let i = 0; i < vgmData.length; i++) {
         const inputActions = [
