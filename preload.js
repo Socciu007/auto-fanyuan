@@ -29,5 +29,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   setEmailData: (callback) => ipcRenderer.on('set-email-data', (event, data) => callback(data)),
   swb: (blNo) => ipcRenderer.invoke('swb', blNo),
-  sendMailPrice: (scheduleTime) => ipcRenderer.invoke('send-mail-price', scheduleTime)
+  sendMailPrice: (scheduleTime) => ipcRenderer.invoke('send-mail-price', scheduleTime),
+  saveDownloadedContent: (content) => ipcRenderer.invoke('save-downloaded-content', content)
 });

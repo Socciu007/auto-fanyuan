@@ -3,6 +3,7 @@ const fs = require('fs');
 const { BrowserWindow, session } = require('electron');
 const path = require('node:path')
 const xlsx = require('xlsx');
+const { ipcMain } = require('electron');
 
 
 async function getJsondata(jsonString) {
@@ -96,25 +97,31 @@ async function autoDowloadExcel() {
     });
     KMTCNotice.loadURL('https://www.ekmtc.com/index.html#/common/notice');
 
+    // Thêm xử lý IPC để lưu nội dung
+    ipcMain.handle('save-downloaded-content', async (event, content) => {
+      await saveDownloadedContent(content);
+    });
+
     session.defaultSession.on('will-download', (event, item, webContents) => {
       const downloadDir = path.join(__dirname, 'downloads');
-      const filePath = path.join(downloadDir, item.getFilename());
+      
+      // Tạo tên file duy nhất bằng cách thêm timestamp
+      const originalFilename = item.getFilename();
+      const fileExtension = path.extname(originalFilename);
+      const fileNameWithoutExt = path.basename(originalFilename, fileExtension);
+      const timestamp = new Date().getTime();
+      const uniqueFilename = `${fileNameWithoutExt}_${timestamp}${fileExtension}`;
+      const filePath = path.join(downloadDir, uniqueFilename);
 
       if (!fs.existsSync(downloadDir)) {
         fs.mkdirSync(downloadDir);
-      }
-
-      if (fs.existsSync(filePath)) {
-        console.log(`File ${item.getFilename()} already exists. Download canceled.`);
-        item.cancel();
-        return;
       }
 
       item.setSavePath(filePath);
 
       item.once('done', (event, state) => {
         if (state === 'completed') {
-          console.log('Download successfully');
+          console.log('Download successfully:', uniqueFilename);
         } else {
           console.log(`Download failed: ${state}`);
         }
@@ -131,18 +138,49 @@ async function autoDowloadExcel() {
   }
 }
 
+// Hàm để đọc danh sách nội dung đã tải từ file txt
+async function readDownloadedContents() {
+  const contentsFilePath = path.join(__dirname, 'downloaded_contents.txt');
+  if (!fs.existsSync(contentsFilePath)) {
+    fs.writeFileSync(contentsFilePath, '', 'utf8');
+    return [];
+  }
+  const content = fs.readFileSync(contentsFilePath, 'utf8');
+  return content.split('\n').filter(item => item.trim() !== '');
+}
+
+// Hàm để lưu nội dung mới vào file txt
+async function saveDownloadedContent(content) {
+  const contentsFilePath = path.join(__dirname, 'downloaded_contents.txt');
+  fs.appendFileSync(contentsFilePath, content + '\n', 'utf8');
+}
+
 async function dowloadExcel(KMTCNotice) {
   try {
+    // Đọc danh sách nội dung đã tải
+    const downloadedContents = await readDownloadedContents();
+    
     await KMTCNotice.webContents.executeJavaScript(`
       (async function() {
         const excelPost = document.querySelectorAll("a");
         const excelLink = Array.from(excelPost).filter(a => a.textContent.includes("KMTC SHA 2025")); 
+        
         for (const link of excelLink) {
+          const content = link.textContent.trim();
+          
+          // Kiểm tra xem nội dung đã được tải chưa
+          if (${JSON.stringify(downloadedContents)}.includes(content)) {
+            console.log('Nội dung đã được tải trước đó:', content);
+            continue;
+          }
+          
           link.click();
           await new Promise(resolve => setTimeout(resolve, 5000));
           const links = Array.from(document.querySelectorAll("a"))
             .filter(a => a.textContent.endsWith(".xlsx"));
           if (links.length > 0) {
+            // Lưu nội dung trước khi click
+            await window.electronAPI.saveDownloadedContent(content);
             links[0].click();
           }
         } 

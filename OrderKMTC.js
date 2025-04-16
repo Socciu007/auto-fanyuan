@@ -1615,6 +1615,7 @@ async function cancelBooking(blNo) {
 async function checkingOrder(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
     if (!orders) {
+        console.log("No data");
         return;
     }
     const order = orders[0];
@@ -1635,22 +1636,40 @@ async function checkingOrder(blNo) {
         await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
         await new Promise(resolve => setTimeout(resolve, 1000));
         await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
-        await new Promise(resolve => setTimeout(resolve, 5000));
+        
+        await new Promise((resolve) => {
+            const checkUrl = async () => {
+                const currentUrl = await checkingWindow.webContents.getURL();
+                if (currentUrl.includes('eeir.sipg.com.cn/signIn.html')) {
+                    resolve();
+                } else {
+                    const isLoaded = await checkingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#tableView-data') !== null || 
+                        document.querySelector('.loading') === null
+                    `);
+                    if (isLoaded) {
+                        resolve();
+                    } else {
+                        setTimeout(checkUrl, 500);
+                    }
+                }
+            };
+            checkUrl();
+        });
+        
         const url = await checkingWindow.webContents.getURL();
         //check if login page
         if (url.includes('eeir.sipg.com.cn/signIn.html')) {
-            await new Promise(resolve => setTimeout(resolve, 3000));
+            await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input', selector: 'input[name="userName"]', content: "13818787354" }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input', selector: 'input[name="Password"]', content: "Hll200112*" }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 1000));
             const base64img = await checkingWindow.webContents.executeJavaScript(`
                 document.getElementsByClassName("code-img")[0].src.split(',')[1];
             `);
             await new Promise(resolve => setTimeout(resolve, 1000));
             const code = await getCaptchacode(base64img);
             await executeAction({ type: 'html-input', selector: 'input[name="yzm"]', content: code }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#login' }, 1000, checkingWindow);
 
             await new Promise((resolve) => {
@@ -1667,9 +1686,23 @@ async function checkingOrder(blNo) {
 
             await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
-            await new Promise(resolve => setTimeout(resolve, 5000));
+            
+            await new Promise((resolve) => {
+                const checkUrl = async () => {
+                    const isLoaded = await checkingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#tableView-data') !== null || 
+                        document.querySelector('.loading') === null
+                    `);
+                    if (isLoaded) {
+                        resolve();
+                    } else {
+                        setTimeout(checkUrl, 500);
+                    }
+                };
+                checkUrl();
+            });
         }
 
         const hasData = await checkingWindow.webContents.executeJavaScript(`
