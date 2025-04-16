@@ -63,6 +63,19 @@ async function cancelBooking() {
   }
 }
 
+async function mailEquipmentFullContainer() {
+  const blNo = document.getElementById('blNo').value;
+  if (!blNo) {
+    alert('BL No. is required');
+    return;
+  }
+  try {
+    await window.electronAPI.mailEquipmentFullContainer(blNo);
+  } catch (error) {
+    alert('Error: ' + error.message);
+  }
+}
+
 async function sendVGM() {
   const blNo = document.getElementById('blNo').value;
   const file = document.getElementById('file').files[0];

@@ -118,52 +118,100 @@ function removeTrailingZeros(number) {
     return parseFloat(number).toString();
 }
 
+async function retryOperation(operation, maxRetries = 2, delay = 2000) {
+    let lastError;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            return await operation();
+        } catch (error) {
+            lastError = error;
+            console.log(`Retry ${attempt}/${maxRetries} failed:`, error.message);
+            
+            if (attempt < maxRetries) {
+                console.log(`Waiting ${delay/1000} seconds before retrying...`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
+        }
+    }
+    throw lastError;
+}
+
 async function getOrderKMTC(ebNo) {
     try {
         let response;
         if (ebNo === "111") {
-            response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
+            response = await retryOperation(async () => {
+                return await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1', {
+                    timeout: 10000,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+            });
         } else {
-            response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`);
+            response = await retryOperation(async () => {
+                return await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`, {
+                    timeout: 10000,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+            });
         }
+
+        if (!response || !response.data || !response.data.data) {
+            console.log('No data returned from API');
+            return [];
+        }
+
         if (response.data.data.length === 0) {
-            return null;
+            console.log('No orders found');
+            return [];
         }
+
         const orders = response.data.data.map(order => {
-            const ebNo = order.sea_order.ebNo;
-            const blNo = order.sea_order.blNo;
-            const startPort = order.sea_order.startPortData.nameEn;
-            const endPort = order.sea_order.purposePortData.nameEn;
-            const transPort = order.sea_order.uploadPortsea.nameEn;
-            const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
-            let specialRemark = null;
-            if (order.specialRemark) {
-                specialRemark = JSON.parse(order.specialRemark);
+            try {
+                const ebNo = order.sea_order.ebNo;
+                const blNo = order.sea_order.blNo;
+                const startPort = order.sea_order.startPortData.nameEn;
+                const endPort = order.sea_order.purposePortData.nameEn;
+                const transPort = order.sea_order.uploadPortsea.nameEn;
+                const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
+                let specialRemark = null;
+                if (order.specialRemark) {
+                    specialRemark = JSON.parse(order.specialRemark);
+                }
+                const vessel = order.sea_order.shipName;
+                const voyage = order.sea_order.voyage;
+                const contacts = order.sea_order.sea_order_contacts;
+                const shipName = contacts.find(contact => contact.type === false)?.master || null;
+                const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
+                const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
+                const transportTerms = parseTransportTerms(order.sea_order.transportTerms);
+                const paymentType = order.sea_order.freightTerms;
+                const appointNumber = order.sea_order.appointNub;
+                const cargoType = order.sea_order.goods[0].cargoType;
+                const amount = parseInt(order.sea_order.goods[0].amount).toString();
+                const unit = order.sea_order.goods[0].unit || "PACKAGES";
+                const grossWeight = removeTrailingZeros(order.sea_order.goods[0].weight);
+                const measurement = removeTrailingZeros(order.sea_order.goods[0].volume);
+                const name = order.sea_order.goods[0].name;
+                const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
+                const santou = order.sea_order.goods[0].shantou;
+                const routeCode = order.routeCode;
+                return { ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
+            } catch (error) {
+                console.error('Error processing order:', error.message);
+                return null;
             }
-            const vessel = order.sea_order.shipName;
-            const voyage = order.sea_order.voyage;
-            const contacts = order.sea_order.sea_order_contacts;
-            const shipName = contacts.find(contact => contact.type === false)?.master || null;
-            const consigneeName = contacts.find(contact => contact.type === true)?.master || null;
-            const notifierName = contacts.find(contact => contact.type === 2)?.master || null;
-            const transportTerms = parseTransportTerms(order.sea_order.transportTerms);
-            const paymentType = order.sea_order.freightTerms;
-            const appointNumber = order.sea_order.appointNub;
-            const cargoType = order.sea_order.goods[0].cargoType; //return boolean true or false
-            const amount = parseInt(order.sea_order.goods[0].amount).toString();
-            const unit = order.sea_order.goods[0].unit || "PACKAGES";
-            const grossWeight = removeTrailingZeros(order.sea_order.goods[0].weight);
-            const measurement = removeTrailingZeros(order.sea_order.goods[0].volume);
-            const name = order.sea_order.goods[0].name;
-            const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
-            const santou = order.sea_order.goods[0].shantou;
-            const routeCode = order.routeCode;
-            return { ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
-        });
+        }).filter(order => order !== null);
 
         return orders;
     } catch (error) {
-        console.error('Error fetching order KMTC:', error);
+        console.error('Error fetching KMTC data:', error.message);
+        return [];
     }
 }
 
@@ -538,7 +586,7 @@ async function playAllActions(order) {
         await waitForLoadingToDisappear(60000, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, 1000));
         await autoLogin(bookingWindow);
-        await new Promise(resolve => setTimeout(resolve, 5000));
+        await waitForLoadingToDisappear(60000, bookingWindow);
         //select port
         await bookingWindow.webContents.executeJavaScript(`
         let startPortInput = document.querySelectorAll("#autocomplete-form-input")[0];
@@ -561,6 +609,7 @@ async function playAllActions(order) {
           startPortInput.dispatchEvent(enterEvent);
         }, 1000);
       `)
+        await waitForLoadingToDisappear(60000, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, actionDelay));
         //select end port
         await bookingWindow.webContents.executeJavaScript(`
@@ -584,6 +633,7 @@ async function playAllActions(order) {
           endPortInput.dispatchEvent(enterEvent);
         }, 1000);
       `)
+        await waitForLoadingToDisappear(60000, bookingWindow);
         //select vessel
         await new Promise(resolve => setTimeout(resolve, actionDelay));
         await bookingWindow.webContents.executeJavaScript(`

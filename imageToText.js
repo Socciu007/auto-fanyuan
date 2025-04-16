@@ -173,13 +173,11 @@ async function readExcelFile() {
 
     const allData = [];
     
-    // Đọc từng file Excel
     for (const file of excelFiles) {
       const workbook = xlsx.readFile(path.join(downloadsDir, file));
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
       
-      // Lấy dữ liệu từ ô B6
       let currentRow = 6;
       
       while (true) {
@@ -207,7 +205,7 @@ async function getKMTCNotice() {
       console.error("No data to analyze");
       return null;
     }
-    const changeKeywords = ['替代', '更新', '变更', '变更为', '船名航次变更为', '船名航次更新为'];
+    const changeKeywords = ['替代', '更新', '变更', '变更为', '船名航次变更为', '船名航次更新为','更改'];
     const filteredLines = data.filter(line =>
       changeKeywords.some(keyword => line.includes(keyword))
     );

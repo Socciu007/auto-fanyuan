@@ -131,7 +131,7 @@ async function AutoOrder() {
   }
   isAutoOrder = true;
   try {
-    console.log("AutoOrder");
+    console.log("AutoOrder running at", moment().format("YYYY-MM-DD HH:mm:ss"));
     const orders = await getOrderKMTC("111");
     fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
     if (!orders) {
@@ -238,10 +238,10 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
-      // if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
-      //   console.log("Order already has BL number. Skipping...");
-      //   continue;
-      // }
+      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
+        console.log("Order already has BL number. Skipping...");
+        continue;
+      }
       const today = moment()
       //const today = moment("2025-03-18");
       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
@@ -289,6 +289,14 @@ ipcMain.handle('checking-order', async (event, blNo) => {
     await checkingOrder(blNo);
   } catch (error) {
     console.error('Error in checking-order:', error);
+  }
+});
+
+ipcMain.handle('mail-equipment-full-container', async (event, blNo) => {
+  try {
+    await mailEquipmentFullContainer(blNo);
+  } catch (error) {
+    console.error('Error in mail-equipment-full-container:', error);
   }
 });
 
