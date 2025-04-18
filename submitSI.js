@@ -1,6 +1,26 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay } = require('./utils');
 const XLSX = require('xlsx');
 
+function replaceSpecialCharacters(obj) {
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) {
+      if (typeof obj[i] === 'string') {
+        obj[i] = obj[i].replace(/[\u00A0\u1680\u180e\u2000-\u200b\u202f\u205f\u3000\ufeff]/g, ' ');
+      } else if (typeof obj[i] === 'object' && obj[i] !== null) {
+        replaceSpecialCharacters(obj[i]);
+      }
+    }
+  } else {
+    for (let key in obj) {
+      if (typeof obj[key] === 'string') {
+        obj[key] = obj[key].replace(/[\u00A0\u1680\u180e\u2000-\u200b\u202f\u205f\u3000\ufeff]/g, ' ');
+      } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+        replaceSpecialCharacters(obj[key]);
+      }
+    }
+  }
+  return obj;
+}
 
 async function getSIData(blNo, filePath) {
   try {
@@ -23,8 +43,7 @@ async function getSIData(blNo, filePath) {
     let remainingLines = [];
 
     if (data.status === 1 && data.data.length > 0) {
-      const order = data.data[0].sea_order;
-      
+      const order = replaceSpecialCharacters(data.data[0].sea_order);
       for (let i = 0; i < order.sea_order_contacts.length; i++) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
@@ -83,7 +102,7 @@ async function getSIData(blNo, filePath) {
       siData.purposePortData.purposePortalias = order.purposePortalias || '';
       siData.uploadPortsea = order.uploadPortsea || '';
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
-      siData.tax = order.dutyNumber || '';
+      siData.tax = order.dutyNumber.split(':').length > 0 ? order.dutyNumber.split(':')[1].trim() : order.dutyNumber.split(':')[0].trim();
       if(order.purposePortalias.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -151,7 +170,7 @@ async function getSIDatas() {
           cneContact: {},
           ntifContact: {}
         };
-        const order = booking.sea_order;
+        const order = replaceSpecialCharacters(booking.sea_order);
         for (let i = 0; i < order.sea_order_contacts.length; i++) {
           siData.blNo = order.blNo;
           const contact = order.sea_order_contacts[i];
@@ -211,7 +230,7 @@ async function getSIDatas() {
         siData.purposePortData.purposePortalias = order.purposePortalias || '';
         siData.uploadPortsea = order.uploadPortsea || '';
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
-        siData.tax = order.dutyNumber || '';
+        siData.tax = order.dutyNumber.split(':').length > 0 ? order.dutyNumber.split(':')[1].trim() : order.dutyNumber.split(':')[0].trim();
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -480,10 +499,10 @@ async function inputSIDatas(window) {
       await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 1000, window);
       await delay(1000);
       const inputPorts = [
-        {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias},
-        {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias},
-        {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias},
-        {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias},
+        {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
+        {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
+        {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
+        {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
       ]
       for (const action of inputPorts) {
         await executeAction(action, 500, window);
@@ -643,13 +662,12 @@ async function inputSIData(window, blNo) {
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
-    // const isInConfirm = await checkSIInConfirm(window);
-    // if (!isInConfirm) {
-    //   await showToast(window, `${blNo}: SI data has been saved!`, 'success');
-    //   return;
-    // }
+    const isInConfirm = await checkSIInConfirm(window);
+    if (!isInConfirm) {
+      await showToast(window, `${blNo}: SI data has been saved!`, 'success');
+      return;
+    }
 
-    const siData = await getSIData(blNo);
     if (!siData) {
       throw new Error('SI data not found');
     }
@@ -667,10 +685,10 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 1000, window);
     await delay(1000);
     const inputPorts = [
-      {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias},
-      {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias},
-      {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias},
-      {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias},
+      {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
+      {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
+      {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
+      {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
     ]
     for (const action of inputPorts) {
       await executeAction(action, 500, window);
