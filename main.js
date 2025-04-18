@@ -80,7 +80,9 @@ app.whenReady().then(() => {
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
     //const monthSchedule = await getMonthSchedule("SHANGHAI", "HOCHIMINH", "KMTC SHANGHAI", "2501S");
-    // getKMTCNotice();
+    await autoDowloadExcel();
+    await getKMTCNotice();
+    //await convertExcel();
   });
 
   app.on('activate', function () {
@@ -88,7 +90,6 @@ app.whenReady().then(() => {
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-
 });
 
 // Quit when all windows are closed, except on macOS. There, it's common
@@ -133,7 +134,6 @@ async function AutoOrder() {
   try {
     console.log("AutoOrder running at", moment().format("YYYY-MM-DD HH:mm:ss"));
     const orders = await getOrderKMTC("111");
-    fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
     if (!orders) {
       console.log("No order found");
       return;
@@ -160,7 +160,7 @@ async function AutoOrder() {
         console.log("No voyage data");
         continue;
       }
-      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
+      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes("爆仓"))) {
         console.log("Full booking");
         continue;
       }
@@ -227,7 +227,7 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         console.log("No voyage data");
         continue;
       }
-      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("船公司系统显示爆仓")) {
+      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes("船公司系统显示爆仓"))) {
         console.log("Full booking");
         continue;
       }
@@ -243,6 +243,11 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         continue;
       }
       const today = moment()
+      if(order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes(moment().format("MM.DD")))){
+        console.log("Remark today");
+        await playAllActions(order);
+        continue;
+      }
       //const today = moment("2025-03-18");
       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
       const datemoment = moment(date, "M/D");

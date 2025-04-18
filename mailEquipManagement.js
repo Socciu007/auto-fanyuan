@@ -29,8 +29,6 @@ async function getConfirmOrder() {
     return orders;
 }
 
-
-
 async function mailEquipmentFullContainer(blNo) {
     const orders = await getOrderKMTCbyBLNo(blNo);
     if (orders.length === 0) {

@@ -6,83 +6,6 @@ const xlsx = require('xlsx');
 const { ipcMain } = require('electron');
 
 
-async function getJsondata(jsonString) {
-  const cleanedJsonString = jsonString.replace('```json', '').replace('```', '');
-  data = cleanedJsonString;
-  fs.writeFileSync('jsondata.json', data);
-}
-
-async function getImageAsBase64(url = "https://mp.weixin.qq.com/s/8zU7UBVgCGFbMB_8Stp-aQ") {
-  const hiddenWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
-    show: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true
-    }
-  });
-  hiddenWindow.loadURL(url);
-  try {
-    await new Promise(resolve => {
-      hiddenWindow.webContents.once('did-finish-load', resolve);
-    });
-    const imageUrl = await hiddenWindow.webContents.executeJavaScript(`
-        document.getElementsByClassName('rich_pages wxw-img js_insertlocalimg')[0].src
-      `);
-    console.log(imageUrl);
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    const response = await axios.get(imageUrl, {
-      responseType: 'arraybuffer'
-    });
-    const base64 = Buffer.from(response.data, 'binary').toString('base64');
-    fs.writeFileSync("response.json", base64)
-    return base64;
-  } catch (error) {
-    console.error('Error converting image to base64:', error);
-    return null;
-  }
-}
-
-async function geminiConvertImage(base64) {
-  try {
-    console.log("Converting image to JSON...");
-    const response = await axios.post(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
-      {
-        "contents": [
-          {
-            "parts": [
-              {
-                "text": "Hãy phân tích bảng trong ảnh và chuyển đổi thành JSON với format như sau: {\"serviceCode\": \"KTX\", \"vesselName\": \"KMTC TOKYO\", \"voyageOut\": \"2504S\", \"shaETD\": \"2025-3-11\", \"rvETD\": \"2025-3-22\", \"eirOpenDate\": \"2025-3-10\", \"remark\": null}. Chỉ trả về JSON, không kèm text giải thích."
-              },
-              {
-                "inlineData": {
-                  "mimeType": "image/jpeg",
-                  "data": base64
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        params: {
-          key: 'AIzaSyCKqWNdYS5Fl5PRk7vAPkvh3Llt3Y2HfHM'
-        },
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-    console.log("JSON converted successfully:", response.data.candidates[0].content.parts[0].text);
-    return response.data.candidates[0].content.parts[0].text;
-  } catch (error) {
-    console.error('Error calling Gemini API:', error.response?.data || error.message);
-    throw error;
-  }
-}
-
 async function autoDowloadExcel() {
   try {
     console.log("Đang mở cửa sổ KMTC Notice...");
@@ -138,7 +61,6 @@ async function autoDowloadExcel() {
   }
 }
 
-// Hàm để đọc danh sách nội dung đã tải từ file txt
 async function readDownloadedContents() {
   const contentsFilePath = path.join(__dirname, 'downloaded_contents.txt');
   if (!fs.existsSync(contentsFilePath)) {
@@ -149,7 +71,6 @@ async function readDownloadedContents() {
   return content.split('\n').filter(item => item.trim() !== '');
 }
 
-// Hàm để lưu nội dung mới vào file txt
 async function saveDownloadedContent(content) {
   const contentsFilePath = path.join(__dirname, 'downloaded_contents.txt');
   fs.appendFileSync(contentsFilePath, content + '\n', 'utf8');
@@ -157,7 +78,6 @@ async function saveDownloadedContent(content) {
 
 async function dowloadExcel(KMTCNotice) {
   try {
-    // Đọc danh sách nội dung đã tải
     const downloadedContents = await readDownloadedContents();
     
     await KMTCNotice.webContents.executeJavaScript(`
@@ -168,7 +88,6 @@ async function dowloadExcel(KMTCNotice) {
         for (const link of excelLink) {
           const content = link.textContent.trim();
           
-          // Kiểm tra xem nội dung đã được tải chưa
           if (${JSON.stringify(downloadedContents)}.includes(content)) {
             console.log('Nội dung đã được tải trước đó:', content);
             continue;
@@ -179,7 +98,6 @@ async function dowloadExcel(KMTCNotice) {
           const links = Array.from(document.querySelectorAll("a"))
             .filter(a => a.textContent.endsWith(".xlsx"));
           if (links.length > 0) {
-            // Lưu nội dung trước khi click
             await window.electronAPI.saveDownloadedContent(content);
             links[0].click();
           }
@@ -243,7 +161,7 @@ async function getKMTCNotice() {
       console.error("No data to analyze");
       return null;
     }
-    const changeKeywords = ['替代', '更新', '变更', '变更为', '船名航次变更为', '船名航次更新为','更改'];
+    const changeKeywords = ['替代', '更新', '变更', '变更为', '次变','更改', '新为'];
     const filteredLines = data.filter(line =>
       changeKeywords.some(keyword => line.includes(keyword))
     );
@@ -300,7 +218,6 @@ async function getJsondata1() {
 }
 
 module.exports = {
-  getJsondata1,
   getKMTCNotice,
   autoDowloadExcel,
   readExcelFile

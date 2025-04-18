@@ -126,9 +126,9 @@ async function retryOperation(operation, maxRetries = 2, delay = 2000) {
         } catch (error) {
             lastError = error;
             console.log(`Retry ${attempt}/${maxRetries} failed:`, error.message);
-            
+
             if (attempt < maxRetries) {
-                console.log(`Waiting ${delay/1000} seconds before retrying...`);
+                console.log(`Waiting ${delay / 1000} seconds before retrying...`);
                 await new Promise(resolve => setTimeout(resolve, delay));
             }
         }
@@ -430,7 +430,7 @@ async function getChangeKMTC(vessel, voyage) {
             item.newVessel.includes(vessel) &&
             item.newVoyage.includes(voyage)
         );
-        return result ? {oldVessel: result.oldVessel, oldVoyage: result.oldVoyage, dateChange: result.dateChange} : null;
+        return result ? { oldVessel: result.oldVessel, oldVoyage: result.oldVoyage, dateChange: result.dateChange } : null;
     } catch (error) {
         console.error('Error fetching change KMTC:', error);
         return null;
@@ -448,10 +448,13 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 
         const data = response.data.data.data;
         let result = data.find(item =>
-            item.vessel &&
+            (item.vessel &&
             item.voyage &&
             item.vessel.includes(vessel) &&
-            item.voyage.includes(voyage) &&
+            item.voyage.includes(voyage)) ||
+            (item.shipName &&
+            item.shipName.includes(vessel) &&
+            item.shipName.includes(voyage)) &&
             item.additionalRemark !== "只接非普货"
         );
 
@@ -459,10 +462,13 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
             const changeResult = await getChangeKMTC(vessel, voyage);
             if (changeResult) {
                 result = data.find(item =>
-                    item.vessel &&
+                    (item.vessel &&
                     item.voyage &&
                     item.vessel.includes(changeResult.oldVessel) &&
-                    item.voyage.includes(changeResult.oldVoyage) &&
+                    item.voyage.includes(changeResult.oldVoyage)) ||
+                    (item.shipName &&
+                    item.shipName.includes(changeResult.oldVessel) &&
+                    item.shipName.includes(changeResult.oldVoyage)) &&
                     item.additionalRemark !== "只接非普货"
                 );
             }
@@ -900,7 +906,8 @@ async function playAllActions(order) {
             // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
             // await sendEmailfullOrder(order);
-            if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
+            //&& order.specialRemark.includes("爆仓")
+            if (order.specialRemark !== null && order.specialRemark !== undefined ) {
                 //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
                 const color = await bookingWindow.webContents.executeJavaScript(`
                     async function waitForStageToDisappear(checkInterval = 500, timeout = 60000) {
@@ -1138,7 +1145,7 @@ async function playAllActions(order) {
 }
 
 async function sendMailOverload(ebNo) {
-    if(ebNo ==="111"){
+    if (ebNo === "111") {
         await dialog.showMessageBox({
             type: 'error',
             buttons: ['OK'],
@@ -1636,7 +1643,7 @@ async function checkingOrder(blNo) {
         await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
         await new Promise(resolve => setTimeout(resolve, 1000));
         await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
-        
+
         await new Promise((resolve) => {
             const checkUrl = async () => {
                 const currentUrl = await checkingWindow.webContents.getURL();
@@ -1656,7 +1663,7 @@ async function checkingOrder(blNo) {
             };
             checkUrl();
         });
-        
+
         const url = await checkingWindow.webContents.getURL();
         //check if login page
         if (url.includes('eeir.sipg.com.cn/signIn.html')) {
@@ -1688,7 +1695,7 @@ async function checkingOrder(blNo) {
             await executeAction({ type: 'html-input', selector: '#billNbr', content: blNo }, 1000, checkingWindow);
             // await new Promise(resolve => setTimeout(resolve, 1000));
             await executeAction({ type: 'html-click', selector: '#searchBtn' }, 1000, checkingWindow);
-            
+
             await new Promise((resolve) => {
                 const checkUrl = async () => {
                     const isLoaded = await checkingWindow.webContents.executeJavaScript(`
@@ -1741,84 +1748,93 @@ async function checkingOrder(blNo) {
             if (status === 'Confirm') {
                 await showToast(checkingWindow, 'Container already confirmed', 'warning');
                 return;
-            }
-            console.log(bookingNo);
-            if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Ms. Xia Yan?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
-            } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
-                console.log("Ms. Grace Li");
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Ms. Grace Li?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
-            } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
-                console.log("Ms. Ada Shen");
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Ms. Ada Shen?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
-            } else if (order.routeCode === 'CH1' || order.routeCode === 'CHINA1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
-                console.log("Ms. Bonnie Zhao");
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Ms. Bonnie Zhao?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
-            } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
-                console.log("Ms. Lydia Shen");
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Ms. Lydia Shen?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
-            } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
-                console.log("Mr. Daniel Ji");
-                const response = await dialog.showMessageBox({
-                    type: 'question',
-                    buttons: ['Yes', 'No'],
-                    defaultId: 1,
-                    title: 'Send Email',
-                    message: 'Would you like to send email to KMTC Mr. Daniel Ji?'
-                });
-                if (response.response === 0) {
-                    await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
-                }
             } else {
-                await showToast(checkingWindow, 'Not found email address', 'error');
-                return;
+                await executeAction({ type: 'html-click', selector: '.rg-renderer a' }, 1000, checkingWindow);
+                const nofication = await checkingWindow.webContents.executeJavaScript(`
+                    return document.querySelector('#docmRmk')?.value?.trim() || null
+                `);
+                if (nofication !== null) {
+                    await showToast(checkingWindow, 'Have notification', 'warning');
+                    return;
+                } else {
+                    console.log(bookingNo);
+                    if (order.routeCode === 'KCM3' || order.routeCode === 'KCM4' || order.routeCode === 'KCM' || order.routeCode === 'KMSK/S' || order.routeCode === 'FEM/S') {
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Ms. Xia Yan?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else if (order.routeCode === 'CKI/N' || order.routeCode === 'FEM/N' || order.routeCode === 'INS' || order.routeCode === 'ISS1' || order.routeCode === 'ISS2') {
+                        console.log("Ms. Grace Li");
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Ms. Grace Li?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else if (order.routeCode === 'AIM2' || order.routeCode === 'AIS3' || order.routeCode === 'AIS4' || order.routeCode === 'FME' || order.routeCode === 'FME2' || order.routeCode === 'GCS') {
+                        console.log("Ms. Ada Shen");
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Ms. Ada Shen?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else if (order.routeCode === 'CH1' || order.routeCode === 'CHINA1' || order.routeCode === 'CKI/S' || order.routeCode === 'CVI' || order.routeCode === 'EAX' || order.routeCode === 'KSH') {
+                        console.log("Ms. Bonnie Zhao");
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Ms. Bonnie Zhao?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else if (order.routeCode === 'ANX' || order.routeCode === 'CHT' || order.routeCode === 'CVT' || order.routeCode === 'KTX' || order.routeCode === 'VTX' || order.routeCode === 'VTX3') {
+                        console.log("Ms. Lydia Shen");
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Ms. Lydia Shen?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else if (order.routeCode === 'CJ1' || order.routeCode === 'CNS3' || order.routeCode === 'KMSK/N' || order.routeCode === 'NBS' || order.routeCode === 'NCS' || order.routeCode === 'NTP') {
+                        console.log("Mr. Daniel Ji");
+                        const response = await dialog.showMessageBox({
+                            type: 'question',
+                            buttons: ['Yes', 'No'],
+                            defaultId: 1,
+                            title: 'Send Email',
+                            message: 'Would you like to send email to KMTC Mr. Daniel Ji?'
+                        });
+                        if (response.response === 0) {
+                            await sendEmail(order, 'ptbinh203@gmail.com', bookingNo);
+                        }
+                    } else {
+                        await showToast(checkingWindow, 'Not found email address', 'error');
+                        return;
+                    }
+                }
             }
-            await showToast(checkingWindow, 'Email sent successfully', 'success');
 
         }
 

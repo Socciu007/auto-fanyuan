@@ -157,7 +157,7 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
     const currentDate = moment();
     const months = [];
     try {
-        for (let i = 0; i < 1; i++) {
+        for (let i = 0; i < 2; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
             const formattedMonth = monthDate.format('MM');
             months.push(formattedMonth);
