@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8">
   <title>AUTO OPERATOR</title>
   <style>
     body {
       font-family: Arial, sans-serif;
+      margin: 20px;
     }
 
     .tabs {
@@ -21,17 +23,21 @@
       border-bottom: none;
       background: #f1f1f1;
       margin-right: 5px;
+      border-radius: 5px 5px 0 0;
     }
 
     .tab.active {
       background: #fff;
       font-weight: bold;
+      border: 1px solid #ccc;
+      border-bottom: none;
     }
 
     .tab-content {
       border: 1px solid #ccc;
       padding: 15px;
       display: none;
+      border-radius: 0 5px 5px 5px;
     }
 
     .tab-content.active {
@@ -48,18 +54,92 @@
       padding: 5px;
       text-align: center;
     }
+
+    .table-container {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    #bookingTable {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+    }
+
+    #bookingTable thead {
+      position: sticky;
+      top: 0;
+      background-color: #f8f9fa;
+      z-index: 1;
+    }
+
+    #bookingTable th {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 2px solid #dee2e6;
+      font-weight: bold;
+      color: #495057;
+    }
+
+    #bookingTable td {
+      padding: 10px;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    #bookingTable tbody tr:hover {
+      background-color: #f5f5f5;
+    }
+
+    /* Thanh cuộn tùy chỉnh */
+    .table-container::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 4px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
   </style>
 </head>
-<body>
-<div class="tabs">
-  <div class="tab active" onclick="showTab('tab1')">Booking</div>
-  <div class="tab" onclick="showTab('tab2')">Submit SI</div>
-</div>
 
-<div id="tab1" class="tab-content active">
-  <h3>Booking</h3>
-  <p>Nội dung của tab 1 ở đây.</p>
-</div>
+<body>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('tab1')">Booking</div>
+    <div class="tab" onclick="showTab('tab2')">Submit SI</div>
+  </div>
+
+  <div id="tab1" class="tab-content active">
+    <h3>Booking</h3>
+    <div class="table-container">
+      <table id="bookingTable">
+        <thead>
+          <tr>
+            <th>EB No</th>
+            <th>Start Port</th>
+            <th>Trans Port</th>
+            <th>End Port</th>
+            <th>End Port Pier</th>
+            <th>Vessel</th>
+            <th>Voyage</th>
+            <th>Container Info</th>
+          </tr>
+        </thead>
+        <tbody id="bookingKMTC"></tbody>
+      </table>
+    </div>
+  </div>
 
 <div id="tab2" class="tab-content">
   <h3>Submit SI</h3>
@@ -81,23 +161,29 @@
   </table>
 </div>
 
-<script>
-  function showTab(tabId) {
-    // Ẩn tất cả nội dung
-    document.querySelectorAll('.tab-content').forEach(content => {
-      content.classList.remove('active');
-    });
+  <script>
+    function showTab(tabId) {
+      // Ẩn tất cả nội dung
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
 
-    // Gỡ class active ở tất cả tab
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.classList.remove('active');
-    });
+      // Gỡ class active ở tất cả tab
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
 
-    // Hiển thị tab được chọn
-    document.getElementById(tabId).classList.add('active');
-    event.target.classList.add('active');
-  }
-</script>
+      // Hiển thị tab được chọn
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+
+      if (tabId === 'tab1') {
+        renderBookingKMTC();
+      }
+    }
+  </script>
+  <script src="renderer.js"></script>
 
 </body>
+
 </html>
