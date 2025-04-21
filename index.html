@@ -1,88 +1,77 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
-    <title>EKMTC AUTO TOOL</title>
-    <style>
-        body {
-            padding: 20px;
-            font-family: Arial, sans-serif;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        label {
-            display: block;
-            margin-bottom: 5px;
-        }
-        input {
-            width: 100%;
-            padding: 8px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            border: 1px solid #ccc;
-        }
-        #file {
-            border: none;
-        }
-        button {
-            padding: 8px 15px;
-            color: white;
-            border: none;
-            cursor: pointer;
-            border-radius: 8px;
-        }
-        #submitButton {
-            margin: 2px;
-            background-color: #4CAF50;
-        }
-        #submitButton:hover {
-            background-color: #45a049;
-        }
+  <meta charset="UTF-8">
+  <title>AUTO OPERATOR</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
 
-        #resetButton {
-            background-color: rgba(255, 0, 0, 0.692);
-        }
-        #resetButton:hover {
-            background-color: rgba(255, 0, 0, 0.445);
-        }
-    </style>
+    .tabs {
+      display: flex;
+      cursor: pointer;
+      border-bottom: 2px solid #ccc;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      /* border: 1px solid #ccc; */
+      border-bottom: none;
+      background: #f1f1f1;
+      margin-right: 5px;
+    }
+
+    .tab.active {
+      background: #fff;
+      font-weight: bold;
+    }
+
+    .tab-content {
+      border: 1px solid #ccc;
+      padding: 15px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+  </style>
 </head>
 <body>
-    <div class="form-group">
-        <label for="ebNo">EB No:</label>
-        <input type="text" id="ebNo" />
-    </div>
-    <div class="form-group">
-        <button id="submitButton" onclick="orderKMTC()">Order</button>
-        <button id="submitButton" onclick="sendMailOverload()">Send Mail Overload</button>
-    </div>
-    <div class="form-group">
-        <label for="blNo">BL No:</label>
-        <input type="text" id="blNo" />
-    </div>
-    <div class="form-group">
-        <label for="file">File:</label>
-        <input type="file" id="file" accept=".xlsx, .xls" />
-    </div>
-    <div class="form-group">
-        <button id="submitButton" onclick="checkingOrder()">Checking Order</button>
-        <button id="submitButton" onclick="changeOrder()">Change Order</button>
-        <button id="submitButton" onclick="cancelBooking()">Cancel Order</button>
-        <button id="submitButton" onclick="mailEquipmentFullContainer()">Mail Equipment Full Container</button>
-        <button id="submitButton" onclick="sendVGM()">Send VGM</button>
-        <button id="submitButton" onclick="submitSI()">Submit SI</button>
-        <button id="submitButton" onclick="manifest()">Manifest</button>
-        <button id="submitButton" onclick="swb()">SeaWay Bill</button>
-        <button id="resetButton" onclick="resetData()">Reset</button>
-    </div>
-    <div class="form-group">
-        <label for="scheduleTime">ETD:</label>
-        <input type="date" id="scheduleTime" />
-    </div>
-    <div class="form-group">
-        <button id="submitButton" onclick="sendMailPrice()">Send Mail Price</button>
-    </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
-    <script src="renderer.js"></script>
+<div class="tabs">
+  <div class="tab active" onclick="showTab('tab1')">Booking</div>
+  <div class="tab" onclick="showTab('tab2')">Submit SI</div>
+</div>
+
+<div id="tab1" class="tab-content active">
+  <h3>Booking</h3>
+  <p>Nội dung của tab 1 ở đây.</p>
+</div>
+
+<div id="tab2" class="tab-content">
+  <h3>Submit SI</h3>
+  <p>Nội dung của tab 2 ở đây.</p>
+</div>
+
+<script>
+  function showTab(tabId) {
+    // Ẩn tất cả nội dung
+    document.querySelectorAll('.tab-content').forEach(content => {
+      content.classList.remove('active');
+    });
+
+    // Gỡ class active ở tất cả tab
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.classList.remove('active');
+    });
+
+    // Hiển thị tab được chọn
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
 </body>
 </html>
