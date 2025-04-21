@@ -16,6 +16,7 @@ const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
+const { getBookingKMTC } = require('./service');
 
 let webWindow;
 let mainWindow;
@@ -372,6 +373,16 @@ ipcMain.handle('send-mail-price', async (event, scheduleTime) => {
     await writeMailContentforPrice(scheduleTime);
   } catch (error) {
     console.error('Error in send-mail-price:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-booking-kmtc', async (event, status) => {
+  try {
+    const orders = await getBookingKMTC(status);
+    return orders;
+  } catch (error) {
+    console.error('Error getting booking KMTC:', error);
     throw error;
   }
 });

@@ -142,3 +142,34 @@ async function sendMailPrice() {
     alert('Error: ' + error.message);
   }
 }
+
+async function renderBookingKMTC() {
+    try {
+        const orders = await window.electronAPI.getBookingKMTC(3);
+        if (!orders) {
+            console.log('No orders found');
+            return;
+        }
+        const table = document.getElementById('bookingKMTC');
+        table.innerHTML = '';
+        orders.forEach(order => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${order.ebNo}</td>
+                <td>${order.startPort}</td>
+                <td>${order.transPort}</td>
+                <td>${order.endPort}</td>
+                <td>${order.endPortPier || ''}</td>
+                <td>${order.vessel}</td>
+                <td>${order.voyage}</td>
+                <td>${order.containerInfo}</td>
+            `;
+            table.appendChild(row);
+        });
+    } catch (error) {
+        console.error('Error rendering booking KMTC:', error);
+    }
+}
+
+// Export hàm để sử dụng trong HTML
+window.renderBookingKMTC = renderBookingKMTC;

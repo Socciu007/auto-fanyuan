@@ -449,12 +449,12 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
         const data = response.data.data.data;
         let result = data.find(item =>
             (item.vessel &&
-            item.voyage &&
-            item.vessel.includes(vessel) &&
-            item.voyage.includes(voyage)) ||
+                item.voyage &&
+                item.vessel.includes(vessel) &&
+                item.voyage.includes(voyage)) ||
             (item.shipName &&
-            item.shipName.includes(vessel) &&
-            item.shipName.includes(voyage)) &&
+                item.shipName.includes(vessel) &&
+                item.shipName.includes(voyage)) &&
             item.additionalRemark !== "只接非普货"
         );
 
@@ -463,12 +463,12 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
             if (changeResult) {
                 result = data.find(item =>
                     (item.vessel &&
-                    item.voyage &&
-                    item.vessel.includes(changeResult.oldVessel) &&
-                    item.voyage.includes(changeResult.oldVoyage)) ||
+                        item.voyage &&
+                        item.vessel.includes(changeResult.oldVessel) &&
+                        item.voyage.includes(changeResult.oldVoyage)) ||
                     (item.shipName &&
-                    item.shipName.includes(changeResult.oldVessel) &&
-                    item.shipName.includes(changeResult.oldVoyage)) &&
+                        item.shipName.includes(changeResult.oldVessel) &&
+                        item.shipName.includes(changeResult.oldVoyage)) &&
                     item.additionalRemark !== "只接非普货"
                 );
             }
@@ -907,7 +907,7 @@ async function playAllActions(order) {
             await showToast(bookingWindow, 'Vessel closed', 'info');
             // await sendEmailfullOrder(order);
             //&& order.specialRemark.includes("爆仓")
-            if (order.specialRemark !== null && order.specialRemark !== undefined ) {
+            if (order.specialRemark !== null && order.specialRemark !== undefined) {
                 //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
                 const color = await bookingWindow.webContents.executeJavaScript(`
                     async function waitForStageToDisappear(checkInterval = 500, timeout = 60000) {
@@ -1750,10 +1750,11 @@ async function checkingOrder(blNo) {
                 return;
             } else {
                 await executeAction({ type: 'html-click', selector: '.rg-renderer a' }, 1000, checkingWindow);
+                await new Promise(resolve => setTimeout(resolve, 1000));
                 const nofication = await checkingWindow.webContents.executeJavaScript(`
-                    return document.querySelector('#docmRmk')?.value?.trim() || null
+                    return document.querySelector('#docmRmk').value
                 `);
-                if (nofication !== null) {
+                if (nofication !== '') {
                     await showToast(checkingWindow, 'Have notification', 'warning');
                     return;
                 } else {
