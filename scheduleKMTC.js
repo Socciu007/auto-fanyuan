@@ -1,3 +1,4 @@
+const { dialog } = require('electron');
 const axios = require("axios");
 const moment = require('moment');
 
@@ -157,7 +158,7 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
     const currentDate = moment();
     const months = [];
     try {
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 3; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
             const formattedMonth = monthDate.format('MM');
             months.push(formattedMonth);
@@ -167,6 +168,7 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
             const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
             if (!Array.isArray(schedules)) {
                 console.log('Schedules is not iterable:', schedules);
+                dialog.showErrorBox('Error', 'Can not get schedule');
                 return null;
             }
             for (const schedule of schedules) {
@@ -178,9 +180,11 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
             }
         }
         console.log('Can not find schedule');
+        dialog.showErrorBox('Error', 'Can not find schedule');
         return null;
     } catch (error) {
         console.error('Error when get month schedule:', error.message);
+        dialog.showErrorBox('Error', `Error when get month schedule: ${error.message}`);
         return null;
     }
 }

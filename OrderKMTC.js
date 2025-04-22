@@ -265,7 +265,7 @@ function processContainerTypes(containner_vgms) {
     const containerTypeMap = {
         '0': '20GP',
         '1': '40GP',
-        '2': '40HC',
+        '2': '40HQ',
         '3': '20FR',
         '4': '40FR',
         '5': '20RF',
@@ -277,7 +277,7 @@ function processContainerTypes(containner_vgms) {
         '11': '40TK',
         '12': '20HT',
         '13': '40HT',
-        '14': '45HC',
+        '14': '45HQ',
         '15': '20GD',
         '16': '40GD'
     };
@@ -807,7 +807,8 @@ async function playAllActions(order) {
                 //select size
                 await executeAction({ type: 'html-input-blur', selector: '#cntrSzCd_' + i, content: container.conSize }, 1000, bookingWindow);
                 //select type
-                await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: container.containerType }, 1000, bookingWindow);
+                const containerType = container.containerType === 'HQ' ? 'HC' : container.containerType;
+                await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: containerType }, 1000, bookingWindow);
                 //select self container
                 await executeAction({ type: 'html-input-blur', selector: '#cntrQty_' + i, content: container.quantity.toString() }, 1000, bookingWindow);
                 if (container.selfCon === true) {
@@ -877,7 +878,6 @@ async function playAllActions(order) {
                         await showToast(bookingWindow, 'Booking done', 'success');
                         await new Promise(resolve => setTimeout(resolve, 5000));
                         bookingWindow.webContents.removeAllListeners();
-                        bookingWindow.close();
                     })
                     .catch(error => {
                         console.error("Error in delayed booking:", error);
@@ -897,7 +897,6 @@ async function playAllActions(order) {
                 await showToast(bookingWindow, 'Booking done', 'success');
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 bookingWindow.webContents.removeAllListeners();
-                bookingWindow.close();
             }
             console.log("booking done");
 
@@ -1081,7 +1080,8 @@ async function playAllActions(order) {
                         //select size
                         await executeAction({ type: 'html-input-blur', selector: '#cntrSzCd_' + i, content: container.conSize }, 1000, bookingWindow);
                         //select type
-                        await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: container.containerType }, 1000, bookingWindow);
+                        const containerType = container.containerType === 'HQ' ? 'HC' : container.containerType;
+                        await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: containerType }, 1000, bookingWindow);
                         //select self container
                         await executeAction({ type: 'html-input-blur', selector: '#cntrQty_' + i, content: container.quantity.toString() }, 1000, bookingWindow);
                         if (container.selfCon === true) {
@@ -1531,7 +1531,8 @@ async function changeOrder(blNo) {
 
                     if (unmappedContainer) {
                         await executeAction({ type: 'html-input-blur', selector: `#cntrSzCd_${i}`, content: unmappedContainer.conSize }, 1000, changeWindow);
-                        await executeAction({ type: 'html-input-blur', selector: `#cntrTypCd_${i}`, content: unmappedContainer.containerType }, 1000, changeWindow);
+                        const containerType = unmappedContainer.containerType === 'HQ' ? 'HC' : unmappedContainer.containerType;
+                        await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: containerType }, 1000, changeWindow);
                         await executeAction({ type: 'html-input-blur', selector: `#cntrQty_${i}`, content: unmappedContainer.quantity.toString() }, 1000, changeWindow);
                         if (unmappedContainer.selfCon !== selfConWeb) {
                             await executeAction({ type: 'html-click', selector: `#shprVanYn_${i}` }, 1000, changeWindow);

@@ -26,8 +26,8 @@ function createWindow() {
   console.log('app start', process.versions);
   // Create the browser window.
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 800,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,  // 推荐启用上下文隔离
@@ -124,84 +124,83 @@ app.on('window-all-closed', function () {
 //   await inputVGMs();
 // });
 
-let isAutoOrder = false;
+// let isAutoOrder = false;
 
-async function AutoOrder() {
-  if (isAutoOrder) {
-    // console.log("AutoOrder already running");
-    return;
-  }
-  isAutoOrder = true;
-  try {
-    console.log("AutoOrder running at", moment().format("YYYY-MM-DD HH:mm:ss"));
-    const orders = await getOrderKMTC("111");
-    if (!orders) {
-      console.log("No order found");
-      return;
-    }
-    for (const order of orders) {
-      console.log("\n" + order.ebNo);
-      if (order.cargoType !== false) {
-        console.log("Container type is not allowed. Cannot place order.");
-        continue;
-      }
-      if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
-        console.log("No start port data");
-        continue;
-      }
-      if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
-        console.log("No end port data");
-        continue;
-      }
-      if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
-        console.log("No vessel data");
-        continue;
-      }
-      if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
-        console.log("No voyage data");
-        continue;
-      }
-      if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes("爆仓"))) {
-        console.log("Full booking");
-        continue;
-      }
-      const hasInvalidContainerType = order.containerInfo.containers.some(container =>
-        container.containerType !== "GP" && container.containerType !== "HC"
-      );
-      if (hasInvalidContainerType) {
-        console.log("Container type is not allowed. Cannot place order.");
-        continue;
-      }
-      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
-        console.log("Order already has BL number. Skipping...");
-        continue;
-      }
-      const today = moment()
-      //const today = moment("2025-03-18");
-      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-      const datemoment = moment(date, "M/D");
-      if (today.isAfter(datemoment)) {
-        console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
-        await playAllActions(order);
-      } else {
-        console.log("Not open booking", date);
-        continue;
-      }
-      //await playAllActions(order);
-    }
-  } catch (error) {
-    console.error('Error in order-kmtc:', error);
-  } finally {
-    isAutoOrder = false;
-    console.log("AutoOrder done \n");
-  }
-}
+// async function AutoOrder() {
+//   if (isAutoOrder) {
+//     // console.log("AutoOrder already running");
+//     return;
+//   }
+//   isAutoOrder = true;
+//   try {
+//     console.log("AutoOrder running at", moment().format("YYYY-MM-DD HH:mm:ss"));
+//     const orders = await getOrderKMTC("111");
+//     if (!orders) {
+//       console.log("No order found");
+//       return;
+//     }
+//     for (const order of orders) {
+//       console.log("\n" + order.ebNo);
+//       if (order.cargoType !== false) {
+//         console.log("Container type is not allowed. Cannot place order.");
+//         continue;
+//       }
+//       if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
+//         console.log("No start port data");
+//         continue;
+//       }
+//       if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
+//         console.log("No end port data");
+//         continue;
+//       }
+//       if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
+//         console.log("No vessel data");
+//         continue;
+//       }
+//       if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
+//         console.log("No voyage data");
+//         continue;
+//       }
+//       if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes("爆仓"))) {
+//         console.log("Full booking");
+//         continue;
+//       }
+//       const hasInvalidContainerType = order.containerInfo.containers.some(container =>
+//         container.containerType !== "GP" && container.containerType !== "HC"
+//       );
+//       if (hasInvalidContainerType) {
+//         console.log("Container type is not allowed. Cannot place order.");
+//         continue;
+//       }
+//       if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
+//         console.log("Order already has BL number. Skipping...");
+//         continue;
+//       }
+//       const today = moment()
+//       //const today = moment("2025-03-18");
+//       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
+//       const datemoment = moment(date, "M/D");
+//       if (today.isAfter(datemoment)) {
+//         console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
+//         await playAllActions(order);
+//       } else {
+//         console.log("Not open booking", date);
+//         continue;
+//       }
+//       //await playAllActions(order);
+//     }
+//   } catch (error) {
+//     console.error('Error in order-kmtc:', error);
+//   } finally {
+//     isAutoOrder = false;
+//     console.log("AutoOrder done \n");
+//   }
+// }
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
     console.log("order-kmtc", ebNo);
     const orders = await getOrderKMTC(ebNo);
-    fs.writeFileSync('orders.json', JSON.stringify(orders, null, 2));
     if (!orders) {
       console.log("No order found");
       return;
@@ -233,33 +232,14 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         continue;
       }
       const hasInvalidContainerType = order.containerInfo.containers.some(container =>
-        container.containerType !== "GP" && container.containerType !== "HC"
+        container.containerType !== "GP" && container.containerType !== "HQ"
       );
       if (hasInvalidContainerType) {
         console.log("Container type is not allowed. Cannot place order.");
         continue;
       }
-      if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
-        console.log("Order already has BL number. Skipping...");
-        continue;
-      }
-      const today = moment()
-      if(order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes(moment().format("MM.DD")))){
-        console.log("Remark today");
-        await playAllActions(order);
-        continue;
-      }
-      //const today = moment("2025-03-18");
-      const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-      const datemoment = moment(date, "M/D");
-      if (today.isAfter(datemoment)) {
-        console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
-        await playAllActions(order);
-      } else {
-        console.log("Not open booking", date);
-        continue;
-      }
-      //await playAllActions(order);
+
+      await playAllActions(order);
     }
   } catch (error) {
     console.error('Error in order-kmtc:', error);

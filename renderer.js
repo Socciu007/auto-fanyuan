@@ -1,13 +1,32 @@
-async function orderKMTC() {
-  const ebNo = document.getElementById('ebNo').value;
+async function orderKMTC(ebNo) {
   if (!ebNo) {
     alert('EB No. is required');
     return;
   }
   try { 
-    await window.electronAPI.orderKMTC(ebNo);
+
+    const button = document.querySelector(`button[onclick="orderKMTC('${ebNo}')"]`);
+    if (button) {
+      button.classList.add('loading');
+      button.disabled = true;
+      
+      await window.electronAPI.orderKMTC(ebNo);
+      
+      button.classList.remove('loading');
+      button.disabled = false;
+
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      await renderBookingKMTC();
+    }
   } catch (error) {
     alert('Error: ' + error.message);
+
+    const button = document.querySelector(`button[onclick="orderKMTC('${ebNo}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   }
 }
 
@@ -145,31 +164,56 @@ async function sendMailPrice() {
 
 async function renderBookingKMTC() {
     try {
-        const orders = await window.electronAPI.getBookingKMTC(3);
-        if (!orders) {
-            console.log('No orders found');
+        const table = document.getElementById('bookingKMTC');
+        // Hiển thị loading state cho bảng
+        table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+        
+        const orders = await window.electronAPI.getBookingKMTC(1);
+        
+        if (!orders || orders.length === 0) {
+            table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
             return;
         }
-        const table = document.getElementById('bookingKMTC');
+        
         table.innerHTML = '';
         orders.forEach(order => {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${order.ebNo}</td>
                 <td>${order.startPort}</td>
-                <td>${order.transPort}</td>
                 <td>${order.endPort}</td>
-                <td>${order.endPortPier || ''}</td>
                 <td>${order.vessel}</td>
                 <td>${order.voyage}</td>
-                <td>${order.containerInfo}</td>
+                <td>${order.containerInfo.summary}</td>
+                <td>
+                  <button onclick="orderKMTC('${order.ebNo}')" style="
+                    background-color: #4CAF50;
+                    border: none;
+                    color: white;
+                    padding: 8px 16px;
+                    text-align: center;
+                    text-decoration: none;
+                    display: inline-block;
+                    font-size: 14px;
+                    margin: 4px 2px;
+                    cursor: pointer;
+                    border-radius: 4px;
+                    transition: all 0.3s ease;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                  " onmouseover="this.style.backgroundColor='#45a049'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
+                  onmouseout="this.style.backgroundColor='#4CAF50'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">Order</button>
+                </td>
             `;
             table.appendChild(row);
         });
+        
+        // Kiểm tra số lượng hàng sau khi render
+        const rowCount = table.getElementsByTagName('tr').length;
+        console.log(`Success render ${rowCount} orders`);
+        
     } catch (error) {
-        console.error('Error rendering booking KMTC:', error);
+        console.error('Error when render data:', error);
+        const table = document.getElementById('bookingKMTC');
+        table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
     }
 }
-
-// Export hàm để sử dụng trong HTML
-window.renderBookingKMTC = renderBookingKMTC;
