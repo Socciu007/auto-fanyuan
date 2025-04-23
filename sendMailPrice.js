@@ -76,20 +76,36 @@ async function getKMTCOrder() {
 }
 
 async function getListVessel(date) {
-    const data = fs.readFileSync('ETDschedule_cleaned.json', 'utf8');
+    const data = await axios.get(`http://hl3.dadaex.cn/api/vn/kmtc/getBookingKMTC?type=forecast_shipping`);
     try {
-        const jsonData = JSON.parse(data);
-
-        const filteredData = jsonData.data.data.filter(item => {
+        let filteredData = data.data.data.data.filter(item => {
             if (item.etd) {
                 const itemDate = moment(item.etd, 'DD/MM');
                 return itemDate.isSame(date, 'day');
             }
             return false;
         });
-        return filteredData;
+
+        const uniqueData = filteredData.filter((item, index, self) =>
+            index === self.findIndex((t) => (
+                t.serviceCode === item.serviceCode &&
+                t.sipgCode === item.sipgCode &&
+                t.vessel === item.vessel &&
+                t.voyageIn === item.voyageIn &&
+                t.voyageOut === item.voyageOut &&
+                t.eta === item.eta &&
+                t.etd === item.etd
+            ))
+        );
+
+        if (filteredData.length !== uniqueData.length) {
+            console.log(`Remove ${filteredData.length - uniqueData.length} duplicate records`);
+        }
+
+        return uniqueData;
     } catch (parseError) {
         console.error("Error when parse JSON:", parseError);
+        return [];
     }
 }
 

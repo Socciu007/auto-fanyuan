@@ -14,10 +14,7 @@ async function orderKMTC(ebNo) {
       
       button.classList.remove('loading');
       button.disabled = false;
-
-      await new Promise(resolve => setTimeout(resolve, 2000));
       
-      await renderBookingKMTC();
     }
   } catch (error) {
     alert('Error: ' + error.message);
@@ -184,7 +181,6 @@ async function renderBookingKMTC() {
                 <td>${order.endPort}</td>
                 <td>${order.vessel}</td>
                 <td>${order.voyage}</td>
-                <td>${order.containerInfo.summary}</td>
                 <td>
                   <button onclick="orderKMTC('${order.ebNo}')" style="
                     background-color: #4CAF50;

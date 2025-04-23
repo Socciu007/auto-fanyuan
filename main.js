@@ -212,18 +212,38 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
         continue;
       }
       if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
+        dialog.showMessageBox({
+          title: 'Error',
+          message: 'No start port data',
+          buttons: ['OK']
+        });
         console.log("No start port data");
         continue;
       }
       if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
+        dialog.showMessageBox({
+          title: 'Error',
+          message: 'No end port data',
+          buttons: ['OK']
+        });
         console.log("No end port data");
         continue;
       }
       if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
+        dialog.showMessageBox({
+          title: 'Error',
+          message: 'No vessel data',
+          buttons: ['OK']
+        });
         console.log("No vessel data");
         continue;
       }
       if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
+        dialog.showMessageBox({
+          title: 'Error',
+          message: 'No voyage data',
+          buttons: ['OK']
+        });
         console.log("No voyage data");
         continue;
       }
