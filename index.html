@@ -63,20 +63,20 @@
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
-    #bookingTable {
+    #headerTable {
       width: 100%;
       border-collapse: collapse;
       background-color: white;
     }
 
-    #bookingTable thead {
+    #headerTable thead {
       position: sticky;
       top: 0;
       background-color: #f8f9fa;
       z-index: 1;
     }
 
-    #bookingTable th {
+    #headerTable th {
       padding: 12px;
       text-align: left;
       border-bottom: 2px solid #dee2e6;
@@ -84,12 +84,13 @@
       color: #495057;
     }
 
-    #bookingTable td {
+    #headerTable td {
       padding: 10px;
       border-bottom: 1px solid #dee2e6;
+      width: 100px;
     }
 
-    #bookingTable tbody tr:hover {
+    #headerTable tbody tr:hover {
       background-color: #f5f5f5;
     }
 
@@ -111,6 +112,32 @@
     .table-container::-webkit-scrollbar-thumb:hover {
       background: #555;
     }
+
+    /* Loading state */
+    .loading {
+      position: relative;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .loading::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
   </style>
 </head>
 
@@ -123,17 +150,15 @@
   <div id="tab1" class="tab-content active">
     <h3>Booking</h3>
     <div class="table-container">
-      <table id="bookingTable">
+      <table id="headerTable">
         <thead>
           <tr>
             <th>EB No</th>
             <th>Start Port</th>
-            <th>Trans Port</th>
-            <th>End Port</th>
-            <th>End Port Pier</th>
+            <th>Destination Port</th>
             <th>Vessel</th>
             <th>Voyage</th>
-            <th>Container Info</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody id="bookingKMTC"></tbody>
@@ -143,18 +168,22 @@
 
 <div id="tab2" class="tab-content">
   <h3>Submit SI</h3>
-  <div id="submitSI">
-    <table class="table">
-      <thead>
+  <table class="table">
+    <thead>
+    <tr>
+      <th>BL No</th>
+      <th>SI No</th>
+      <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
       <tr>
-        <th>BL No</th>
-        <th>SI No</th>
-        <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="submitSIList"></tbody>
-    </table>
-  </div>
+        <td>BL No</td>
+        <td>SI No</td>
+        <td>Action</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 
   <script>
@@ -174,9 +203,9 @@
       event.target.classList.add('active');
 
     }
+
     document.addEventListener('DOMContentLoaded', function() {
       renderBookingKMTC();
-      renderSubmitSI();
     });
   </script>
   <script src="renderer.js"></script>
