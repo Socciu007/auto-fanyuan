@@ -143,22 +143,18 @@
 
 <div id="tab2" class="tab-content">
   <h3>Submit SI</h3>
-  <table class="table">
-    <thead>
-    <tr>
-      <th>BL No</th>
-      <th>SI No</th>
-      <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
+  <div id="submitSI">
+    <table class="table">
+      <thead>
       <tr>
-        <td>BL No</td>
-        <td>SI No</td>
-        <td>Action</td>
-      </tr>
-    </tbody>
-  </table>
+        <th>BL No</th>
+        <th>SI No</th>
+        <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="submitSIList"></tbody>
+    </table>
+  </div>
 </div>
 
   <script>
@@ -177,10 +173,11 @@
       document.getElementById(tabId).classList.add('active');
       event.target.classList.add('active');
 
-      if (tabId === 'tab1') {
-        renderBookingKMTC();
-      }
     }
+    document.addEventListener('DOMContentLoaded', function() {
+      renderBookingKMTC();
+      renderSubmitSI();
+    });
   </script>
   <script src="renderer.js"></script>
 

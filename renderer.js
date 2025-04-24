@@ -171,5 +171,20 @@ async function renderBookingKMTC() {
     }
 }
 
+async function renderSubmitSI() {
+  const table = document.getElementById('submitSIList');
+  table.innerHTML = '';
+  const orders = await window.electronAPI.getBookingKMTC(5);
+  orders.forEach(order => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${order.ebNo}</td>
+      <td>${order.blNo}</td>
+      <td><button onclick="submitSI(${order.blNo})">Submit</button></td>
+    `;
+    table.appendChild(row);
+  });
+}
 // Export hàm để sử dụng trong HTML
 window.renderBookingKMTC = renderBookingKMTC;
+window.renderSubmitSI = renderSubmitSI;
