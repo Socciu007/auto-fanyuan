@@ -106,10 +106,8 @@ async function sendVGM() {
 
 async function submitSI() {
   const blNo = document.getElementById('blNo').value;
-  const file = document.getElementById('file').files[0];
-
   try {
-    await window.electronAPI.submitSI(blNo, file?.path);
+    await window.electronAPI.submitSI(blNo);
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -223,7 +221,7 @@ async function renderSubmitSI() {
     row.innerHTML = `
       <td>${order.ebNo}</td>
       <td>${order.blNo}</td>
-      <td><button onclick="submitSI(${order.blNo})">Submit</button></td>
+      <td><button onclick="submitSI('${order.blNo}')">Submit</button></td>
     `;
     table.appendChild(row);
   });

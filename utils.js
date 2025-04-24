@@ -47,6 +47,7 @@ async function autoLogin(window) {
       { type: 'html-input', selector: '#id', content: "SFYC011" },
       { type: 'html-input', selector: '#pw', content: "Aa12345678" },
       { type: 'html-click', selector: 'a.button.blue.sm' },
+      { type: 'html-click-2', selector: 'li p.name', text: 'MYLAN', dblclick: true },
     ];
     for (const action of loginActions) {
       await executeAction(action, 500, window);
@@ -409,7 +410,11 @@ async function executeAction(action, delayTime, window = null) {
                   block: 'center',
                   inline: 'nearest'
                 });
-                element.click();  
+                if (${action.dblclick}) {
+                  element.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
+                } else {
+                  element.click();  
+                }
                 resolve(true);
               } else {
                 console.log('Element not found');
@@ -432,14 +437,18 @@ async function executeAction(action, delayTime, window = null) {
       await window.webContents.executeJavaScript(`
           try {
             const elements = Array.from(document.querySelectorAll('${action.selector}'));
-            const targetElement = elements.find(element => element.innerText.toUpperCase() === '${action.text}'.toUpperCase());
+            const targetElement = elements.find(element => element.innerText.toUpperCase().trim() === '${action.text}'.toUpperCase().trim());
             if (targetElement) {
               targetElement.scrollIntoView({ 
                 behavior: 'smooth', 
                 block: 'center',
                 inline: 'nearest'
               });
-              targetElement.click();
+              if (${action.dblclick}) {
+                targetElement.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
+              } else {
+                targetElement.click();
+              }
               true;
             } else {
               throw new Error('Element not found: ${action.text}');
@@ -465,8 +474,12 @@ async function executeAction(action, delayTime, window = null) {
                   behavior: 'smooth', 
                   block: 'center',
                   inline: 'nearest'
-                }); 
-                elements[${action.index - 1}].click();
+                });
+                if (${action.dblclick}) {
+                  elements[${action.index - 1}].dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
+                } else {
+                  elements[${action.index - 1}].click();
+                }
                 resolve(true);
               } else {
                 console.error('Element not found');
@@ -656,6 +669,7 @@ async function executeAction(action, delayTime, window = null) {
               if (option) {
                 element.value = option.value;
                 element.dispatchEvent(new Event('input', { bubbles: true }));
+                element.dispatchEvent(new Event('blur', { bubbles: true }));
                 element.dispatchEvent(new Event('change', { bubbles: true }));
                 // Trigger Angular/React/Vue change detection
                 const evt = new InputEvent('input', { bubbles: true, cancelable: true });
