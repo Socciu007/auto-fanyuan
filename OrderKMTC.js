@@ -561,7 +561,24 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
     }
 }
 
-
+async function changeBlNo(ebNo, blNo) {
+    try {
+        const response = await axios.post('https://www.dadaex.cn/api/seaOrder/updateBlNo', {
+            ebNo: ebNo,
+            blNo: blNo
+        });
+        if (response.status === 200) {
+            console.log('success:', response.data);
+            return true;
+        } else {
+            console.error('error:', response.status);
+            return false;
+        }
+    } catch (error) {
+        console.error('error:', error);
+        return false;
+    }
+}
 
 async function playAllActions(order) {
     const actionDelay = 1000;
@@ -895,9 +912,9 @@ async function playAllActions(order) {
                     const hours = String(remaining.hours()).padStart(2, '0');
                     const minutes = String(remaining.minutes()).padStart(2, '0');
                     const seconds = String(remaining.seconds()).padStart(2, '0');
-                    
+
                     const countdownText = `${hours}:${minutes}:${seconds}`;
-                    
+
                     bookingWindow.webContents.executeJavaScript(`
                         (function() {
                             let countdownContainer = document.getElementById('countdown-container');
@@ -991,7 +1008,7 @@ async function playAllActions(order) {
                     bookingWindow.removeListener('closed', cleanup);
 
                     if (isWindowClosed) return;
-                    
+
                     clearInterval(countdownInterval);
                     await bookingWindow.webContents.executeJavaScript(`
                         const countdownContainer = document.getElementById('countdown-container');
@@ -1008,6 +1025,14 @@ async function playAllActions(order) {
                     // await waitForLoadingToDisappear(60000, bookingWindow);
                     // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
                     // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                    // await waitForLoadingToDisappear(60000, bookingWindow);
+                    // await new Promise(resolve => setTimeout(resolve, 1000));
+                    // const blNo = await bookingWindow.webContents.executeJavaScript(`
+                    //     document.querySelector('#srList')?.value || null
+                    // `);
+                    // if (blNo) {
+                    //     await changeBlNo(order.ebNo, "KMTC" + blNo);
+                    // }
                     await showToast(bookingWindow, 'Booking done', 'success');
                     await new Promise(resolve => setTimeout(resolve, 5000));
                     bookingWindow.webContents.removeAllListeners();
@@ -1035,6 +1060,14 @@ async function playAllActions(order) {
                 // await waitForLoadingToDisappear(60000, bookingWindow);
                 // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
                 // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                // await waitForLoadingToDisappear(60000, bookingWindow);
+                // await new Promise(resolve => setTimeout(resolve, 1000));
+                // const blNo = await bookingWindow.webContents.executeJavaScript(`
+                //         document.querySelector('#srList')?.value || null
+                //     `);
+                // if (blNo) {
+                //     await changeBlNo(order.ebNo, "KMTC" + blNo);
+                // }
                 await showToast(bookingWindow, 'Booking done', 'success');
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 bookingWindow.webContents.removeAllListeners();
@@ -1860,7 +1893,7 @@ async function checkingOrder(blNo) {
         const hasData = await checkingWindow.webContents.executeJavaScript(`
             const cells = document.querySelectorAll('#tableView-data .cell');
             const cellArray = Array.from(cells);
-            const found = cellArray.some(cell => cell.textContent.trim().includes("${blNo}"));
+            const found = cellArray.some(cell => cell.textContent.trim().includes("${blNo}"+"1"));
             found;
         `)
         if (hasData) {
@@ -1897,7 +1930,7 @@ async function checkingOrder(blNo) {
                 await executeAction({ type: 'html-click', selector: '.rg-renderer a' }, 1000, checkingWindow);
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 const nofication = await checkingWindow.webContents.executeJavaScript(`
-                    return document.querySelector('#docmRmk').value
+                    document.querySelector('#docmRmk').value
                 `);
                 if (nofication !== '') {
                     await showToast(checkingWindow, 'Have notification', 'warning');
