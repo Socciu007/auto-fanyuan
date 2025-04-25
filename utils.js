@@ -35,7 +35,7 @@ async function checkLogin(window) {
   }
 }
 
-async function autoLogin(window) {
+async function autoLogin(window, name) {
   try {
     const isLoggedIn = await checkLogin(window);
     console.log('isLoggedIn: ', isLoggedIn);
@@ -47,11 +47,32 @@ async function autoLogin(window) {
       { type: 'html-input', selector: '#id', content: "SFYC011" },
       { type: 'html-input', selector: '#pw', content: "Aa12345678" },
       { type: 'html-click', selector: 'a.button.blue.sm' },
-      { type: 'html-click-2', selector: 'li p.name', text: 'MYLAN', dblclick: true },
     ];
     for (const action of loginActions) {
       await executeAction(action, 500, window);
     }
+
+    const nameElementExists = await window.webContents.executeJavaScript(`
+      new Promise((resolve) => {
+        const elements = document.querySelectorAll('li p.name');
+        const targetElement = Array.from(elements).find(element => 
+          element.innerText.toUpperCase().trim() === '${name}'.toUpperCase().trim()
+        );
+        resolve(!!targetElement);
+      })
+    `);
+
+    if (nameElementExists) {
+      await executeAction({ 
+        type: 'html-click-2', 
+        selector: 'li p.name', 
+        text: name, 
+        dblclick: true 
+      }, 500, window);
+    } else {
+      console.log('Name element not found');
+    }
+
     console.log('Login success');
   } catch (error) {
     console.error('autoLogin error:', error);

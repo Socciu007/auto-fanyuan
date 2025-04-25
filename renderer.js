@@ -4,9 +4,17 @@ async function orderKMTC(ebNo) {
     return;
   }
   try { 
-
     const button = document.querySelector(`button[onclick="orderKMTC('${ebNo}')"]`);
     if (button) {
+      const status = button.style.backgroundColor === '#4CAF50'; 
+      
+      if (!status) {
+        const confirmResult = confirm('Do you want to continue?');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
       button.classList.add('loading');
       button.disabled = true;
       
@@ -160,7 +168,6 @@ async function sendMailPrice() {
 async function renderBookingKMTC() {
     try {
         const table = document.getElementById('bookingKMTC');
-        // Hiển thị loading state cho bảng
         table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
         
         const orders = await window.electronAPI.getBookingKMTC(1);
@@ -179,9 +186,10 @@ async function renderBookingKMTC() {
                 <td>${order.endPort}</td>
                 <td>${order.vessel}</td>
                 <td>${order.voyage}</td>
+                <td>${order.dateBooking || 'Not found'}</td>
                 <td>
                   <button onclick="orderKMTC('${order.ebNo}')" style="
-                    background-color: #4CAF50;
+                    background-color: ${order.status ? '#4CAF50' : '#f44336'};
                     border: none;
                     color: white;
                     padding: 8px 16px;
@@ -194,8 +202,8 @@ async function renderBookingKMTC() {
                     border-radius: 4px;
                     transition: all 0.3s ease;
                     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                  " onmouseover="this.style.backgroundColor='#45a049'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
-                  onmouseout="this.style.backgroundColor='#4CAF50'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">Order</button>
+                  "onmouseover="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
+                  onmouseout="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">Order</button>
                 </td>
             `;
             table.appendChild(row);

@@ -448,31 +448,31 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
 
         const data = response.data.data.data;
         let result = data.find(item =>
-            (item.vessel &&
+            (item.vessel && vessel && voyage &&
                 item.voyage &&
                 item.vessel.includes(vessel) &&
                 item.voyage.includes(voyage)) ||
-            (item.shipName &&
+            (item.shipName  && vessel && voyage &&
                 item.shipName.includes(vessel) &&
                 item.shipName.includes(voyage)) &&
             item.additionalRemark !== "只接非普货"
         );
 
-        if (!result) {
-            const changeResult = await getChangeKMTC(vessel, voyage);
-            if (changeResult) {
-                result = data.find(item =>
-                    (item.vessel &&
-                        item.voyage &&
-                        item.vessel.includes(changeResult.oldVessel) &&
-                        item.voyage.includes(changeResult.oldVoyage)) ||
-                    (item.shipName &&
-                        item.shipName.includes(changeResult.oldVessel) &&
-                        item.shipName.includes(changeResult.oldVoyage)) &&
-                    item.additionalRemark !== "只接非普货"
-                );
-            }
-        }
+        // if (!result) {
+        //     const changeResult = await getChangeKMTC(vessel, voyage);
+        //     if (changeResult) {
+        //         result = data.find(item =>
+        //             (item.vessel &&
+        //                 item.voyage &&
+        //                 item.vessel.includes(changeResult.oldVessel) &&
+        //                 item.voyage.includes(changeResult.oldVoyage)) ||
+        //             (item.shipName &&
+        //                 item.shipName.includes(changeResult.oldVessel) &&
+        //                 item.shipName.includes(changeResult.oldVoyage)) &&
+        //             item.additionalRemark !== "只接非普货"
+        //         );
+        //     }
+        // }
 
         return result ? result.dateNormal : null;
     } catch (error) {
@@ -623,7 +623,7 @@ async function playAllActions(order) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         if (isWindowClosed) return;
 
-        await autoLogin(bookingWindow);
+        await autoLogin(bookingWindow,'JASMINE');
         if (isWindowClosed) return;
 
         await waitForLoadingToDisappear(60000, bookingWindow);
@@ -838,8 +838,10 @@ async function playAllActions(order) {
                     }
                 }, 1000);
             `)
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            //await executeAction({ type: 'html-input-blur', selector: '#autocomplete-form-input', content: order.name.replace(/\s+/g, ' ') }, 1000, bookingWindow);
             //select quantity
-            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            await new Promise(resolve => setTimeout(resolve, 2000));
             for (let i = 0; i < order.containerInfo.containers.length; i++) {
                 const container = order.containerInfo.containers[i];
                 //select size
@@ -1017,22 +1019,22 @@ async function playAllActions(order) {
                         }
                     `);
                     console.log("It's 9 AM, starting booking process..." + order.ebNo);
-                    // await bookingWindow.webContents.executeJavaScript(`
-                    //     document.getElementsByClassName('button blue lg mr5')[1].click();
-                    // `);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                    // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await new Promise(resolve => setTimeout(resolve, 1000));
-                    // const blNo = await bookingWindow.webContents.executeJavaScript(`
-                    //     document.querySelector('#srList')?.value || null
-                    // `);
-                    // if (blNo) {
-                    //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-                    // }
+                    await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementsByClassName('button blue lg mr5')[1].click();
+                    `);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+                    await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    const blNo = await bookingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#srList')?.value || null
+                    `);
+                    if (blNo) {
+                        await changeBlNo(order.ebNo, "KMTC" + blNo);
+                    }
                     await showToast(bookingWindow, 'Booking done', 'success');
                     await new Promise(resolve => setTimeout(resolve, 5000));
                     bookingWindow.webContents.removeAllListeners();
@@ -1052,22 +1054,22 @@ async function playAllActions(order) {
             } else {
                 if (isWindowClosed) return;
                 console.log("starting booking process...");
-                // await bookingWindow.webContents.executeJavaScript(`
-                //     document.getElementsByClassName('button blue lg mr5')[1].click();
-                // `);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await new Promise(resolve => setTimeout(resolve, 1000));
-                // const blNo = await bookingWindow.webContents.executeJavaScript(`
-                //         document.querySelector('#srList')?.value || null
-                //     `);
-                // if (blNo) {
-                //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-                // }
+                await bookingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('button blue lg mr5')[1].click();
+                `);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+                await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const blNo = await bookingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#srList')?.value || null
+                    `);
+                if (blNo) {
+                    await changeBlNo(order.ebNo, "KMTC" + blNo);
+                }
                 await showToast(bookingWindow, 'Booking done', 'success');
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 bookingWindow.webContents.removeAllListeners();
