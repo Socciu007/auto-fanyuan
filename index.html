@@ -82,12 +82,14 @@
       border-bottom: 2px solid #dee2e6;
       font-weight: bold;
       color: #495057;
+      text-align: center;
     }
 
     #headerTable td {
       padding: 10px;
       border-bottom: 1px solid #dee2e6;
       width: 100px;
+      text-align: center;
     }
 
     #headerTable tbody tr:hover {
@@ -134,6 +136,20 @@
       animation: spin 1s linear infinite;
     }
 
+    button {
+      padding: 8px 15px;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 8px;
+      margin: 2px;
+      background-color: #4CAF50;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
@@ -166,25 +182,21 @@
     </div>
   </div>
 
-<div id="tab2" class="tab-content">
-  <h3>Submit SI</h3>
-  <table class="table">
-    <thead>
-    <tr>
-      <th>BL No</th>
-      <th>SI No</th>
-      <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>BL No</td>
-        <td>SI No</td>
-        <td>Action</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+  <div id="tab2" class="tab-content">
+    <h3>Submit SI</h3>
+    <div class="table-container">
+      <table id="headerTable">
+        <thead>
+        <tr>
+          <th>EB No</th>
+          <th>BL No</th>
+          <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="submitSIList"></tbody>
+      </table>
+    </div>
+  </div>
 
   <script>
     function showTab(tabId) {
@@ -206,6 +218,7 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       renderBookingKMTC();
+      renderSubmitSI();
     });
   </script>
   <script src="renderer.js"></script>

@@ -106,10 +106,8 @@ async function sendVGM() {
 
 async function submitSI() {
   const blNo = document.getElementById('blNo').value;
-  const file = document.getElementById('file').files[0];
-
   try {
-    await window.electronAPI.submitSI(blNo, file?.path);
+    await window.electronAPI.submitSI(blNo);
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -213,3 +211,21 @@ async function renderBookingKMTC() {
         table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
     }
 }
+
+async function renderSubmitSI() {
+  const table = document.getElementById('submitSIList');
+  table.innerHTML = '';
+  const orders = await window.electronAPI.getBookingKMTC(5);
+  orders.forEach(order => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${order.ebNo}</td>
+      <td>${order.blNo}</td>
+      <td><button onclick="submitSI('${order.blNo}')">Submit</button></td>
+    `;
+    table.appendChild(row);
+  });
+}
+// Export hàm để sử dụng trong HTML
+window.renderBookingKMTC = renderBookingKMTC;
+window.renderSubmitSI = renderSubmitSI;
