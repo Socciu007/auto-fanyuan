@@ -6,9 +6,10 @@ async function orderKMTC(ebNo) {
   try { 
     const button = document.querySelector(`button[onclick="orderKMTC('${ebNo}')"]`);
     if (button) {
-      const status = button.style.backgroundColor === '#4CAF50'; 
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
       
-      if (!status) {
+      if (status) {
         const confirmResult = confirm('Do you want to continue?');
         if (!confirmResult) {
           return;

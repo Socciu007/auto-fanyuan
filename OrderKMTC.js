@@ -507,7 +507,7 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
 }
 
 async function cutText(text, maxLength = 50) {
-    const removeNewLine = text.replace(/\n/g, '');
+    const removeNewLine = text.replace(/\n/g, '').replace(/\s+/g, ' ');
     const cleanText = removeNewLine.replace(/^#\d{10}\s+/, '');
 
     if (cleanText.length <= maxLength) {
@@ -546,6 +546,7 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
         };
         if (status) {
             requestBody.status = "2";
+            requestBody.dcstatus = "1";
         }
         const response = await axios.post('https://www.dadaex.cn/api/seaOrder/changeStatus', requestBody);
         if (response.status === 200) {
@@ -817,9 +818,10 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             //type commodity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
+            const commodity = order.name.split('**')[0].replace(/\s+/g, ' ').toLowerCase();
             await bookingWindow.webContents.executeJavaScript(`
                 let commodity = document.getElementById("autocomplete-form-input");
-                commodity.value = "${order.name.replace(/\s+/g, ' ').toLowerCase()}";
+                commodity.value = "${commodity}";
                 commodity.dispatchEvent(new Event("input", { bubbles: true }));
                 setTimeout(() => {
                     let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
@@ -838,7 +840,6 @@ async function playAllActions(order) {
                     }
                 }, 1000);
             `)
-            await new Promise(resolve => setTimeout(resolve, 5000));
             //await executeAction({ type: 'html-input-blur', selector: '#autocomplete-form-input', content: order.name.replace(/\s+/g, ' ') }, 1000, bookingWindow);
             //select quantity
             await new Promise(resolve => setTimeout(resolve, 2000));
@@ -890,7 +891,7 @@ async function playAllActions(order) {
 
             //write remark
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: order.name }, 1000, bookingWindow);
+            await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: commodity }, 1000, bookingWindow);
 
             //write transport
             if (order.transPort !== order.endPort) {
@@ -1028,7 +1029,7 @@ async function playAllActions(order) {
                     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
                     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
                     await waitForLoadingToDisappear(60000, bookingWindow);
-                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    await new Promise(resolve => setTimeout(resolve, 2000));
                     const blNo = await bookingWindow.webContents.executeJavaScript(`
                         document.querySelector('#srList')?.value || null
                     `);
@@ -1063,7 +1064,7 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
                 await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
                 await waitForLoadingToDisappear(60000, bookingWindow);
-                await new Promise(resolve => setTimeout(resolve, 1000));
+                await new Promise(resolve => setTimeout(resolve, 2000));
                 const blNo = await bookingWindow.webContents.executeJavaScript(`
                         document.querySelector('#srList')?.value || null
                     `);
@@ -1229,9 +1230,10 @@ async function playAllActions(order) {
                     await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
                     //type commodity
                     await new Promise(resolve => setTimeout(resolve, actionDelay));
+                    const commodity = order.name.split('**')[0].replace(/\s+/g, ' ').toLowerCase();
                     await bookingWindow.webContents.executeJavaScript(`
                         let commodity = document.getElementById("autocomplete-form-input");
-                        commodity.value = "${order.name.replace(/\s+/g, ' ').toLowerCase()}";
+                        commodity.value = "${commodity}";
                         commodity.dispatchEvent(new Event("input", { bubbles: true }));
                         setTimeout(() => {
                             let dropdownItems = document.querySelectorAll(".list-group-item.list-group-item-action");
@@ -1300,7 +1302,7 @@ async function playAllActions(order) {
 
                     //write remark
                     await new Promise(resolve => setTimeout(resolve, actionDelay));
-                    await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: order.name }, 1000, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: commodity }, 1000, bookingWindow);
 
                     //write transport
                     if (order.transPort !== order.endPort) {
