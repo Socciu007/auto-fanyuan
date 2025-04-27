@@ -1,11 +1,38 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay } = require('./utils');
 const XLSX = require('xlsx');
 
+function normalizeChineseSpecialChars(str) {
+  return str
+     // Replace special spaces with normal space
+     .replace(/[\u00A0\u1680\u180E\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, ' ')
+     // Replace fullwidth colon ：→ :
+     .replace(/\uFF1A/g, ':')
+     // Replace fullwidth comma ，→ ,
+     .replace(/\uFF0C/g, ',')
+     // Replace fullwidth period 。→ .
+     .replace(/\u3002/g, '.')
+     // Replace fullwidth semicolon ；→ ;
+     .replace(/\uFF1B/g, ';')
+     // Replace fullwidth question mark ？→ ?
+     .replace(/\uFF1F/g, '?')
+     // Replace fullwidth exclamation mark ！→ !
+     .replace(/\uFF01/g, '!')
+     // Replace fullwidth parentheses （ ）→ ( )
+     .replace(/\uFF08/g, '(')
+     .replace(/\uFF09/g, ')')
+     // Replace Chinese quotation marks “ ” « » 《 》 etc → "
+     .replace(/[\u201C\u201D\u300C\u300D\u00AB\u00BB\u300E\u300F\u300A\u300B]/g, '"')
+     // Replace Chinese single quotation marks ‘ ’ → '
+     .replace(/[\u2018\u2019\u3008\u3009]/g, "'")
+     // Normalize long dash-like characters to -
+     .replace(/[\u2013\u2014\u2015]/g, '-');
+}
+
 function replaceSpecialCharacters(obj) {
   if (Array.isArray(obj)) {
     for (let i = 0; i < obj.length; i++) {
       if (typeof obj[i] === 'string') {
-        obj[i] = obj[i].replace(/[\u00A0\u1680\u180e\u2000-\u200b\u202f\u205f\u3000\ufeff]/g, ' ');
+        obj[i] = normalizeChineseSpecialChars(obj[i]);
       } else if (typeof obj[i] === 'object' && obj[i] !== null) {
         replaceSpecialCharacters(obj[i]);
       }
@@ -13,7 +40,7 @@ function replaceSpecialCharacters(obj) {
   } else {
     for (let key in obj) {
       if (typeof obj[key] === 'string') {
-        obj[key] = obj[key].replace(/[\u00A0\u1680\u180e\u2000-\u200b\u202f\u205f\u3000\ufeff]/g, ' ');
+        obj[key] = normalizeChineseSpecialChars(obj[key]);
       } else if (typeof obj[key] === 'object' && obj[key] !== null) {
         replaceSpecialCharacters(obj[key]);
       }
@@ -100,10 +127,14 @@ async function getSIData(blNo, filePath) {
       siData.startPortData.startPortalias = order.startPortalias || '';
       siData.purposePortData = order.purposePortData || '';
       siData.purposePortData.purposePortalias = order.purposePortalias || '';
+      siData.purposePortData.code = order.purposePortData?.code || '';
       siData.uploadPortsea = order.uploadPortsea || '';
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
-      siData.tax = order.dutyNumber.split(':').length > 0 ? order.dutyNumber.split(':')[1].trim() : order.dutyNumber.split(':')[0].trim();
-      if(order.purposePortalias.includes('INDIA')) {
+      siData.uploadPortsea.code = order.uploadPortsea?.code || '';
+
+
+      siData.tax = order.dutyNumber?.trim()?.split(':')?.length > 1 ? order.dutyNumber?.trim()?.split(':')[1] : order.dutyNumber?.trim()?.split(':')[0];
+      if(order.purposePortalias?.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
         const cne = combineAddress(siData.cneContact.address, siData.name);
@@ -228,9 +259,12 @@ async function getSIDatas() {
         siData.startPortData.startPortalias = order.startPortalias || '';
         siData.purposePortData = order.purposePortData || '';
         siData.purposePortData.purposePortalias = order.purposePortalias || '';
+        siData.purposePortData.code = order.purposePortData?.code || '';
         siData.uploadPortsea = order.uploadPortsea || '';
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
-        siData.tax = order.dutyNumber.split(':').length > 0 ? order.dutyNumber.split(':')[1].trim() : order.dutyNumber.split(':')[0].trim();
+        siData.uploadPortsea.code = order.uploadPortsea?.code || '';
+
+        siData.tax = order.dutyNumber?.trim()?.split(':')?.length > 1 ? order.dutyNumber?.trim()?.split(':')[1] : order.dutyNumber?.trim()?.split(':')[0];
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -361,7 +395,6 @@ async function formatContact(contact, port, nameEnPort) {
       if (cinMatch && !result.cin) {
         result.cin = cinMatch[1].trim().replace(/[;.,\s]+$/, '');
       }
-
     });
 
     if(port) {
@@ -499,22 +532,22 @@ async function inputSIDatas(window) {
       await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 1000, window);
       await delay(1000);
       const inputPorts = [
-        {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
-        {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
-        {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
-        {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
+        {type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn},
+        {type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn},
+        {type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn},
+        {type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn},
       ]
       for (const action of inputPorts) {
         await executeAction(action, 500, window);
       }
 
       const inputAddress = [
-        { type: 'html-input', selector: '#shprCstEnm', content: siData.shContact.master, blur: true},
-        { type: 'html-input', selector: '#shprCstAddr', content: siData.shContact.address, blur: true},
-        { type: 'html-input', selector: '#cneCstEnm', content: siData.cneContact.master, blur: true},
-        { type: 'html-input', selector: '#cneCstAddr', content: siData.cneContact.address, blur: true},
-        { type: 'html-input', selector: '#ntifCstEnm', content: siData.ntifContact.master, blur: true},
-        { type: 'html-input', selector: '#ntifCstAddr', content: siData.ntifContact.address, blur: true},
+        { type: 'html-input-blur', selector: '#shprCstEnm', content: siData.shContact.master},
+        { type: 'html-input-blur', selector: '#shprCstAddr', content: siData.shContact.address},
+        { type: 'html-input-blur', selector: '#cneCstEnm', content: siData.cneContact.master},
+        { type: 'html-input-blur', selector: '#cneCstAddr', content: siData.cneContact.address},
+        { type: 'html-input-blur', selector: '#ntifCstEnm', content: siData.ntifContact.master},
+        { type: 'html-input-blur', selector: '#ntifCstAddr', content: siData.ntifContact.address},
       ]
       for (const action of inputAddress) {
         await executeAction(action, 500, window);
@@ -524,29 +557,26 @@ async function inputSIDatas(window) {
       if (siData.purposePortData?.purposePortalias?.includes('INDIA')) {
         const inputContact = [
           // shipper
-          { type: 'html-input', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
-          { type: 'html-input', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
-          { type: 'html-input', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province},
-          { type: 'html-input', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode},
-          { type: 'html-input', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel},
-          { type: 'html-input', selector: '#actShprCstFaxNo', content: siData.shContact?.contact?.fax},
-          { type: 'html-input', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email},
+          { type: 'html-input-blur', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
+          { type: 'html-input-blur', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
+          { type: 'html-input-blur', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province},
+          { type: 'html-input-blur', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode},
+          { type: 'html-input-blur', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel},
+          { type: 'html-input-blur', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email},
           // consignee
-          { type: 'html-input', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase()},
-          { type: 'html-input', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city},
+          { type: 'html-input-blur', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase()},
+          { type: 'html-input-blur', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city},
           { type: 'html-search-input', selector: '#cneCstStateCd', text: siData.cneContact?.contact?.state_province},
-          { type: 'html-input', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode},
-          { type: 'html-input', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel},
-          { type: 'html-input', selector: '#cneCstFaxNo', content: siData.cneContact?.contact?.fax},
-          { type: 'html-input', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email},
+          { type: 'html-input-blur', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode},
+          { type: 'html-input-blur', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel},
+          { type: 'html-input-blur', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email},
           //notify
-          { type: 'html-input', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase()},
-          { type: 'html-input', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city},
+          { type: 'html-input-blur', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase()},
+          { type: 'html-input-blur', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city},
           { type: 'html-search-input', selector: '#ntifCstStateCd', text: siData.ntifContact?.contact?.state_province},
-          { type: 'html-input', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode},
-          { type: 'html-input', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
-          { type: 'html-input', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax},
-          { type: 'html-input', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
+          { type: 'html-input-blur', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode},
+          { type: 'html-input-blur', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
+          { type: 'html-input-blur', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
         ]
         for (const action of inputContact) {
           await executeAction(action, 500, window);
@@ -563,19 +593,17 @@ async function inputSIDatas(window) {
         }
       }
       //tax
-      await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
-      if(siData.tax) {
-        await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.tax}, 500, window);
-      }
+      await executeAction({ type: 'html-input-blur', selector: '#cneIdCatCd', content: "081"}, 500, window);
+      await executeAction({ type: 'html-input-blur', selector: '#cneIdNo', content: siData.tax}, 500, window);
 
       // input cargo information
       const inputCargo = [
-        { type: 'html-input', selector: '#cgoCont', content: siData.productName},
-        { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
-        { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
+        { type: 'html-input-blur', selector: '#cgoCont', content: siData.productName},
+        { type: 'html-input-blur', selector: '#grsWt', content: siData.cargo.weight},
+        { type: 'html-input-blur', selector: '#pkgQty', content: siData.cargo.amount},
         { type: 'html-search-input', selector: '#pkgCd', text: siData.cargo.unit},
-        { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
-        { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode, blur: true},
+        { type: 'html-input-blur', selector: '#grsCbm', content: siData.cargo.volume},
+        { type: 'html-input-blur', selector: '#podHsCd', content: siData.cargo.hscode, blur: true},
       ];
       for (const action of inputCargo) {
         await executeAction(action, 500, window);
@@ -584,9 +612,12 @@ async function inputSIDatas(window) {
       const pkgCdValue = await executeAction({ type: 'get-text-value-in-select-option', selector: '#pkgCd', text: siData.cargo.unit}, 500, window);
 
       // input containers
-      await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
+      await executeAction({ type: 'html-input-blur', selector: `#dscr_0`, content: ''}, 500, window);
       for (let i = 0; i < siData.containers.length; i++) {
-        await executeAction({ type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
+        if (i > 0) {
+          await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: siData.purposePortData?.purposePortalias?.includes('INDIA') ? 2 : 1}, 500, window);
+        }
+        await executeAction({ type: 'html-input-blur', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
         if (siData.containers[i].cType === 5 || siData.containers[i].cType === 6) {
           const selectRFInfo = [
             { type: 'html-click', selector: `#e-alert-set2-btn1`},
@@ -597,10 +628,9 @@ async function inputSIDatas(window) {
             await executeAction(action, 1000, window);
           }
           const inputContainer = [
-            { type: 'html-input', selector: `input[name="sealNo_${i}_0"]
-            `, content: siData.containers[i].sealNUb},
-            { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
-            { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
+            { type: 'html-input-blur', selector: `input[name="sealNo_${i}_0"]`, content: siData.containers[i].sealNUb},
+            { type: 'html-input-blur', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
+            { type: 'html-input-blur', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
           ]
           for (const action of inputContainer) {
             await executeAction(action, 500, window);
@@ -610,8 +640,8 @@ async function inputSIDatas(window) {
       // click Auto Say button
       await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say'}, 500, window);
 
-      // click Confirm button
-      await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.code}, 500, window);
+      // Mark & No
+      await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn}, 500, window);
 
       // process siData.goods
       const textDes = getCTypeCount(siData.containers, parseFloat(siData.cargo.amount).toLocaleString('en-US'), pkgCdValue.innerText);
@@ -633,12 +663,12 @@ async function inputSIDatas(window) {
       siData.goods = formatGoods(siData.shantou.split('\n'), siData.name.split('\n'));
 
       // B/L Body Detail
-      await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
+      await executeAction({ type: 'html-input-blur', selector: `#dscr_0`, content: ''}, 500, window);
 
       for (let i = 0; i < siData.goods.length; i++) {
         const inputActions3 = [
-          { type: 'html-input', selector: `#mrk_${i}`, content: siData.goods[i].shantou},
-          { type: 'html-input', selector: `#dscr_${i}`, content: siData.goods[i].name},
+          { type: 'html-input-blur', selector: `#mrk_${i}`, content: siData.goods[i].shantou},
+          { type: 'html-input-blur', selector: `#dscr_${i}`, content: siData.goods[i].name},
         ];
         if (i > 0 ) {
           await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: siData.purposePortData?.purposePortalias?.includes('INDIA') ? 4 : 3}, 500, window);
@@ -662,12 +692,13 @@ async function inputSIData(window, blNo) {
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
-    const isInConfirm = await checkSIInConfirm(window);
-    if (!isInConfirm) {
-      await showToast(window, `${blNo}: SI data has been saved!`, 'success');
-      return;
-    }
+    // const isInConfirm = await checkSIInConfirm(window);
+    // if (!isInConfirm) {
+    //   await showToast(window, `${blNo}: SI data has been saved!`, 'success');
+    //   return;
+    // }
 
+    const siData = await getSIData(blNo);
     if (!siData) {
       throw new Error('SI data not found');
     }
@@ -685,22 +716,22 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 1000, window);
     await delay(1000);
     const inputPorts = [
-      {type: 'html-input', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
-      {type: 'html-input', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn, blur: true},
-      {type: 'html-input', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
-      {type: 'html-input', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn, blur: true},
+      {type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn},
+      {type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData.startPortalias || siData.startPortData.nameEn},
+      {type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn},
+      {type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn},
     ]
     for (const action of inputPorts) {
       await executeAction(action, 500, window);
     }
 
     const inputAddress = [
-      { type: 'html-input', selector: '#shprCstEnm', content: siData.shContact.master, blur: true},
-      { type: 'html-input', selector: '#shprCstAddr', content: siData.shContact.address, blur: true},
-      { type: 'html-input', selector: '#cneCstEnm', content: siData.cneContact.master, blur: true},
-      { type: 'html-input', selector: '#cneCstAddr', content: siData.cneContact.address, blur: true},
-      { type: 'html-input', selector: '#ntifCstEnm', content: siData.ntifContact.master, blur: true},
-      { type: 'html-input', selector: '#ntifCstAddr', content: siData.ntifContact.address, blur: true},
+      { type: 'html-input-blur', selector: '#shprCstEnm', content: siData.shContact.master},
+      { type: 'html-input-blur', selector: '#shprCstAddr', content: siData.shContact.address},
+      { type: 'html-input-blur', selector: '#cneCstEnm', content: siData.cneContact.master},
+      { type: 'html-input-blur', selector: '#cneCstAddr', content: siData.cneContact.address},
+      { type: 'html-input-blur', selector: '#ntifCstEnm', content: siData.ntifContact.master},
+      { type: 'html-input-blur', selector: '#ntifCstAddr', content: siData.ntifContact.address},
     ]
     for (const action of inputAddress) {
       await executeAction(action, 500, window);
@@ -710,39 +741,36 @@ async function inputSIData(window, blNo) {
     if (siData.purposePortData?.purposePortalias?.includes('INDIA')) {
       const inputContact = [
         // shipper
-        { type: 'html-input', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
-        { type: 'html-input', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
-        { type: 'html-input', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province},
-        { type: 'html-input', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode},
-        { type: 'html-input', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel},
-        { type: 'html-input', selector: '#actShprCstFaxNo', content: siData.shContact?.contact?.fax},
-        { type: 'html-input', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email},
+        { type: 'html-input-blur', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input-blur', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city},
+        { type: 'html-input-blur', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province},
+        { type: 'html-input-blur', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode},
+        { type: 'html-input-blur', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel},
+        { type: 'html-input-blur', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email},
         // consignee
-        { type: 'html-input', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase()},
-        { type: 'html-input', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city},
+        { type: 'html-input-blur', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input-blur', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city},
         { type: 'html-search-input', selector: '#cneCstStateCd', text: siData.cneContact?.contact?.state_province},
-        { type: 'html-input', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode},
-        { type: 'html-input', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel},
-        { type: 'html-input', selector: '#cneCstFaxNo', content: siData.cneContact?.contact?.fax},
-        { type: 'html-input', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email},
+        { type: 'html-input-blur', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode},
+        { type: 'html-input-blur', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel},
+        { type: 'html-input-blur', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email},
         //notify
-        { type: 'html-input', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase()},
-        { type: 'html-input', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city},
+        { type: 'html-input-blur', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase()},
+        { type: 'html-input-blur', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city},
         { type: 'html-search-input', selector: '#ntifCstStateCd', text: siData.ntifContact?.contact?.state_province},
-        { type: 'html-input', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode},
-        { type: 'html-input', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
-        { type: 'html-input', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax},
-        { type: 'html-input', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
+        { type: 'html-input-blur', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode},
+        { type: 'html-input-blur', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel},
+        { type: 'html-input-blur', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email},
       ]
       for (const action of inputContact) {
         await executeAction(action, 500, window);
       }
       const inputIndia = [
-        { type: 'html-input', selector: '#iecNo', content: siData.cneContact?.contact?.cin},
-        { type: 'html-input', selector: '#ntifPanNo', content: siData.cneContact?.contact?.panNo},
-        { type: 'html-input', selector: '#panNo', content: siData.cneContact?.contact?.panNo},
-        { type: 'html-input', selector: '#invValCurCd', content: siData.currency},
-        { type: 'html-input', selector: '#invValExp', content: siData.value},
+        { type: 'html-input-blur', selector: '#iecNo', content: siData.cneContact?.contact?.cin},
+        { type: 'html-input-blur', selector: '#ntifPanNo', content: siData.cneContact?.contact?.panNo},
+        { type: 'html-input-blur', selector: '#panNo', content: siData.cneContact?.contact?.panNo},
+        { type: 'html-input-blur', selector: '#invValCurCd', content: siData.currency},
+        { type: 'html-input-blur', selector: '#invValExp', content: siData.value},
       ]
       for (const action of inputIndia) {
         await executeAction(action, 500, window);
@@ -750,19 +778,17 @@ async function inputSIData(window, blNo) {
     }
 
     //tax
-    await executeAction({ type: 'html-input', selector: '#cneIdCatCd', content: "081"}, 500, window);
-    if(siData.tax) {
-      await executeAction({ type: 'html-input', selector: '#cneIdNo', content: siData.tax}, 500, window);
-    }
+    await executeAction({ type: 'html-input-blur', selector: '#cneIdCatCd', content: "081"}, 500, window);
+    await executeAction({ type: 'html-input-blur', selector: '#cneIdNo', content: siData.tax}, 500, window);
     
     // input cargo information
     const inputCargo = [
-      { type: 'html-input', selector: '#cgoCont', content: siData.productName},
-      { type: 'html-input', selector: '#grsWt', content: siData.cargo.weight},
-      { type: 'html-input', selector: '#pkgQty', content: siData.cargo.amount},
+      { type: 'html-input-blur', selector: '#cgoCont', content: siData.productName},
+      { type: 'html-input-blur', selector: '#grsWt', content: siData.cargo.weight},
+      { type: 'html-input-blur', selector: '#pkgQty', content: siData.cargo.amount},
       { type: 'html-search-input', selector: '#pkgCd', text: siData.cargo.unit},
-      { type: 'html-input', selector: '#grsCbm', content: siData.cargo.volume},
-      { type: 'html-input', selector: '#podHsCd', content: siData.cargo.hscode, blur: true},
+      { type: 'html-input-blur', selector: '#grsCbm', content: siData.cargo.volume},
+      { type: 'html-input-blur', selector: '#podHsCd', content: siData.cargo.hscode},
     ];
     for (const action of inputCargo) {
       await executeAction(action, 500, window);
@@ -771,9 +797,12 @@ async function inputSIData(window, blNo) {
     const pkgCdValue = await executeAction({ type: 'get-text-value-in-select-option', selector: '#pkgCd', text: siData.cargo.unit}, 500, window);
 
     // input containers
-    await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
+    await executeAction({ type: 'html-input-blur', selector: `#dscr_0`, content: ''}, 500, window);
     for (let i = 0; i < siData.containers.length; i++) {
-      await executeAction({ type: 'html-input', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub, blur: true}, 1000, window);
+      if (i > 0) {
+        await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: siData.purposePortData?.purposePortalias?.includes('INDIA') ? 2 : 1}, 500, window);
+      }
+      await executeAction({ type: 'html-input-blur', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub}, 1000, window);
       if (siData.containers[i].cType === 5 || siData.containers[i].cType === 6) {
         const selectRFInfo = [
           { type: 'html-click', selector: 'a#e-alert-set2-btn1'},
@@ -786,9 +815,9 @@ async function inputSIData(window, blNo) {
       }
       
       const inputContainer = [
-        { type: 'html-input', selector: `input[name="sealNo_${i}_0"]`, content: siData.containers[i].sealNUb},
-        { type: 'html-input', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
-        { type: 'html-input', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
+        { type: 'html-input-blur', selector: `input[name="sealNo_${i}_0"]`, content: siData.containers[i].sealNUb},
+        { type: 'html-input-blur', selector: `#wt_${i}`, content: parseFloat(siData.containers[i].weight).toString()},
+        { type: 'html-input-blur', selector: `#cntrPkgQty_${i}`, content: parseFloat(siData.containers[i].amount).toString()},
       ]
       for (const action of inputContainer) {
         await executeAction(action, 500, window);
@@ -797,8 +826,8 @@ async function inputSIData(window, blNo) {
     // click Auto Say button
     await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say'}, 500, window);
 
-    // click Confirm button
-    await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.code}, 500, window);
+    // Mark & No
+    await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData.purposePortalias || siData.purposePortData.nameEn}, 500, window);
 
     // process siData.goods
     const textDes = getCTypeCount(siData.containers, parseFloat(siData.cargo.amount).toLocaleString('en-US'), pkgCdValue.innerText);
@@ -820,12 +849,12 @@ async function inputSIData(window, blNo) {
     siData.goods = formatGoods(siData.shantou.split('\n'), siData.name.split('\n'));
 
     // B/L Body Detail
-    await executeAction({ type: 'html-input', selector: `#dscr_0`, content: ''}, 500, window);
+    await executeAction({ type: 'html-input-blur', selector: `#dscr_0`, content: ''}, 500, window);
 
     for (let i = 0; i < siData.goods.length; i++) {
       const inputActions3 = [
-        { type: 'html-input', selector: `#mrk_${i}`, content: siData.goods[i].shantou},
-        { type: 'html-input', selector: `#dscr_${i}`, content: siData.goods[i].name},
+        { type: 'html-input-blur', selector: `#mrk_${i}`, content: siData.goods[i].shantou},
+        { type: 'html-input-blur', selector: `#dscr_${i}`, content: siData.goods[i].name},
       ];
       if (i > 0 ) {
         await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: siData.purposePortData?.purposePortalias?.includes('INDIA') ? 4 : 3}, 500, window);
