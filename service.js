@@ -64,6 +64,7 @@ async function getBookingKMTC(status) {
             if (listDate && Array.isArray(listDate)) {
                 const matchingItems = listDate.filter(item => {
                     if (!item || !item.vessel || !item.voyage) return false;
+                    if (vessel === "" || voyage === "") return false;
                     return item.vessel.includes(vessel) && item.voyage.includes(voyage);
                 });
                 
