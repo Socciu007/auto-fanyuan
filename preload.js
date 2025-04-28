@@ -31,5 +31,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   swb: (blNo) => ipcRenderer.invoke('swb', blNo),
   sendMailPrice: (scheduleTime) => ipcRenderer.invoke('send-mail-price', scheduleTime),
   saveDownloadedContent: (content) => ipcRenderer.invoke('save-downloaded-content', content),
-  getBookingKMTC: (status) => ipcRenderer.invoke('get-booking-kmtc', status)
+  getBookingKMTC: (status) => ipcRenderer.invoke('get-booking-kmtc', status),
+  getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order')
 });
