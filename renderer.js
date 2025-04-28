@@ -6,10 +6,11 @@ async function orderKMTC(ebNo) {
   try { 
     const button = document.querySelector(`button[onclick="orderKMTC('${ebNo}')"]`);
     if (button) {
-      const status = button.style.backgroundColor === '#4CAF50'; 
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
       
-      if (!status) {
-        const confirmResult = confirm('Do you want to continue?');
+      if (status) {
+        const confirmResult = confirm('您确定要下订单吗？');
         if (!confirmResult) {
           return;
         }
@@ -203,7 +204,7 @@ async function renderBookingKMTC() {
                     transition: all 0.3s ease;
                     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
                   "onmouseover="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
-                  onmouseout="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">Order</button>
+                  onmouseout="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">订单</button>
                 </td>
             `;
             table.appendChild(row);

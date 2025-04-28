@@ -61,13 +61,13 @@ async function autoLogin(window, name) {
         resolve(!!targetElement);
       })
     `);
+    console.log('nameElementExists: ', nameElementExists);
 
     if (nameElementExists) {
       await executeAction({ 
         type: 'html-click-2', 
         selector: 'li p.name', 
         text: name, 
-        dblclick: true 
       }, 500, window);
     } else {
       console.log('Name element not found');

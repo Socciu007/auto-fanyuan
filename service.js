@@ -3,70 +3,105 @@ const fs = require('fs');
 const moment = require('moment');
 const { processContainerTypes, checkDateforBooking } = require('./OrderKMTC');
 
-async function getBookingKMTC(status) {
-    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status}`);
-    if (response.data.data.length === 0) {
+async function getListDate() {
+    try {
+        const response = await axios.get(`https://www.dadaex.cn/api/vn/kmtc/getBookingKMTC`);
+        if (!response.data.data.data || !Array.isArray(response.data.data.data)) {
+            console.error('Invalid data format received:', response.data.data.data);
+            return null;
+        }
+        return response.data.data.data;
+    } catch (error) {
+        console.log(error);
         return null;
     }
+}
 
-    // Xử lý từng order một cách tuần tự
-    const orders = [];
-    for (const order of response.data.data) {
-        const ebNo = order.sea_order.ebNo;
-        const blNo = order.sea_order.blNo;
-        const startPort = order.sea_order.startPortData.nameEn;
-        const endPort = order.sea_order.purposePortData.nameEn;
-        const transPort = order.sea_order.uploadPortsea.nameEn;
-        const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
-        let specialRemark = null;
-        if (order.specialRemark) {
-            specialRemark = JSON.parse(order.specialRemark);
+async function getBookingKMTC(status) {
+    try {
+        const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status}`);
+        if (!response.data.data || response.data.data.length === 0) {
+            return null;
         }
-        const vessel = order.sea_order.shipName;
-        const voyage = order.sea_order.voyage;
-        const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
-        const routeCode = order.routeCode;
-        const cargoType = order.sea_order.goods[0].cargoType;
+        const listDate = await getListDate();
 
-        // Kiểm tra điều kiện filter trước khi gọi API
-        if (cargoType !== false) {
-            continue;
+        const orders = [];
+        for (const order of response.data.data) {
+            if (!order.sea_order) continue;
+
+            const ebNo = order.sea_order.ebNo;
+            const blNo = order.sea_order.blNo;
+            const startPort = order.sea_order.startPortData?.nameEn;
+            const endPort = order.sea_order.purposePortData?.nameEn;
+            const transPort = order.sea_order.uploadPortsea?.nameEn;
+            const endPortPier = order.sea_order.endPortPierData?.nameEn || null;
+            let specialRemark = null;
+            if (order.specialRemark) {
+                try {
+                    specialRemark = JSON.parse(order.specialRemark);
+                } catch (e) {
+                    console.error('Error parsing specialRemark:', e);
+                }
+            }
+            const vessel = order.sea_order.shipName;
+            const voyage = order.sea_order.voyage;
+            const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
+            const routeCode = order.routeCode;
+            const cargoType = order.sea_order.goods?.[0]?.cargoType;
+
+            if (cargoType !== false) {
+                continue;
+            }
+
+            const validContainerTypes = ['GP', 'HQ'];
+            if (!containerInfo?.containers?.every(container =>
+                validContainerTypes.includes(container?.containerType)
+            )) {
+                continue;
+            }
+
+            let dateBooking = null;
+            if (listDate && Array.isArray(listDate)) {
+                const matchingItems = listDate.filter(item => {
+                    if (!item || !item.vessel || !item.voyage) return false;
+                    if (vessel === "" || voyage === "") return false;
+                    return item.vessel.includes(vessel) && item.voyage.includes(voyage);
+                });
+                
+                const validItem = matchingItems.find(item => item.dateNormal !== null && item.dateNormal !== undefined);
+                dateBooking = validItem?.dateNormal || null;
+            }
+
+            const today = moment();
+            const datemoment = dateBooking ? moment(dateBooking, "M/D") : null;
+            let status = false;
+            if (datemoment && today.isAfter(datemoment)) {
+                status = true;
+            }
+
+            orders.push({
+                ebNo,
+                blNo,
+                startPort,
+                transPort,
+                endPort,
+                endPortPier,
+                specialRemark,
+                vessel,
+                voyage,
+                routeCode,
+                containerInfo,
+                cargoType,
+                dateBooking,
+                status
+            });
         }
 
-        const validContainerTypes = ['GP', 'HQ'];
-        if (!containerInfo.containers.every(container =>
-            validContainerTypes.includes(container.containerType)
-        )) {
-            continue;
-        }
-
-
-        const dateBooking = await checkDateforBooking(vessel, voyage, cargoType);
-        const today = moment()
-        const datemoment = moment(dateBooking, "M/D");
-        let status = false;
-        if (today.isAfter(datemoment)) {
-            status = true;
-        }
-        orders.push({
-            ebNo,
-            blNo,
-            startPort,
-            transPort,
-            endPort,
-            endPortPier,
-            specialRemark,
-            vessel,
-            voyage,
-            routeCode,
-            containerInfo,
-            cargoType,
-            dateBooking,
-            status
-        });
+        return orders;
+    } catch (error) {
+        console.error('Error in getBookingKMTC:', error);
+        return null;
     }
-
-    return orders;
 }
 
 async function getKmtcOrder() {
