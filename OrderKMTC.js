@@ -819,7 +819,7 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 1000, bookingWindow);
             //type commodity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            const commodity = order.name.split('**')[0].replace(/\s+/g, ' ').toLowerCase();
+            const commodity = order.name.split('**')[0];
             // await bookingWindow.webContents.executeJavaScript(`
             //     let commodity = document.getElementById("autocomplete-form-input");
             //     commodity.value = "${commodity}";
@@ -841,7 +841,22 @@ async function playAllActions(order) {
             //         }
             //     }, 1000);
             // `)
-            await executeAction({ type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity }, 1000, bookingWindow);
+            await executeAction({
+                type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity
+                    .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
+                        if (inside.includes('HS')) {
+                            return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
+                        }
+                        return match;
+                    })
+                    .split('\n')
+                    .map(x => x.trim()
+                        .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
+                    )
+                    .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
+                    .join('\n')
+                    .replace(/\s+/g, ' ')
+            }, 1000, bookingWindow);
             await bookingWindow.webContents.executeJavaScript(`
                 document.querySelectorAll('.list-group-item.list-group-item-action')?.[document.querySelectorAll('.list-group-item.list-group-item-action').length - 1]?.click();
             `)
@@ -1090,6 +1105,7 @@ async function playAllActions(order) {
             await showToast(bookingWindow, 'Vessel closed', 'info');
             // await sendEmailfullOrder(order);
             //
+            console.log(order.specialRemark);
             if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
                 //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
                 const color = await bookingWindow.webContents.executeJavaScript(`

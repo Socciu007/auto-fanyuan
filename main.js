@@ -81,8 +81,8 @@ app.whenReady().then(() => {
   });
   globalShortcut.register('CommandOrControl+Shift+F', async () => {
     //const monthSchedule = await getMonthSchedule("SHANGHAI", "HOCHIMINH", "KMTC SHANGHAI", "2501S");
-    await autoDowloadExcel();
-    await getKMTCNotice();
+    // await autoDowloadExcel();
+    // await getKMTCNotice();
     //await convertExcel();
   });
 

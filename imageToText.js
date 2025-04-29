@@ -36,9 +36,9 @@ async function autoDowloadExcel() {
       const uniqueFilename = `${fileNameWithoutExt}_${timestamp}${fileExtension}`;
       const filePath = path.join(downloadDir, uniqueFilename);
 
-      if (!fs.existsSync(downloadDir)) {
-        fs.mkdirSync(downloadDir);
-      }
+      // if (!fs.existsSync(downloadDir)) {
+      //   fs.mkdirSync(downloadDir);
+      // }
 
       item.setSavePath(filePath);
 
@@ -165,6 +165,7 @@ async function getKMTCNotice() {
     const filteredLines = data.filter(line =>
       changeKeywords.some(keyword => line.includes(keyword))
     );
+    fs.writeFileSync('filteredLines.txt', filteredLines.join('\n'), 'utf8');
     console.log("Lines with vessel name changes:", filteredLines);
     if (filteredLines.length === 0) {
       console.log("No change information found");
@@ -195,16 +196,17 @@ async function getKMTCNotice() {
     );
     const jsonData = response.data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '');
     const dataconvert = JSON.parse(jsonData);
-    try {
-      const res = await axios.post("http://localhost:3001/vn/changekmtc/postChangeKMTC", {
-        data: dataconvert
-      });
-      console.log(res.data);
-      return res.data;
-    } catch (error) {
-      console.error('Error calling localhost API:', error.message);
-      return false;
-    }
+    // try {
+    //   const res = await axios.post("http://localhost:3001/vn/changekmtc/postChangeKMTC", {
+    //     data: dataconvert
+    //   });
+    //   console.log(res.data);
+    //   return res.data;
+    // } catch (error) {
+    //   console.error('Error calling localhost API:', error.message);
+    //   return false;
+    // }
+    console.log(dataconvert);
   } catch (error) {
     console.error('Error calling Gemini API:', error.response?.data || error.message);
     throw error;
