@@ -843,18 +843,18 @@ async function playAllActions(order) {
             // `)
             await executeAction({
                 type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity
-                    .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
-                        if (inside.includes('HS')) {
-                            return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
-                        }
-                        return match;
-                    })
-                    .split('\n')
-                    .map(x => x.trim()
-                        .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
-                    )
-                    .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
-                    .join('\n')
+                    // .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
+                    //     if (inside.includes('HS')) {
+                    //         return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
+                    //     }
+                    //     return match;
+                    // })
+                    // .split('\n')
+                    // .map(x => x.trim()
+                    //     .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
+                    // )
+                    // .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
+                    // .join('\n')
                     .replace(/\s+/g, ' ')
             }, 1000, bookingWindow);
             await bookingWindow.webContents.executeJavaScript(`
@@ -1039,22 +1039,22 @@ async function playAllActions(order) {
                         }
                     `);
                     console.log("It's 9 AM, starting booking process..." + order.ebNo);
-                    // await bookingWindow.webContents.executeJavaScript(`
-                    //     document.getElementsByClassName('button blue lg mr5')[1].click();
-                    // `);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                    // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-                    // await waitForLoadingToDisappear(60000, bookingWindow);
-                    // await new Promise(resolve => setTimeout(resolve, 2000));
-                    // const blNo = await bookingWindow.webContents.executeJavaScript(`
-                    //     document.querySelector('#srList')?.value || null
-                    // `);
-                    // if (blNo) {
-                    //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-                    // }
+                    await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementsByClassName('button blue lg mr5')[1].click();
+                    `);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+                    await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                    await waitForLoadingToDisappear(60000, bookingWindow);
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    const blNo = await bookingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#srList')?.value || null
+                    `);
+                    if (blNo) {
+                        await changeBlNo(order.ebNo, "KMTC" + blNo);
+                    }
                     bookingWindow.show();
                     bookingWindow.focus();
                     await showToast(bookingWindow, 'Booking done', 'success');
@@ -1076,22 +1076,22 @@ async function playAllActions(order) {
             } else {
                 if (isWindowClosed) return;
                 console.log("starting booking process...");
-                // await bookingWindow.webContents.executeJavaScript(`
-                //     document.getElementsByClassName('button blue lg mr5')[1].click();
-                // `);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-                // await waitForLoadingToDisappear(60000, bookingWindow);
-                // await new Promise(resolve => setTimeout(resolve, 2000));
-                // const blNo = await bookingWindow.webContents.executeJavaScript(`
-                //         document.querySelector('#srList')?.value || null
-                //     `);
-                // if (blNo) {
-                //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-                // }
+                await bookingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('button blue lg mr5')[1].click();
+                `);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+                await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                await waitForLoadingToDisappear(60000, bookingWindow);
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const blNo = await bookingWindow.webContents.executeJavaScript(`
+                        document.querySelector('#srList')?.value || null
+                    `);
+                if (blNo) {
+                    await changeBlNo(order.ebNo, "KMTC" + blNo);
+                }
                 bookingWindow.show();
                 bookingWindow.focus();
                 await showToast(bookingWindow, 'Booking done', 'success');
