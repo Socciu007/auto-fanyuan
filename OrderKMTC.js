@@ -441,12 +441,12 @@ async function checkDateforBooking(vessel, voyage, cargoType) {
     try {
         const response = await axios.get(`https://www.dadaex.cn/api/vn/kmtc/getBookingKMTC`);
         // Kiểm tra xem response.data.data có tồn tại và là một mảng không
-        if (!response.data.data.data || !Array.isArray(response.data.data.data)) {
-            console.error('Invalid data format received:', response.data.data.data);
+        if (!response.data.data?.data || !Array.isArray(response.data.data?.data)) {
+            console.error('Invalid data format received:', response.data.data?.data);
             return null;
         }
 
-        const data = response.data.data.data;
+        const data = response.data.data?.data;
         let result = data.find(item =>
             (item.vessel && vessel && voyage &&
                 item.voyage &&
