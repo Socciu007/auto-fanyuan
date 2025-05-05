@@ -164,7 +164,15 @@
   </div>
 
   <div id="tab1" class="tab-content active">
-    <h3>订单</h3>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>订单</h3>
+      <div>
+        <button id="reloadBookingBtn" onclick="reloadBookingKMTC()">刷新</button>
+        <span id="bookingLoadingIndicator" style="display: none; margin-left: 10px;">
+          Loading...
+        </span>
+      </div>
+    </div>
     <div class="table-container">
       <table id="headerTable">
         <thead>
@@ -220,7 +228,13 @@
       // Hiển thị tab được chọn
       document.getElementById(tabId).classList.add('active');
       event.target.classList.add('active');
+    }
 
+    function reloadBookingKMTC() {
+      const loadingIndicator = document.getElementById('bookingLoadingIndicator');
+      loadingIndicator.style.display = 'inline';
+      renderBookingKMTC();
+      loadingIndicator.style.display = 'none';
     }
 
     document.addEventListener('DOMContentLoaded', function() {
