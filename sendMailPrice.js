@@ -144,19 +144,19 @@ async function writeMailContentforPrice(dateString) {
                 const order = orders[j];
                 let orderType = "";
                 if (order.cargoType === 2) {
-                    orderType = "DG";
+                    orderType += "DG";
                 } else if (order.containerInfo.containers.some(container =>
                     container.containerType === "RF"
                 )) {
-                    orderType = "冷箱";
+                    orderType += "冷箱";
                 } else if (order.containerInfo.containers.some(container =>
                     container.containerType === "FR" || container.containerType === "OT" || container.containerType === "TK" || container.containerType === "HT" || container.containerType === "GD"
                 )) {
-                    orderType = "特种箱";
+                    orderType += "特种箱";
                 }else if(order.containerInfo.containers.some(container =>
                     container.selfCon === true
                 )) {
-                    orderType = "SOC";
+                    orderType += "SOC";
                 }
                 mailContent += `${order.blNo}\t ${order.containerInfo.summary}\t ${order.endPort}\t ${orderType}\n`;
             }

@@ -17,6 +17,7 @@ const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
 const { getBookingKMTC, getKmtcOrder } = require('./service');
+const { getDateOpen } = require('./getDateOpen');
 
 let webWindow;
 let mainWindow;
@@ -84,6 +85,7 @@ app.whenReady().then(() => {
     // await autoDowloadExcel();
     // await getKMTCNotice();
     //await convertExcel();
+    await getDateOpen();
   });
 
   app.on('activate', function () {

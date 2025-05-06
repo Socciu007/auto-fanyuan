@@ -770,13 +770,14 @@ async function playAllActions(order) {
             }
             //type notifier name
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
-            await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 500, bookingWindow);
-            if (notifierParts.remaining) {
-                await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 500, bookingWindow);
-            }
             if (order.notifierName.includes('SAME AS CONSIGNEE')) {
                 await executeAction({ type: 'html-click', selector: '#cneeCopy' }, 500, bookingWindow);
+            } else {
+                const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
+                await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 500, bookingWindow);
+                if (notifierParts.remaining) {
+                    await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 500, bookingWindow);
+                }
             }
             await executeAction({ type: 'html-input-blur', selector: '#cnePicNm', content: "1" }, 100, bookingWindow);
             //type cnee name
@@ -819,7 +820,20 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 100, bookingWindow);
             //type commodity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            const commodity = order.name.split('**')[0];
+            const commodity = order.name
+                .split('**')[0]
+                .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
+                    if (inside.includes('HS')) {
+                        return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
+                    }
+                    return match;
+                })
+                .split('\n')
+                .map(x => x.trim()
+                    .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
+                )
+                .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
+                .join('\n');
             // await bookingWindow.webContents.executeJavaScript(`
             //     let commodity = document.getElementById("autocomplete-form-input");
             //     commodity.value = "${commodity}";
@@ -843,18 +857,6 @@ async function playAllActions(order) {
             // `)
             await executeAction({
                 type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity
-                    .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
-                        if (inside.includes('HS')) {
-                            return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
-                        }
-                        return match;
-                    })
-                    .split('\n')
-                    .map(x => x.trim()
-                        .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
-                    )
-                    .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
-                    .join('\n')
                     .replace(/\s+/g, ' ')
             }, 1000, bookingWindow);
             await bookingWindow.webContents.executeJavaScript(`

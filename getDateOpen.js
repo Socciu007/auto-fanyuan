@@ -3,8 +3,8 @@ const path = require('path');
 const xlsx = require('xlsx');
 const axios = require('axios');
 
-async function convertExcel() {
-    const latestFilePath = "./downloads/WK17.xlsx";
+async function getDateOpen() {
+    const latestFilePath = "./downloads/WK19.xlsx";
   
     if (!latestFilePath) {
       console.error('not found excel file');
@@ -16,6 +16,7 @@ async function convertExcel() {
     const firstSheetName = sheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
     const jsonData = xlsx.utils.sheet_to_json(worksheet, { header: 1 });
+    console.log(jsonData);
     const result = [];
   
     for (let j = 2; j < jsonData[0].length; j++) {
@@ -79,5 +80,5 @@ async function convertExcel() {
   }
   
 module.exports = {
-    convertExcel
+    getDateOpen
 }
