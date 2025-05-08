@@ -1476,7 +1476,7 @@ async function changeOrder(blNo) {
                 await waitForLoadingToDisappear(60000, changeWindow);
                 //select port
                 await changeWindow.webContents.executeJavaScript(`
-                        let startPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
+                        let      = document.querySelectorAll("#autocomplete-form-input")[1];
                         startPortInput.value = "${order.startPort}";
                         startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
                         setTimeout(() => {
@@ -1496,7 +1496,7 @@ async function changeOrder(blNo) {
                         startPortInput.dispatchEvent(enterEvent);
                         }, 1000);
                     `)
-                await new Promise(resolve => setTimeout(resolve, 3000));
+                await waitForLoadingToDisappear(60000, changeWindow);
                 //select end port
                 await changeWindow.webContents.executeJavaScript(`
                         let endPortInput = document.querySelectorAll("#autocomplete-form-input")[2];
@@ -1534,9 +1534,9 @@ async function changeOrder(blNo) {
                 //check voyage
                 let monthBooking = null;
                 if (order.endPort === "PORT KELANG") {
-                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
+                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.vessel, order.voyage, order.endPortPier);
                 } else {
-                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, '', order.vessel, order.voyage);
+                    monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.vessel, order.voyage, '');
                 }
 
                 if (monthBooking === null) {
@@ -1553,7 +1553,7 @@ async function changeOrder(blNo) {
                         await waitForLoadingToDisappear(60000, changeWindow);
                     }
                 }
-                await new Promise(resolve => setTimeout(resolve, 3000));
+                await waitForLoadingToDisappear(60000, changeWindow);
                 //check color of vessel
                 const color = await changeWindow.webContents.executeJavaScript(`
                     let links = document.querySelectorAll('a');

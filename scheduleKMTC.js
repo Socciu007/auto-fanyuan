@@ -145,11 +145,47 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
             const podNm = schedule.podNm;
             const etd = formTime(schedule.etd);
             const eta = formTime(schedule.eta);
-            scheduleList.push({ rteCd, vslNm, voyNo, polNm, podNm, etd, eta });
+            const bkgClosed = schedule.bkgClosed;
+            scheduleList.push({ rteCd, vslNm, voyNo, polNm, podNm, etd, eta, bkgClosed });
         }
         return scheduleList;
     } catch (error) {
         console.error('Eror when get schedule:', error.message);
+        return null;
+    }
+}
+
+async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
+    const currentDate = moment();
+    const months = [];
+    try {
+        for (let i = 0; i < 3; i++) {
+            const monthDate = moment(currentDate).add(i, 'months');
+            const formattedMonth = monthDate.format('MM');
+            months.push(formattedMonth);
+        }
+
+        for (const month of months) {
+            const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+            if (!Array.isArray(schedules)) {
+                console.log('Không thể lấy lịch tàu:', schedules);
+                return null;
+            }
+            
+            const matchingSchedule = schedules.find(schedule => 
+                schedule.rteCd === rteCd && 
+                schedule.bkgClosed === 'OPEN'
+            );
+
+            if (matchingSchedule) {
+                return matchingSchedule;
+            }
+        }
+        
+        console.log('not found schedule');
+        return null;
+    } catch (error) {
+        console.error('Error when get same route schedule:', error.message);
         return null;
     }
 }
@@ -216,5 +252,6 @@ async function getDateSchedule(startPort, destPort, vessel, voyage, endPortPier,
 module.exports = {
     getKMTCSchedule,
     getMonthSchedule,
-    getDateSchedule
+    getDateSchedule,
+    getSameRouteKMTC
 }
