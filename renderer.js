@@ -251,26 +251,17 @@ async function renderSubmitSI() {
 }
 
 function reloadSubmitSI() {
-  // Hiển thị trạng thái loading
   const loadingIndicator = document.getElementById('submitSILoadingIndicator');
   const reloadBtn = document.getElementById('reloadSubmitSIBtn');
-  
   loadingIndicator.style.display = 'inline';
   reloadBtn.disabled = true;
-  
-  // Xóa dữ liệu hiện tại trong bảng
   const submitSIList = document.getElementById('submitSIList');
   submitSIList.innerHTML = '<tr><td colspan="3" style="text-align: center;">Loading data...</td></tr>';
-  
-  // Gọi hàm renderSubmitSI
-  renderSubmitSI().finally(() => {
-    // Ẩn trạng thái loading khi hoàn thành
-    loadingIndicator.style.display = 'none';
-    reloadBtn.disabled = false;
-  });
+  renderSubmitSI()
+  loadingIndicator.style.display = 'none';
+  reloadBtn.disabled = false;
 }
 
-// Export hàm để sử dụng trong HTML
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
 window.reloadSubmitSI = reloadSubmitSI;
