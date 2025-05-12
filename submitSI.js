@@ -1,4 +1,4 @@
-const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay } = require('./utils');
+const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus } = require('./utils');
 const XLSX = require('xlsx');
 
 function normalizeChineseSpecialChars(str) {
@@ -406,6 +406,10 @@ async function inputSIData(window, blNo) {
     await delay(1000);
     const isInConfirm = await checkSIInConfirm(window);
     if (!isInConfirm) {
+      await changeStatus({
+        blNo,
+        tdstatus: 1
+      });
       await showToast(window, `${blNo}: SI data has been saved!`, 'success');
       return;
     }
@@ -575,8 +579,19 @@ async function inputSIData(window, blNo) {
         await executeAction(action, 500, window);
       }
     }
+
+    // save
+    await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
+    await changeStatus({
+      blNo,
+      tdstatus: 1
+    });
     console.log('Input SI data success');
     await showToast(window, 'SI data has been input successfully!', 'success');
+    return;
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + '${error.message}', 'error');
     console.error('inputSIData error:', error);

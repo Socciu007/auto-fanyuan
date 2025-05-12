@@ -151,6 +151,9 @@ async function getKmtcOrder() {
         if (!startPort.nameEn.toUpperCase().includes('SHANGHAI')) {
             return false;
         }
+        if (item.sea_order.tdstatus === 1) {
+            return false;
+        }
         return true;
         }
         return false;
