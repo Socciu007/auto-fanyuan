@@ -192,20 +192,22 @@
   </div>
 
   <div id="tab2" class="tab-content">
-    <h3>Submit SI</h3>
-    <div style="margin-bottom: 10px;">
-      <button id="reloadSubmitSIBtn" onclick="reloadSubmitSI()">Reload Data</button>
-      <span id="submitSILoadingIndicator" style="display: none; margin-left: 10px;">
-        Loading...
-      </span>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>提单确认</h3>
+      <div>
+        <button id="reloadSubmitSIBtn" onclick="reloadSubmitSI()">刷新</button>
+        <span id="submitSILoadingIndicator" style="display: none; margin-left: 10px;">
+          Loading...
+        </span>
+      </div>
     </div>
     <div class="table-container">
       <table id="headerTable">
         <thead>
-        <tr>
-          <th>EB No</th>
-          <th>BL No</th>
-          <th>Action</th>
+          <tr>
+            <th>ebNo</th>
+            <th>blNo</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody id="submitSIList"></tbody>
@@ -215,17 +217,17 @@
 
   <script>
     function showTab(tabId) {
-      // Ẩn tất cả nội dung
+      // hide all content
       document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
       });
 
-      // Gỡ class active ở tất cả tab
+      // remove active class from all tabs
       document.querySelectorAll('.tab').forEach(tab => {
         tab.classList.remove('active');
       });
 
-      // Hiển thị tab được chọn
+      // show selected tab
       document.getElementById(tabId).classList.add('active');
       event.target.classList.add('active');
     }
@@ -243,7 +245,5 @@
     });
   </script>
   <script src="renderer.js"></script>
-
 </body>
-
 </html>
