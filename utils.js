@@ -4,6 +4,22 @@ const axios = require('axios');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function changeStatus(payload) {
+  try {
+    const response = await axios.post('https://www.dadaex.cn/api/seaOrder/changeStatus', payload);
+    if (response.status === 200) {
+      console.log('success:', response.data);
+      return true;
+    } else {
+      console.error('error:', response.status);
+      return false;
+    }
+  } catch (error) {
+    console.error('Error changing status:', error);
+    return false;
+  }
+}
+
 async function checkLogin(window) {
   try {
     const hasJWT = await window.webContents.executeJavaScript(`
@@ -159,7 +175,7 @@ async function executeAction(action, delayTime, window = null) {
               element.dispatchEvent(evt);
               // input.focus();
             }
-              resolve(true);
+            resolve(true);
           } catch (err) {
             console.error('Script error:', err);
             resolve(false);
@@ -772,13 +788,8 @@ async function executeAction(action, delayTime, window = null) {
                 // Thực hiện các thao tác với element
                 element.value = '${action.content || ''}';
                 element.dispatchEvent(new Event('input', { bubbles: true }));
-                if(${action.blur}) {
-                  setTimeout(() => {
-                    element.dispatchEvent(new Event('blur', { bubbles: true }));
-                  }, 1000);
-                } else {
-                  element.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+                element.dispatchEvent(new Event('blur', { bubbles: true }));
+                element.dispatchEvent(new Event('change', { bubbles: true }));
                 const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
                 element.dispatchEvent(inputEvent);
                 
@@ -1524,5 +1535,6 @@ module.exports = {
   checkLogin,
   inputElementInIframe,
   searchTagSameLevel,
-  addValueAllElement
+  addValueAllElement,
+  changeStatus
 }
