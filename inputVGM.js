@@ -1,5 +1,5 @@
 const XLSX = require('xlsx');
-const { executeAction, showToast, delay, searchBooking, autoLogin } = require('./utils');
+const { executeAction, showToast, delay, searchBooking, autoLogin, changeStatus } = require('./utils');
 const { BrowserWindow } = require('electron');
 const path = require('node:path');
 
@@ -128,6 +128,10 @@ async function inputVGM(window, blNo, filePath) {
     // change VGM status
     await showToast(window, 'VGM data has been input successfully!', 'success');
     await changeVgmStatus(vgmData);
+    await changeStatus({
+      blNo,
+      vdstatus: 1
+    });
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
@@ -247,12 +251,18 @@ async function inputVGMs() {
           await executeAction(action, 500, window);
         }
       }
+
+      // save
       await executeAction({ type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Save'}, 500, window);
       await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
       await showToast(window, `${data.blNo}: VGM data has been input successfully!`, 'success');
       await changeVgmStatus(vgmData);
+      await changeStatus({
+        blNo,
+        vdstatus: 1
+      });
       await delay(2000);
     }
     
