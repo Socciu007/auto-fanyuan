@@ -117,6 +117,7 @@ async function submitSI(blNo) {
   // const blNo = document.getElementById('blNo').value;
   try {
     await window.electronAPI.submitSI(blNo);
+    await renderSubmitSI();
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -168,56 +169,55 @@ async function sendMailPrice() {
 
 async function renderBookingKMTC() {
     try {
-        const table = document.getElementById('bookingKMTC');
-        table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
-        
-        const orders = await window.electronAPI.getBookingKMTC(1);
-        
-        if (!orders || orders.length === 0) {
-            table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
-            return;
-        }
-        
-        table.innerHTML = '';
-        orders.forEach(order => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${order.ebNo}</td>
-                <td>${order.startPort}</td>
-                <td>${order.endPort}</td>
-                <td>${order.vessel}</td>
-                <td>${order.voyage}</td>
-                <td>${order.dateBooking || 'Not found'}</td>
-                <td>
-                  <button onclick="orderKMTC('${order.ebNo}')" style="
-                    background-color: ${order.status ? '#4CAF50' : '#f44336'};
-                    border: none;
-                    color: white;
-                    padding: 8px 16px;
-                    text-align: center;
-                    text-decoration: none;
-                    display: inline-block;
-                    font-size: 14px;
-                    margin: 4px 2px;
-                    cursor: pointer;
-                    border-radius: 4px;
-                    transition: all 0.3s ease;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                  "onmouseover="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
-                  onmouseout="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">订单</button>
-                </td>
-            `;
-            table.appendChild(row);
-        });
-        
-        // Kiểm tra số lượng hàng sau khi render
-        const rowCount = table.getElementsByTagName('tr').length;
-        console.log(`Success render ${rowCount} orders`);
-        
+      const table = document.getElementById('bookingKMTC');
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+      
+      const orders = await window.electronAPI.getBookingKMTC(1);
+      
+      if (!orders || orders.length === 0) {
+          table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
+          return;
+      }
+      
+      table.innerHTML = '';
+      orders.forEach(order => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+              <td>${order.ebNo}</td>
+              <td>${order.startPort}</td>
+              <td>${order.endPort}</td>
+              <td>${order.vessel}</td>
+              <td>${order.voyage}</td>
+              <td>${order.dateBooking || 'Not found'}</td>
+              <td>
+                <button onclick="orderKMTC('${order.ebNo}')" style="
+                  background-color: ${order.status ? '#4CAF50' : '#f44336'};
+                  border: none;
+                  color: white;
+                  padding: 8px 16px;
+                  text-align: center;
+                  text-decoration: none;
+                  display: inline-block;
+                  font-size: 14px;
+                  margin: 4px 2px;
+                  cursor: pointer;
+                  border-radius: 4px;
+                  transition: all 0.3s ease;
+                  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                "onmouseover="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.2)'" 
+                onmouseout="this.style.backgroundColor='${order.status ? '#4CAF50' : '#f44336'}'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.1)'">订单</button>
+              </td>
+          `;
+          table.appendChild(row);
+      });
+      
+      // Kiểm tra số lượng hàng sau khi render
+      const rowCount = table.getElementsByTagName('tr').length;
+      console.log(`Success render ${rowCount} orders`);
     } catch (error) {
-        console.error('Error when render data:', error);
-        const table = document.getElementById('bookingKMTC');
-        table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+      console.error('Error when render data:', error);
+      const table = document.getElementById('bookingKMTC');
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
     }
 }
 
@@ -238,7 +238,11 @@ async function renderSubmitSI() {
         row.innerHTML = `
           <td>${order.sea_order.ebNo}</td>
           <td>${order.sea_order.blNo}</td>
-          <td><button onclick="submitSI('${order.sea_order.blNo}')">Submit</button></td>
+          <td>
+            <button onclick="submitSI('${order.sea_order.blNo}')">
+              Submit
+            </button>
+          </td>
         `;
         table.appendChild(row);
       });
@@ -250,18 +254,5 @@ async function renderSubmitSI() {
   });
 }
 
-function reloadSubmitSI() {
-  const loadingIndicator = document.getElementById('submitSILoadingIndicator');
-  const reloadBtn = document.getElementById('reloadSubmitSIBtn');
-  loadingIndicator.style.display = 'inline';
-  reloadBtn.disabled = true;
-  const submitSIList = document.getElementById('submitSIList');
-  submitSIList.innerHTML = '<tr><td colspan="3" style="text-align: center;">Loading data...</td></tr>';
-  renderSubmitSI()
-  loadingIndicator.style.display = 'none';
-  reloadBtn.disabled = false;
-}
-
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
-window.reloadSubmitSI = reloadSubmitSI;
