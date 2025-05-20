@@ -20,7 +20,7 @@ async function orderKMTC(ebNo) {
       button.disabled = true;
       
       await window.electronAPI.orderKMTC(ebNo);
-      
+
       button.classList.remove('loading');
       button.disabled = false;
       
@@ -116,10 +116,36 @@ async function sendVGM() {
 async function submitSI(blNo) {
   // const blNo = document.getElementById('blNo').value;
   try {
-    await window.electronAPI.submitSI(blNo);
-    await renderSubmitSI();
+    const button = document.querySelector(`button[onclick="submitSI('${blNo}')"]`);
+    if (button) {
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      
+      if (status) {
+        const confirmResult = confirm('您确定要下订单吗？');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
+      button.classList.add('loading');
+      button.disabled = true;
+
+      await window.electronAPI.submitSI(blNo);
+      await renderSubmitSI();
+      console.log('submitSI success');
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   } catch (error) {
     alert('Error: ' + error.message);
+
+    const button = document.querySelector(`button[onclick="submitSI('${blNo}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   }
 }
 
@@ -239,7 +265,7 @@ async function renderSubmitSI() {
         <td>${order.sea_order.blNo}</td>
         <td>
           <button onclick="submitSI('${order.sea_order.blNo}')">
-            Submit
+            提交
           </button>
         </td>
       `;
@@ -247,6 +273,8 @@ async function renderSubmitSI() {
     });
   } catch (error) {
     console.error('Error rendering Submit SI:', error);
+    const table = document.getElementById('submitSIList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
   }
 }
 
