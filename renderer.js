@@ -222,36 +222,32 @@ async function renderBookingKMTC() {
 }
 
 async function renderSubmitSI() {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const table = document.getElementById('submitSIList');
-      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
-      const orders = await window.electronAPI.getKmtcOrder();
-      console.log(orders);
-      if (!orders || orders?.length === 0) {
-        table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
-        return;
-      }
-      table.innerHTML = '';
-      orders.forEach(order => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${order.sea_order.ebNo}</td>
-          <td>${order.sea_order.blNo}</td>
-          <td>
-            <button onclick="submitSI('${order.sea_order.blNo}')">
-              Submit
-            </button>
-          </td>
-        `;
-        table.appendChild(row);
-      });
-      resolve();
-    } catch (error) {
-      console.error('Error rendering Submit SI:', error);
-      reject(error);
+  try {
+    const table = document.getElementById('submitSIList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+    const orders = await window.electronAPI.getKmtcOrder();
+    console.log(orders);
+    if (!orders || orders?.length === 0) {
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
+      return;
     }
-  });
+    table.innerHTML = '';
+    orders.forEach(order => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${order.sea_order.ebNo}</td>
+        <td>${order.sea_order.blNo}</td>
+        <td>
+          <button onclick="submitSI('${order.sea_order.blNo}')">
+            Submit
+          </button>
+        </td>
+      `;
+      table.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Error rendering Submit SI:', error);
+  }
 }
 
 window.renderBookingKMTC = renderBookingKMTC;

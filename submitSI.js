@@ -310,7 +310,8 @@ async function getSIData(blNo, filePath) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
         siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
-        const trimmedAddress = contact.address?.replace(/\n+$/, '');
+        const address = contact.address.trim() + '\n' + contact.shName.trim();
+        const trimmedAddress = address?.replace(/\n+$/, '');
 
         // handle address longer than 5 lines
         let addressLines = trimmedAddress?.split('\n') || [];
@@ -345,7 +346,7 @@ async function getSIData(blNo, filePath) {
         weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
         amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
         volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-        hscode: order.goods[0].hscode?.slice(0, 6),
+        hscode: order.goods[0].hscode?.slice(0, 6).replace(/[.,]/g, '').trim(),
         unit: order.goods[0].unit,
       }
       let shantou = order.goods.map(good => good.shantou).join('\n');
@@ -400,7 +401,7 @@ async function getSIData(blNo, filePath) {
 
 async function inputSIData(window, blNo) {
   try {
-    await autoLogin(window);
+    await autoLogin(window, 'MYLAN');
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
@@ -580,17 +581,24 @@ async function inputSIData(window, blNo) {
       }
     }
 
+    const confirmSave = await window.confirm('Are you sure to save the SI data?');
+    if (!confirmSave) {
+      await showToast(window, `${blNo}: The SI data has been cancelled!`, 'warning');
+      return;
+    }
+
     // save
     await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
-    await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
+    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+
     await changeStatus({
       blNo,
       tdstatus: 1
     });
     console.log('Input SI data success');
-    await showToast(window, 'SI data has been input successfully!', 'success');
+    await showToast(window, `${blNo}: SI data has been input successfully!`, 'success');
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + '${error.message}', 'error');
@@ -642,7 +650,8 @@ async function getSIDatas() {
           const contact = order.sea_order_contacts[i];
           const [masterMain, masterExtra] = (contact.master || '').split('\n');
           siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
-          const trimmedAddress = contact.address?.replace(/\n+$/, '');
+          const address = contact.address.trim() + '\n' + contact.shName.trim();
+          const trimmedAddress = address?.replace(/\n+$/, '');
 
           // handle address longer than 5 lines
           let addressLines = trimmedAddress?.split('\n') || [];
@@ -677,8 +686,8 @@ async function getSIDatas() {
           weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
           amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
           volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-          hscode: order.goods[0].hscode?.slice(0, 6),
-          unit: order.goods[0].unit,
+          hscode: order.goods[0].hscode?.slice(0, 6).replace(/[.,]/g, '').trim(),
+          unit: order.goods[0].unit.trim(),
         }
         let shantou = order.goods.map(good => good.shantou).join('\n');
         let name = order.goods.map(good => good.name).join('\n')
@@ -742,7 +751,7 @@ async function inputSIDatas(window) {
       return;
     }
 
-    await autoLogin(window);
+    await autoLogin(window, 'MYLAN');
     // console.log('siDatas: ', siDatas);
     // return;
     for (let siData of siDatas) {

@@ -35,14 +35,7 @@ async function getManifestData(blNo) {
           cneContact: {},
           ntifContact: {}
         };
-    
-        // if (filePath) {
-        //   const workbook = XLSX.readFile(filePath);
-        //   const sheetName = workbook.SheetNames[0];
-        //   const worksheet = workbook.Sheets[sheetName];
-        //   const data = XLSX.utils.sheet_to_json(worksheet);
-        //   return data;
-        // }
+        
         const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
         const response = await fetch(`${url}?blNo=${blNo.trim()}`);
         const data = await response.json();
@@ -179,12 +172,7 @@ async function goToManifest(window, blNo) {
       { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData.shContact.master },
       { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData.shContact.address },
       { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: 'VIET NAM' },
-      // { type: 'input-element-in-iframe', selector: '#shipperEmcuCodeSelectSH', content: '9999+' },
-      // { type: 'input-element-in-iframe', selector: '#shipperEmcuCodeTextareaSH', content: '9999' },
       { type: 'find-element-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData.shContact.contact },
-      // { type: 'find-element-in-iframe', selector: 'input[name="Contact.emcuAeoCode"]', text: '发货人信息', content: '123' },
-      // { type: 'find-element-in-iframe', selector: 'input[name="Contact.emcuContactFax"]', text: '发货人信息', content: '123' },
-      // { type: 'find-element-in-iframe', selector: 'input[name="Contact.emcuContactEmail"]', text: '发货人信息', content: '123' },
   ]
   for (const action of shipperInfoActions) {
       await executeAction(action, 1000, window);
@@ -215,40 +203,24 @@ async function goToManifest(window, blNo) {
   for (const action of VesselInfoActions) {
       await executeAction(action, 1000, window);
   }
-  // const VesselInfoActions = [
-  //     { type: 'click-in-iframe', selector: '#voyage_img' },
-  //     { type: 'input-element-in-iframe', selector: '#ext-comp-1116', content: '1017W' },
-  //     { type: 'click-in-iframe', selector: '#ext-gen1054'},
-  // ]
-  // for (const action of VesselInfoActions) {
-  //     await executeAction(action, 1000, window);
-  // }
-  // await delay(5000);
-  // const VesselInfoActions2 = [
-  //     { type: 'click-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: 'POS LAEMCHABANG' , dblclick: true},
-  //     { type: 'click-in-iframe', selector: '#ext-gen979'},
-  // ]
-  // for (const action of VesselInfoActions2) {
-  //     await executeAction(action, 1000, window);
-  // }
 
   const portInfoActions = [
-      { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: 'HO CHI MINH CITY' },
-      { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: 'HO CHI MINH CITY' },
-      { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: 'HO CHI MINH CITY' },
+      { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.startPortData.startPortalias },
+      { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: manifestData.purposePortData.purposePortalias },
+      { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: manifestData.uploadPortsea.uploadPortalias },
   ]
   for (const action of portInfoActions) {
       await executeAction(action, 1000, window);
   }
 
   const cargoInfoActions = [
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: '123' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: '123' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: '20' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: '20' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: '20' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: 'PACKAGES' },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: 'PACKAGES' },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: manifestData.productName },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: manifestData.name },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: manifestData.cargo.amount },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: manifestData.cargo.weight },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: manifestData.cargo.volume },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: manifestData.cargo.unit },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: manifestData.cargo.unit },
   ]
   for (const action of cargoInfoActions) {
       await executeAction(action, 1000, window);
