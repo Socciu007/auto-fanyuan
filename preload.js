@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendMailOverload: (ebNo) => ipcRenderer.invoke('send-mail-overload', ebNo),
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
   onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
-  sendVGM: (blNo, filePath) => ipcRenderer.invoke('send-vgm', blNo, filePath),
+  sendVGM: (blNo) => ipcRenderer.invoke('send-vgm', blNo),
   manifest: (blNo) => ipcRenderer.invoke('manifest', blNo),
   submitSI: (blNo) => ipcRenderer.invoke('submit-si', blNo),
   cancelBooking: (blNo) => ipcRenderer.invoke('cancel-booking', blNo),
@@ -32,5 +32,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendMailPrice: (scheduleTime) => ipcRenderer.invoke('send-mail-price', scheduleTime),
   saveDownloadedContent: (content) => ipcRenderer.invoke('save-downloaded-content', content),
   getBookingKMTC: (status) => ipcRenderer.invoke('get-booking-kmtc', status),
-  getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order')
+  getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order'),
+  getVGMData: () => ipcRenderer.invoke('get-vgm-data')
 });

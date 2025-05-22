@@ -43,10 +43,25 @@ async function checkVGMComplete(window) {
 
 async function getVGMData(blNo, filePath) {
     try {
-      if (!filePath) {
-        const response = await fetch(`${url}?blNo=${blNo}`);
-        const data = await response.json();
-        if (data.status === 1 && data.data.length > 0) {
+      if (filePath) {
+        const workbook = XLSX.readFile(filePath);
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const data = XLSX.utils.sheet_to_json(worksheet);
+        
+        if (data.length > 0) {
+          return data.map(row => ({
+            containerNo: row['Container No.'],
+            method: "SM2",
+            overweight: row['Weight(Kg)'],
+            signature: "MYLAN"
+          }));
+        }
+        throw new Error('File not contain VGM data');
+      }
+      const response = await fetch(`${url}?blNo=${blNo}`);
+      const data = await response.json();
+      if (data.status === 1 && data.data.length > 0) {
         const order = data.data[0].sea_order;
         const vgmData = order.containner_vgms.map(vgm => {
           if (vgm.boxNub && vgm.overweight && vgm.overweight !== '0.000' && vgm.refer === 0) {
@@ -68,44 +83,59 @@ async function getVGMData(blNo, filePath) {
         return vgmData;
       }
       throw new Error('No data found');
-    }
-    const workbook = XLSX.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(worksheet);
-      
-      if (data.length > 0) {
-        return data.map(row => ({
-          containerNo: row['Container No.'],
-          method: "SM2",
-          overweight: row['Weight(Kg)'],
-          signature: "MYLAN"
-        }));
-      }
-      throw new Error('File not contain VGM data');
     } catch (error) {
       console.error('Error getting VGM data:', error);
       return null;
     }
 }
 
-async function inputVGM(window, blNo, filePath) {
+async function inputVGM(blNo, filePath) {
+  let isWindowClose = false;
+  let window = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+  });
+  const url = "https://www.ekmtc.com/index.html#/working/progress";
+  window.loadURL(url)
+
+  window.on('closed', () => {
+    isWindowClose = true;
+    console.log('Window closed, stopping all processes');
+  });
+  await delay(2000);
   try {
-    await autoLogin(window);
+    if (isWindowClose) {
+      return;
+    }
+    await autoLogin(window, 'MYLAN');
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
-    // check if VGM is complete
-    const isComplete = await checkVGMComplete(window);
-    if (isComplete) {
-      await showToast(window, `${blNo}: VGM is complete`, 'success');
-      return;
-    }
 
     const vgmData = await getVGMData(blNo, filePath);
     if (!vgmData) {
+      isWindowClose = true;
       throw new Error('VGM data not found');
     }
+    // check if VGM is complete
+    const isComplete = await checkVGMComplete(window);
+    if (isComplete) {
+      await changeVgmStatus(vgmData);
+      // await changeStatus({
+      //   blNo,
+      //   vdstatus: 1
+      // });
+      await showToast(window, `${blNo}: VGM is complete`, 'success');
+      await delay(2000);
+      isWindowClose = true;
+      return;
+    }
+
 
     await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
 
@@ -132,6 +162,8 @@ async function inputVGM(window, blNo, filePath) {
       blNo,
       vdstatus: 1
     });
+    await delay(1000);
+    isWindowClose = true;
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');
