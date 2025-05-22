@@ -585,7 +585,7 @@ async function changeBlNo(ebNo, blNo) {
 
 async function saveOrderData(orderData) {
     try {
-      const logDir = path.join(process.cwd(), 'order_logs');
+      const logDir = path.join(app.getPath('userData'), 'order_logs');
       if (!fs.existsSync(logDir)) {
         fs.mkdirSync(logDir);
       }
