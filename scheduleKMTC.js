@@ -39,7 +39,7 @@ async function getPclName(placeName, endPortPier) {
         });
 
         if (!res.data || !res.data[0]) {
-            throw new Error(`Không tìm thấy thông tin cho cảng ${placeName}`);
+            throw new Error(`Can not get port info: ${placeName}`);
         }
 
         const ctrCd = res.data[0].ctrCd;
@@ -47,7 +47,7 @@ async function getPclName(placeName, endPortPier) {
         const plcEnm = res.data[0].plcEnm;
         return { ctrCd, plcCd, plcEnm };
     } catch (error) {
-        console.error(`Lỗi khi lấy thông tin cảng ${placeName}:`, error.message);
+        console.error(`Error when get port info: ${error.message}`);
         throw error;
     }
 }
@@ -64,13 +64,14 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
     try {
         const year = moment().format('YYYY');
         const startPortInfo = await getPclName(startPort, endPortPier);
+        console.log(startPortInfo);
         if (!startPortInfo) {
-            throw new Error(`Không thể lấy thông tin cảng đi ${startPort}`);
+            throw new Error(`Can not get port info: ${startPort}`);
         }
 
         const destPortInfo = await getPclName(destPort, endPortPier);
         if (!destPortInfo) {
-            throw new Error(`Không thể lấy thông tin cảng đến ${destPort}`);
+            throw new Error(`Can not get port info: ${destPort}`);
         }
 
         const response = await axios.get('https://api.ekmtc.com/schedule/schedule/leg/search-schedule', {
@@ -133,7 +134,7 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
         });
         const schedule = response.data.listSchedule;
         if (!schedule || schedule.length === 0) {
-            throw new Error('Không tìm thấy lịch tàu');
+            throw new Error('Can not get schedule');
         }
 
         const scheduleList = [];
@@ -168,7 +169,7 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
         for (const month of months) {
             const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
             if (!Array.isArray(schedules)) {
-                console.log('Không thể lấy lịch tàu:', schedules);
+                console.log('Can not get schedule:', schedules);
                 return null;
             }
             

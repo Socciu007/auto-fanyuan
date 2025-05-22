@@ -220,7 +220,7 @@ async function renderBookingKMTC() {
       const table = document.getElementById('bookingKMTC');
       table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
       
-      const orders = await window.electronAPI.getBookingKMTC(1);
+      const orders = await window.electronAPI.getBookingKMTC(3);
       
       if (!orders || orders.length === 0) {
           table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
@@ -259,7 +259,6 @@ async function renderBookingKMTC() {
           table.appendChild(row);
       });
       
-      // Kiểm tra số lượng hàng sau khi render
       const rowCount = table.getElementsByTagName('tr').length;
       console.log(`Success render ${rowCount} orders`);
     } catch (error) {
