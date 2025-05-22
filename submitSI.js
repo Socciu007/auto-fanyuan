@@ -1,5 +1,7 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus } = require('./utils');
 const XLSX = require('xlsx');
+const { BrowserWindow, dialog } = require('electron');
+const path = require('node:path')
 
 function normalizeChineseSpecialChars(str) {
   return str
@@ -284,7 +286,7 @@ function getCTypeCount(containers, amount, unit) {
   return Object.values(result).join('\n')+ `\n${amount}${unit}`;
 }
 
-async function getSIData(blNo, filePath) {
+async function getSIData(blNo) {
   try {
     let siData = {
       shContact: {},
@@ -292,13 +294,13 @@ async function getSIData(blNo, filePath) {
       ntifContact: {}
     };
 
-    if (filePath) {
-      const workbook = XLSX.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(worksheet);
-      return data;
-    }
+    // if (filePath) {
+    //   const workbook = XLSX.readFile(filePath);
+    //   const sheetName = workbook.SheetNames[0];
+    //   const worksheet = workbook.Sheets[sheetName];
+    //   const data = XLSX.utils.sheet_to_json(worksheet);
+    //   return data;
+    // }
     const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
     const response = await fetch(`${url}?blNo=${blNo.trim()}`);
     const data = await response.json();
@@ -310,7 +312,10 @@ async function getSIData(blNo, filePath) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
         siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
-        const address = contact.address.trim() + '\n' + contact.shName.trim();
+        let address = contact.address?.trim()
+        if(contact.spName) {
+          address = address + `\n${contact.spName.trim()}`
+        }
         const trimmedAddress = address?.replace(/\n+$/, '');
 
         // handle address longer than 5 lines
@@ -346,7 +351,7 @@ async function getSIData(blNo, filePath) {
         weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
         amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
         volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-        hscode: order.goods[0].hscode?.slice(0, 6).replace(/[.,]/g, '').trim(),
+        hscode: order.goods[0].hscode?.replace(/[.,]/g, '').trim().slice(0, 6),
         unit: order.goods[0].unit,
       }
       let shantou = order.goods.map(good => good.shantou).join('\n');
@@ -399,8 +404,29 @@ async function getSIData(blNo, filePath) {
   }
 }
 
-async function inputSIData(window, blNo) {
+async function inputSIData(blNo) {
+  let isWindowClose = false;
+  let window = new BrowserWindow({
+    width: 1500,
+    height: 800,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    },
+  });
+  const url = "https://www.ekmtc.com/index.html#/working/progress";
+  window.loadURL(url)
+
+  window.on('closed', () => {
+    isWindowClose = true;
+    console.log('Window closed, stopping all processes');
+  });
+  await delay(2000);
   try {
+    if (isWindowClose) {
+      return;
+    }
     await autoLogin(window, 'MYLAN');
     await delay(3000);
     await searchBooking(window, blNo);
@@ -412,6 +438,8 @@ async function inputSIData(window, blNo) {
         tdstatus: 1
       });
       await showToast(window, `${blNo}: SI data has been saved!`, 'success');
+      await delay(2000);
+      window.close();
       return;
     }
 
@@ -581,8 +609,15 @@ async function inputSIData(window, blNo) {
       }
     }
 
-    const confirmSave = await window.confirm('Are you sure to save the SI data?');
-    if (!confirmSave) {
+    const confirmSave = await dialog.showMessageBox({
+      type: 'question',
+      buttons: ['Yes', 'No'],
+      defaultId: 1,
+      title: 'Confirm Submit',
+      message: 'Are you sure to submit SI data?'
+    });
+    console.log('confirmSave: ', confirmSave);
+    if (confirmSave.response === 1) {
       await showToast(window, `${blNo}: The SI data has been cancelled!`, 'warning');
       return;
     }
@@ -592,16 +627,16 @@ async function inputSIData(window, blNo) {
     await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
-
     await changeStatus({
       blNo,
       tdstatus: 1
     });
-    console.log('Input SI data success');
     await showToast(window, `${blNo}: SI data has been input successfully!`, 'success');
+    await delay(2000);
+    window.close();
     return;
   } catch (error) {
-    await showToast(window, 'Error while inputting SI data: ' + '${error.message}', 'error');
+    await showToast(window, 'Error while inputting SI data: ' + `${error.message}`, 'error');
     console.error('inputSIData error:', error);
   }
 }
@@ -650,7 +685,10 @@ async function getSIDatas() {
           const contact = order.sea_order_contacts[i];
           const [masterMain, masterExtra] = (contact.master || '').split('\n');
           siData[`${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`].master = masterMain;
-          const address = contact.address.trim() + '\n' + contact.shName.trim();
+          let address = contact.address?.trim()
+          if(contact.spName) {
+            address = address + `\n${contact.spName.trim()}`
+          }
           const trimmedAddress = address?.replace(/\n+$/, '');
 
           // handle address longer than 5 lines
@@ -686,7 +724,7 @@ async function getSIDatas() {
           weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
           amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
           volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-          hscode: order.goods[0].hscode?.slice(0, 6).replace(/[.,]/g, '').trim(),
+          hscode: order.goods[0].hscode?.replace(/[.,]/g, '').trim().slice(0, 6),
           unit: order.goods[0].unit.trim(),
         }
         let shantou = order.goods.map(good => good.shantou).join('\n');
@@ -752,15 +790,19 @@ async function inputSIDatas(window) {
     }
 
     await autoLogin(window, 'MYLAN');
-    // console.log('siDatas: ', siDatas);
-    // return;
     for (let siData of siDatas) {
       await delay(3000);
       await searchBooking(window, siData.blNo);
       await delay(1000);
       const isInConfirm = await checkSIInConfirm(window);
       if (!isInConfirm) {
+        await changeStatus({
+          blNo: siData.blNo,
+          tdstatus: 1
+        });
         await showToast(window, `${siData.blNo}: SI data has been saved!`, 'success');
+        await delay(2000);
+        window.close();
         continue;
       }
 
@@ -922,8 +964,21 @@ async function inputSIDatas(window) {
           await executeAction(action, 500, window);
         }
       }
-      console.log('Input SI data success');
+
+      // save
+      // await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save'}, 500, window);
+      // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
+      // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+      // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+
+      await changeStatus({
+        blNo: siData.blNo,
+        tdstatus: 1
+      });
+
       await showToast(window, 'SI data has been input successfully!', 'success');
+      await delay(2000);
+      window.close();
     }
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + '${error.message}', 'error');

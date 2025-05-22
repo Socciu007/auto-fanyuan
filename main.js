@@ -325,19 +325,9 @@ ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
 
 });
 
-ipcMain.handle('submit-si', async (event, blNo, filePath) => {
+ipcMain.handle('submit-si', async (event, blNo) => {
   try {
-    const url = "https://www.ekmtc.com/index.html#/working/progress";
-    const window = await createWebWindow(url);
-
-    await delay(3000);
-    await inputSIData(window, blNo.trim());
-
-    await delay(2000);
-
-    await new Promise(resolve => {
-      window.webContents.once('did-finish-load', resolve);
-    });
+    await inputSIData(blNo.trim());
   } catch (error) {
     console.error('Error in submit-si:', error);
   }
