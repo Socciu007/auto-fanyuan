@@ -101,15 +101,37 @@ async function mailEquipmentFullContainer() {
   }
 }
 
-async function sendVGM() {
-  const blNo = document.getElementById('blNo').value;
-  const file = document.getElementById('file').files[0];
-
+async function sendVGM(blNo) {
   try {
-    await window.electronAPI.sendVGM(blNo, file?.path);
-    // const fileResult = await window.electronAPI.uploadFile(file.path);
+    const button = document.querySelector(`button[onclick="sendVGM('${blNo}')"]`);
+    if (button) {
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      
+      if (status) {
+        const confirmResult = confirm('您确定要下订单吗？');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
+      button.classList.add('loading');
+      button.disabled = true;
+
+      await window.electronAPI.sendVGM(blNo);
+      await renderVGM();
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   } catch (error) {
     alert('Error: ' + error.message);
+
+    const button = document.querySelector(`button[onclick="sendVGM('${blNo}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   }
 }
 
@@ -278,5 +300,36 @@ async function renderSubmitSI() {
   }
 }
 
+async function renderVGM() {
+  try {
+    const table = document.getElementById('vgmList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+    const orders = await window.electronAPI.getVGMData();
+    if (!orders || orders?.length === 0) {
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
+      return;
+    }
+    table.innerHTML = '';
+    orders.forEach(order => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${order.ebNo}</td>
+        <td>${order.blNo}</td>
+        <td>
+          <button onclick="sendVGM('${order.blNo}')">
+            提交
+          </button>
+        </td>
+      `;
+      table.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Error rendering VGM:', error);
+    const table = document.getElementById('vgmList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+  }
+}
+
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
+window.renderVGM = renderVGM;
