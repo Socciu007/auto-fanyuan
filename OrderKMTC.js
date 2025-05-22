@@ -3,10 +3,11 @@ const path = require('node:path')
 const robot = require('robotjs');
 const axios = require('axios');
 const fs = require('fs');
+const util = require('util');
 const moment = require('moment');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { createEmailWindow, sendEmailfullOrder } = require('./sendMail');
-const { getMonthSchedule } = require('./scheduleKMTC');
+const { getMonthSchedule, getSameRouteKMTC } = require('./scheduleKMTC');
 // const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
 
 // const wcf = new Wechatferry();
@@ -23,10 +24,11 @@ function portMapping(port, endPortPier) {
     };
 
     if (port === "PORT KELANG" && endPortPier) {
-        if (endPortPier === "NORTH") {
-            return "Port Kelang Northport, Malaysia (PKG)"
-        } else if (endPortPier === "WEST") {
+        if (endPortPier === "WEST") {
             return "Port Kelang Westport, Malaysia (PKW)"
+        }
+        else if (endPortPier === "NORTH") {
+            return "Port Kelang Northport, Malaysia (PKG)"
         }
     }
     return portMapping[port] || port;
@@ -581,11 +583,51 @@ async function changeBlNo(ebNo, blNo) {
     }
 }
 
+async function saveOrderData(orderData) {
+    try {
+      const logDir = path.join(process.cwd(), 'order_logs');
+      if (!fs.existsSync(logDir)) {
+        fs.mkdirSync(logDir);
+      }
+  
+      const date = new Date();
+      const fileName = `orders_${date.toISOString().split('T')[0]}.json`;
+      const filePath = path.join(logDir, fileName);
+  
+      let existingData = [];
+      if (fs.existsSync(filePath)) {
+        const fileContent = fs.readFileSync(filePath, 'utf8');
+        existingData = JSON.parse(fileContent);
+      }
+
+      const dataToSave = {
+        timestamp: date.toISOString(),
+        ...orderData
+      };
+
+      existingData.push(dataToSave);
+
+      fs.writeFileSync(filePath, JSON.stringify(existingData, null, 2));
+  
+      console.log(`Order data saved to ${filePath}`);
+    } catch (error) {
+      console.error('Error saving order data:', error);
+    }
+  }
+
 async function playAllActions(order) {
+    try {
+        await saveOrderData({
+            orderDetails: order,
+            startTime: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error('Error saving order data:', error);
+    }
     const actionDelay = 500;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
-    let isWindowClosed = false; // Thêm biến flag để kiểm soát
+    let isWindowClosed = false;
 
     if (order.endPort === "PORT KELANG") {
         monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.vessel, order.voyage, order.endPortPier);
@@ -786,7 +828,7 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input-blur', selector: '#cnePicFaxNo', content: "1" }, 100, bookingWindow);
             //type cnee email
             await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "JASMINE@SFYF.CN" }, 100, bookingWindow);
-            //select type danger or not
+            //select type chemical or not
             if (order.cargoType === true) {
                 await bookingWindow.webContents.executeJavaScript(`
                 document.getElementById('chemicalY').click()
@@ -1027,13 +1069,14 @@ async function playAllActions(order) {
                     // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
                     // await waitForLoadingToDisappear(60000, bookingWindow);
                     // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                    // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
                     // await waitForLoadingToDisappear(60000, bookingWindow);
                     // await new Promise(resolve => setTimeout(resolve, 2000));
                     // const blNo = await bookingWindow.webContents.executeJavaScript(`
                     //     document.querySelector('#srList')?.value || null
                     // `);
                     // if (blNo) {
+                    //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                    //     await new Promise(resolve => setTimeout(resolve, 2000));
                     //     await changeBlNo(order.ebNo, "KMTC" + blNo);
                     // }
                     bookingWindow.show();
@@ -1064,13 +1107,14 @@ async function playAllActions(order) {
                 // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
                 // await waitForLoadingToDisappear(60000, bookingWindow);
                 // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-                // await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
                 // await waitForLoadingToDisappear(60000, bookingWindow);
                 // await new Promise(resolve => setTimeout(resolve, 2000));
                 // const blNo = await bookingWindow.webContents.executeJavaScript(`
                 //         document.querySelector('#srList')?.value || null
                 //     `);
                 // if (blNo) {
+                //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                //     await new Promise(resolve => setTimeout(resolve, 2000));
                 //     await changeBlNo(order.ebNo, "KMTC" + blNo);
                 // }
                 bookingWindow.show();
@@ -1087,78 +1131,86 @@ async function playAllActions(order) {
             // await sendEmailfullOrder(order);
             //
             console.log(order.specialRemark);
+            let sameRoute = null;
+            if (order.endPort === "PORT KELANG") {
+                sameRoute = await getSameRouteKMTC(order.startPort, order.endPort, order.routeCode, order.endPortPier);
+                console.log(sameRoute);
+            } else {
+                sameRoute = await getSameRouteKMTC(order.startPort, order.endPort, order.routeCode, '');
+            }
+            console.log(sameRoute);
             if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")) {
                 //await changeOrderStatus(order.ebNo, "船公司系统显示爆仓", false);
-                const color = await bookingWindow.webContents.executeJavaScript(`
-                    async function waitForStageToDisappear(checkInterval = 500, timeout = 60000) {
-                        const start = Date.now();
-                        while (document.getElementsByClassName('stage').length > 0) {
-                            if (Date.now() - start > timeout) {
-                            console.warn('Quá thời gian chờ, tiếp tục dù "stage" chưa biến mất.');
-                            break;
-                            }
-                            await new Promise(resolve => setTimeout(resolve, checkInterval));
-                        }
-                            if (document.getElementsByClassName('stage').length === 0) {
-                                console.log('stage disappeared');
-                                await new Promise(resolve => setTimeout(resolve, 2000));
-                            }
-                    }
+                // const color = await bookingWindow.webContents.executeJavaScript(`
+                //     async function waitForStageToDisappear(checkInterval = 500, timeout = 60000) {
+                //         const start = Date.now();
+                //         while (document.getElementsByClassName('stage').length > 0) {
+                //             if (Date.now() - start > timeout) {
+                //             console.warn('Quá thời gian chờ, tiếp tục dù "stage" chưa biến mất.');
+                //             break;
+                //             }
+                //             await new Promise(resolve => setTimeout(resolve, checkInterval));
+                //         }
+                //             if (document.getElementsByClassName('stage').length === 0) {
+                //                 console.log('stage disappeared');
+                //                 await new Promise(resolve => setTimeout(resolve, 2000));
+                //             }
+                //     }
 
-                    async function checkVessel(retryCount = 0) {
-                    const maxRetries = 2;
-                    let links = document.querySelectorAll('a');
-                    let foundColor = null;
+                //     async function checkVessel(retryCount = 0) {
+                //     const maxRetries = 2;
+                //     let links = document.querySelectorAll('a');
+                //     let foundColor = null;
 
-                    for (let i = 0; i < links.length; i++) {
-                        foundColor = window.getComputedStyle(links[i]).color;
+                //     for (let i = 0; i < links.length; i++) {
+                //         foundColor = window.getComputedStyle(links[i]).color;
 
-                        if (foundColor === 'rgb(0, 131, 223)') {
-                        links[i].click();
-                        await new Promise(resolve => setTimeout(resolve, 3000));
-                        const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
-                        const visibleElements = vesselName.filter(el => {
-                            const rect = el.getBoundingClientRect();
-                            const style = window.getComputedStyle(el);
-                            return el.offsetParent !== null &&
-                            rect.width > 0 && rect.height > 0 &&
-                            style.display !== 'none' &&
-                            style.visibility !== 'hidden' &&
-                            style.opacity !== '0';
-                        });
-                            console.log(foundColor)
-                        if (visibleElements.length > 1) {
-                            console.log(visibleElements[1].innerText);
+                //         if (foundColor === 'rgb(0, 131, 223)') {
+                //         links[i].click();
+                //         await new Promise(resolve => setTimeout(resolve, 3000));
+                //         const vesselName = Array.from(document.querySelectorAll('a.td_underline'));
+                //         const visibleElements = vesselName.filter(el => {
+                //             const rect = el.getBoundingClientRect();
+                //             const style = window.getComputedStyle(el);
+                //             return el.offsetParent !== null &&
+                //             rect.width > 0 && rect.height > 0 &&
+                //             style.display !== 'none' &&
+                //             style.visibility !== 'hidden' &&
+                //             style.opacity !== '0';
+                //         });
+                //             console.log(foundColor)
+                //         if (visibleElements.length > 1) {
+                //             console.log(visibleElements[1].innerText);
 
-                            if (visibleElements[1].innerText.includes('${order.routeCode}')) {
-                            console.log("found vessel");
-                            return foundColor;
-                            }
-                        }
-                        }
-                    }
+                //             if (visibleElements[1].innerText.includes('${order.routeCode}')) {
+                //             console.log("found vessel");
+                //             return foundColor;
+                //             }
+                //         }
+                //         }
+                //     }
 
-                    if (retryCount < maxRetries) {
-                        retryCount++;
-                        let nextPageButton = document.getElementsByClassName('next')[0]
-                        if (nextPageButton) {
-                        nextPageButton.click();
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                        await waitForStageToDisappear();
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                        return await checkVessel();
-                        } else {
-                        console.log("not found next page");
-                        return false;
-                        }
-                    }
+                //     if (retryCount < maxRetries) {
+                //         retryCount++;
+                //         let nextPageButton = document.getElementsByClassName('next')[0]
+                //         if (nextPageButton) {
+                //         nextPageButton.click();
+                //         await new Promise(resolve => setTimeout(resolve, 1000));
+                //         await waitForStageToDisappear();
+                //         await new Promise(resolve => setTimeout(resolve, 1000));
+                //         return await checkVessel();
+                //         } else {
+                //         console.log("not found next page");
+                //         return false;
+                //         }
+                //     }
 
-                    console.log("tried 3 times but not found");
-                    return false;
-                    }
+                //     console.log("tried 3 times but not found");
+                //     return false;
+                //     }
 
-                    checkVessel();
-                `)
+                //     checkVessel();
+                // `)
                 console.log(color);
                 if (color === 'rgb(0, 131, 223)') {
                     await new Promise(resolve => setTimeout(resolve, 1000));
