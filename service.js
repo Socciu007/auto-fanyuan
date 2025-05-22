@@ -137,7 +137,35 @@ async function getKmtcOrder() {
     return orders;
 }
 
+async function getVGMData() {
+    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5`);
+    if (response.data.data.length === 0) {
+        return null;
+    }
+    let data = [];
+    const bookings = response.data.data;
+    for (let booking of bookings) {
+        const order = booking.sea_order;
+        const vgms = order.containner_vgms.map(vgm => {
+            if (vgm.boxNub && vgm.overweight && vgm.overweight !== '0.000' && vgm.refer === 0) {
+                return vgm;
+            } else {
+                return null;
+            }
+        });
+        if (vgms.some(vgm => vgm === null)) {
+            continue;
+        }
+        if (order.vdstatus === 1) {
+            continue;
+        }
+        data.push(order);
+    }
+    return data;
+}
+
 module.exports = {
     getBookingKMTC,
     getKmtcOrder,
+    getVGMData,
 };

@@ -161,6 +161,7 @@
   <div class="tabs">
     <div class="tab active" onclick="showTab('tab1')">Booking</div>
     <div class="tab" onclick="showTab('tab2')">Submit SI</div>
+    <div class="tab" onclick="showTab('tab3')">VGM</div>
   </div>
 
   <div id="tab1" class="tab-content active">
@@ -212,6 +213,27 @@
     </div>
   </div>
 
+  <div id="tab3" class="tab-content">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>VGM</h3>
+      <div>
+        <button id="reloadVGMBtn" onclick="renderVGM()">刷新</button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="headerTable">
+        <thead>
+          <tr>
+            <th>ebNo</th>
+            <th>blNo</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="vgmList"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script>
     function showTab(tabId) {
       // hide all content
@@ -239,6 +261,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       renderBookingKMTC();
       renderSubmitSI();
+      renderVGM();
     });
   </script>
   <script src="renderer.js"></script>
