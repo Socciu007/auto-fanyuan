@@ -16,7 +16,7 @@ const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
-const { getBookingKMTC, getKmtcOrder } = require('./service');
+const { getBookingKMTC, getKmtcOrder, getVGMData } = require('./service');
 const { getDateOpen } = require('./getDateOpen');
 
 let webWindow;
@@ -308,17 +308,9 @@ ipcMain.handle('mail-equipment-full-container', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('send-vgm', async (event, blNo, filePath) => {
+ipcMain.handle('send-vgm', async (event, blNo) => {
   try {
-    const url = "https://www.ekmtc.com/index.html#/working/progress";
-    const window = await createWebWindow(url);
-
-    await delay(3000);
-    await inputVGM(window, blNo.trim(), filePath);
-
-    await new Promise(resolve => {
-      window.webContents.once('did-finish-load', resolve);
-    });
+    await inputVGM(blNo.trim());
   } catch (error) {
     console.error('Error in send-vgm:', error);
   }
@@ -385,6 +377,16 @@ ipcMain.handle('get-kmtc-order', async (event) => {
     return orders;
   } catch (error) {
     console.error('Error getting KMTC order:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-vgm-data', async (event) => {
+  try {
+    const orders = await getVGMData();
+    return orders;
+  } catch (error) {
+    console.error('Error getting VGM data:', error);
     throw error;
   }
 });
