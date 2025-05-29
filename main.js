@@ -16,7 +16,7 @@ const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
-const { getBookingKMTC, getKmtcOrder, getVGMData } = require('./service');
+const { getBookingKMTC, getKmtcOrder, getVGMDataList } = require('./service');
 const { getDateOpen } = require('./getDateOpen');
 
 let webWindow;
@@ -381,9 +381,9 @@ ipcMain.handle('get-kmtc-order', async (event) => {
   }
 });
 
-ipcMain.handle('get-vgm-data', async (event) => {
+ipcMain.handle('get-vgm-data-list', async (event) => {
   try {
-    const orders = await getVGMData();
+    const orders = await getVGMDataList();
     return orders;
   } catch (error) {
     console.error('Error getting VGM data:', error);

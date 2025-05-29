@@ -303,7 +303,7 @@ async function renderVGM() {
   try {
     const table = document.getElementById('vgmList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
-    const orders = await window.electronAPI.getVGMData();
+    const orders = await window.electronAPI.getVGMDataList();
     if (!orders || orders?.length === 0) {
       table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
       return;
