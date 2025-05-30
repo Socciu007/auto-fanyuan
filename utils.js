@@ -185,6 +185,40 @@ async function executeAction(action, delayTime, window = null) {
       console.log(`html-input-blur ${action.content} success`);
       await delay(delayTime);
       break;
+    case 'html-input-blur-2':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
+          new Promise(resolve => {
+          try {
+            const element = document.querySelectorAll('${action.selector}')[${action.index}];
+            console.log(element);
+            if (element) {
+              element.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+              });
+
+              element.value = \`${action.content?.replace(/\\n/g, '\n')}\`;
+              element.dispatchEvent(new Event('input', { bubbles: true }));
+              element.dispatchEvent(new Event('blur', { bubbles: true }));
+              element.dispatchEvent(new Event('change', { bubbles: true }));
+              const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+              element.dispatchEvent(evt);
+              // input.focus();
+            }
+            resolve(true);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        })
+        `, true);
+      console.log(`html-input-blur ${action.content} success`);
+      await delay(delayTime);
+      break;
     case 'scroll-to-view':
       if (!window) {
         throw new Error('WebWindow is not created');

@@ -18,7 +18,6 @@ const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
 const { getBookingKMTC, getKmtcOrder, getVGMData } = require('./service');
 const { getDateOpen } = require('./getDateOpen');
-
 let webWindow;
 let mainWindow;
 
@@ -85,7 +84,6 @@ app.whenReady().then(() => {
     // await autoDowloadExcel();
     // await getKMTCNotice();
     //await convertExcel();
-    await getDateOpen();
   });
 
   app.on('activate', function () {
@@ -102,102 +100,10 @@ app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit()
 })
 
-
-
-// cron.schedule('45 8 * * *', () => {
-//   AutoOrder();
-// });
-
-// cron.schedule('*/5 9-18 * * *', () => {
-//   const now = new Date();
-//   const hour = now.getHours();
-//   const minute = now.getMinutes();
-//   if (
-//     (hour === 9 && minute >= 5) ||
-//     (hour > 9 && hour < 18) ||
-//     (hour === 18 && minute === 0)
-//   ) {
-//     AutoOrder();
-//   }
-// });
-
 // cron.schedule('*/10 * * * *', async () => {
 //   console.log('Start run input vgm every 10 minutes');
 //   await inputVGMs();
 // });
-
-// let isAutoOrder = false;
-
-// async function AutoOrder() {
-//   if (isAutoOrder) {
-//     // console.log("AutoOrder already running");
-//     return;
-//   }
-//   isAutoOrder = true;
-//   try {
-//     console.log("AutoOrder running at", moment().format("YYYY-MM-DD HH:mm:ss"));
-//     const orders = await getOrderKMTC("111");
-//     if (!orders) {
-//       console.log("No order found");
-//       return;
-//     }
-//     for (const order of orders) {
-//       console.log("\n" + order.ebNo);
-//       if (order.cargoType !== false) {
-//         console.log("Container type is not allowed. Cannot place order.");
-//         continue;
-//       }
-//       if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
-//         console.log("No start port data");
-//         continue;
-//       }
-//       if (order.endPort === null || order.endPort === undefined || order.endPort === '') {
-//         console.log("No end port data");
-//         continue;
-//       }
-//       if (order.vessel === null || order.vessel === undefined || order.vessel === '') {
-//         console.log("No vessel data");
-//         continue;
-//       }
-//       if (order.voyage === null || order.voyage === undefined || order.voyage === '') {
-//         console.log("No voyage data");
-//         continue;
-//       }
-//       if (order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.some(item => item.includes("爆仓"))) {
-//         console.log("Full booking");
-//         continue;
-//       }
-//       const hasInvalidContainerType = order.containerInfo.containers.some(container =>
-//         container.containerType !== "GP" && container.containerType !== "HC"
-//       );
-//       if (hasInvalidContainerType) {
-//         console.log("Container type is not allowed. Cannot place order.");
-//         continue;
-//       }
-//       if (order.blNo && order.blNo !== "" && order.blNo !== null && order.blNo !== undefined) {
-//         console.log("Order already has BL number. Skipping...");
-//         continue;
-//       }
-//       const today = moment()
-//       //const today = moment("2025-03-18");
-//       const date = await checkDateforBooking(order.vessel, order.voyage, order.cargoType);
-//       const datemoment = moment(date, "M/D");
-//       if (today.isAfter(datemoment)) {
-//         console.log("booking today", today.format("YYYY-MM-DD") + " " + datemoment.format("YYYY-MM-DD"));
-//         await playAllActions(order);
-//       } else {
-//         console.log("Not open booking", date);
-//         continue;
-//       }
-//       //await playAllActions(order);
-//     }
-//   } catch (error) {
-//     console.error('Error in order-kmtc:', error);
-//   } finally {
-//     isAutoOrder = false;
-//     console.log("AutoOrder done \n");
-//   }
-// }
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {

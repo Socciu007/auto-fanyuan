@@ -64,7 +64,6 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
     try {
         const year = moment().format('YYYY');
         const startPortInfo = await getPclName(startPort, endPortPier);
-        console.log(startPortInfo);
         if (!startPortInfo) {
             throw new Error(`Can not get port info: ${startPort}`);
         }
@@ -146,8 +145,8 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
             const podNm = schedule.podNm;
             const etd = formTime(schedule.etd);
             const eta = formTime(schedule.eta);
-            const bkgClosed = schedule.bkgClosed;
-            scheduleList.push({ rteCd, vslNm, voyNo, polNm, podNm, etd, eta, bkgClosed });
+            const bkgClose = schedule.bkgClose;
+            scheduleList.push({ rteCd, vslNm, voyNo, polNm, podNm, etd, eta, bkgClose });
         }
         return scheduleList;
     } catch (error) {
@@ -172,17 +171,17 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
                 console.log('Can not get schedule:', schedules);
                 return null;
             }
-            
-            const matchingSchedule = schedules.find(schedule => 
-                schedule.rteCd === rteCd && 
-                schedule.bkgClosed === 'OPEN'
+
+            const matchingSchedule = schedules.find(schedule =>
+                rteCd.includes(schedule.rteCd) &&
+                schedule.bkgClose === 'N'
             );
 
             if (matchingSchedule) {
                 return matchingSchedule;
             }
         }
-        
+
         console.log('not found schedule');
         return null;
     } catch (error) {
@@ -204,9 +203,7 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
         for (const month of months) {
             const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
             if (!Array.isArray(schedules)) {
-                console.log('Schedules is not iterable:', schedules);
-                dialog.showErrorBox('Error', 'Can not get schedule');
-                return null;
+                continue;
             }
             for (const schedule of schedules) {
                 if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
@@ -250,9 +247,57 @@ async function getDateSchedule(startPort, destPort, vessel, voyage, endPortPier,
     return null;
 }
 
+function convertPackGroupToValue(packGroup) {
+    const mapping = {
+        "III": "01",
+        "II": "02",
+        "I": "03",
+        "-": "04",
+        "---": ""
+    };
+
+    return mapping[packGroup] || null;
+}
+
+async function getSEQbyUnno(unno, imoClasCd, packGroup, dsc) {
+    try {
+        const response = await axios.get(`https://api.ekmtc.com/trans/trans/unno/${unno}`, {
+            headers: {
+                'Accept': 'application/json, text/plain, */*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Origin': 'https://www.ekmtc.com',
+                'Referer': 'https://www.ekmtc.com/',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
+            }
+        });
+        const data = response.data;
+        if (!Array.isArray(data)) {
+            throw new Error('Can not get data by UNNO');
+            return null;
+        }
+        const packGroupValue = convertPackGroupToValue(packGroup);
+        const filtered = data.filter(item => item.imoClasCd === imoClasCd && item.pakgGrpCd === packGroupValue);
+        console.log(filtered.length);
+        if (filtered.length === 1) {
+            return filtered[0].imdgSeq;
+        }
+        if (filtered.length > 1) {
+            const sameDsc = filtered.find(item => item.dsc === dsc);
+            if (sameDsc) {
+                return sameDsc.imdgSeq;
+            }
+        }
+        return null;
+    } catch (error) {
+        console.error('Error when get SEQ by UNNO:', error.message);
+        return null;
+    }
+}
+
 module.exports = {
     getKMTCSchedule,
     getMonthSchedule,
     getDateSchedule,
-    getSameRouteKMTC
+    getSameRouteKMTC,
+    getSEQbyUnno
 }

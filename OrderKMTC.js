@@ -7,7 +7,7 @@ const util = require('util');
 const moment = require('moment');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { createEmailWindow, sendEmailfullOrder } = require('./sendMail');
-const { getMonthSchedule, getSameRouteKMTC } = require('./scheduleKMTC');
+const { getMonthSchedule, getSameRouteKMTC, getSEQbyUnno } = require('./scheduleKMTC');
 // const { Wechatferry, WechatferrySDK } = require('@wechatferry/core');
 
 // const wcf = new Wechatferry();
@@ -526,6 +526,7 @@ async function changeBlNo(ebNo, blNo) {
 }
 
 async function playAllActions(order) {
+    order.cargoType = 2;
     const actionDelay = 500;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
@@ -553,7 +554,6 @@ async function playAllActions(order) {
         y: 0
     });
 
-    // Thêm event listener cho sự kiện closed
     bookingWindow.on('closed', () => {
         isWindowClosed = true;
         console.log('Window closed, stopping all processes');
@@ -563,7 +563,7 @@ async function playAllActions(order) {
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     try {
-        if (isWindowClosed) return; // Kiểm tra flag trước khi tiếp tục
+        if (isWindowClosed) return;
 
         await waitForLoadingToDisappear(60000, bookingWindow);
         if (isWindowClosed) return;
@@ -633,12 +633,12 @@ async function playAllActions(order) {
       `)
         await waitForLoadingToDisappear(60000, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, actionDelay));
-        bookingWindow.webContents.executeJavaScript(`
+        await bookingWindow.webContents.executeJavaScript(`
             if (document.getElementsByClassName('e-alert-set1-btn1').length > 0) {
             document.getElementsByClassName('e-alert-set1-btn1')[0].click();
             } 
         `);
-        bookingWindow.webContents.executeJavaScript(`
+        await bookingWindow.webContents.executeJavaScript(`
             const alertbutton = document.querySelector('#e-alert-set1-btn1');
             if (alertbutton && alertbutton.textContent.trim() === 'Ok') {
                 alertbutton.click();
@@ -759,7 +759,7 @@ async function playAllActions(order) {
             //type amount
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input-blur', selector: '#pkgQty', content: order.amount }, 100, bookingWindow);
-            //select unit
+            //select 
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             const unit = unitCode(order.unit);
             await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 100, bookingWindow);
@@ -771,20 +771,19 @@ async function playAllActions(order) {
             await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 100, bookingWindow);
             //type commodity
             await new Promise(resolve => setTimeout(resolve, actionDelay));
-            const commodity = order.name
-                .split('**')[0]
-                .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
-                    if (inside.includes('HS')) {
-                        return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
-                    }
-                    return match;
-                })
-                .split('\n')
-                .map(x => x.trim()
-                    .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
-                )
-                .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
-                .join('\n');
+            const commodity = order.name.split('**')[0];
+            // .replace(/\(([\s\S]*?)\)/g, (match, inside) => {
+            //     if (inside.includes('HS')) {
+            //         return '(' + inside.replace(/HS[:：]\d+/g, '').split(/,|\n/).map(x => x.trim()).filter(x => x).join('/') + ')';
+            //     }
+            //     return match;
+            // })
+            // .split('\n')
+            // .map(x => x.trim()
+            //     .replace(/\s*HS(\s*CODE)?\s*[:：]?\s*[\d\.]+/i, '')
+            // )
+            // .filter(x => x && !/^(HS CODE|HS|HS NO)[:：]/i.test(x))
+            // .join('\n');
             await executeAction({
                 type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity
                     .replace(/\s+/g, ' ')
@@ -836,6 +835,33 @@ async function playAllActions(order) {
                     `)
                 }
             }
+            if (order.cargoType === 2) {
+                await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_0', content: "01" }, 500, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+                    const alertbutton1 = document.querySelector('#e-alert-set1-btn1');
+                    if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
+                        alertbutton1.click();
+                    }
+                `);
+                await new Promise(resolve => setTimeout(resolve, actionDelay));
+                await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 1000, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#unno', content: "2735" }, 1000, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+                    document.querySelectorAll(".button.blue.sh")[1].click()
+                `);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const imdgSeq = await getSEQbyUnno("2735","8","III","POLYAMINES, LIQUID, CORROSIVE, N.O.S.");
+                console.log(imdgSeq);
+                await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: "technicalName" }, 1000, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+                    document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
+                `);
+                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: "01" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: "01" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: "01" }, 500, bookingWindow);
+            }
+
             //write santou
             await new Promise(resolve => setTimeout(resolve, actionDelay));
             await executeAction({ type: 'html-input-blur', selector: '#mrk_0', content: order.santou }, 500, bookingWindow);
@@ -935,7 +961,8 @@ async function playAllActions(order) {
 
                     const cleanup = () => {
                         abortController.abort();
-                        clearInterval(countdownInterval);
+                        cle
+                        arInterval(countdownInterval);
                     };
 
                     bookingWindow.on('closed', cleanup);
@@ -1255,6 +1282,30 @@ async function playAllActions(order) {
                         await new Promise(resolve => setTimeout(resolve, actionDelay));
                         await executeAction({ type: 'html-input-blur', selector: '#docmRmk', content: "请帮忙配 " + order.vessel + " " + order.voyage + " 谢谢~" }, 100, bookingWindow);
                     }
+                    if (isWindowClosed) return;
+                    console.log("starting booking process...");
+                    // await bookingWindow.webContents.executeJavaScript(`
+                    //     document.getElementsByClassName('button blue lg mr5')[1].click();
+                    // `);
+                    // await waitForLoadingToDisappear(60000, bookingWindow);
+                    // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+                    // await waitForLoadingToDisappear(60000, bookingWindow);
+                    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+                    // await waitForLoadingToDisappear(60000, bookingWindow);
+                    // await new Promise(resolve => setTimeout(resolve, 2000));
+                    // const blNo = await bookingWindow.webContents.executeJavaScript(`
+                    //         document.querySelector('#srList')?.value || null
+                    //     `);
+                    // if (blNo) {
+                    //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                    //     await new Promise(resolve => setTimeout(resolve, 2000));
+                    //     await changeBlNo(order.ebNo, "KMTC" + blNo);
+                    // }
+                    bookingWindow.show();
+                    bookingWindow.focus();
+                    await showToast(bookingWindow, 'Booking done', 'success');
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    bookingWindow.webContents.removeAllListeners();
                 }
             }
         } else {
