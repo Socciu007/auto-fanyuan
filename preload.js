@@ -33,5 +33,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveDownloadedContent: (content) => ipcRenderer.invoke('save-downloaded-content', content),
   getBookingKMTC: (status) => ipcRenderer.invoke('get-booking-kmtc', status),
   getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order'),
-  getVGMData: () => ipcRenderer.invoke('get-vgm-data')
+  getVGMDataList: () => ipcRenderer.invoke('get-vgm-data-list'),
+  clickBtn: (channel, data) => ipcRenderer.send(channel, data)
 });

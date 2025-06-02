@@ -5,25 +5,31 @@ const path = require('node:path');
 
 const url = "https://www.dadaex.cn/api/seaOrder/getKmtcOrder";
 
-async function changeVgmStatus(vgmData) {
-  const vgmIds = vgmData.map(vgm => vgm.id);
-  const payload = {
-    soid: vgmData[0].soid,
-    id: vgmIds
-  }
+async function changeVgmStatus(blNo) {
   try {
-    const response = await fetch('https://www.dadaex.cn/api/seaOrder/changeVgmStatus', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload),
-    });
+    const response = await fetch(`${url}?blNo=${blNo}`);
     const data = await response.json();
-    if (data.status === 0) {
-      throw new Error('Failed to change VGM status: ' + data.message);
+    if (data.status === 1 && data.data.length > 0) {
+      const vgmData = data.data[0].sea_order.containner_vgms;
+      const vgmIds = vgmData.map(vgm => vgm.id);
+      const payload = {
+        soid: vgmData[0].soid,
+        id: vgmIds
+      }
+      const response = await fetch('https://www.dadaex.cn/api/seaOrder/changeVgmStatus', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload),
+      });
+      const dataChange = await response.json();
+      if (dataChange.status === 0) {
+        throw new Error('Failed to change VGM status: ' + dataChange.message);
+      }
+      return true;
     }
-    return true;
+    return false;
   } catch (error) {
     console.error('Error changing VGM status:', error);
     throw new Error('Failed to change VGM status');
@@ -117,25 +123,26 @@ async function inputVGM(blNo, filePath) {
     await searchBooking(window, blNo);
     await delay(1000);
 
-    const vgmData = await getVGMData(blNo, filePath);
-    if (!vgmData) {
-      isWindowClose = true;
-      throw new Error('VGM data not found');
-    }
     // check if VGM is complete
     const isComplete = await checkVGMComplete(window);
     if (isComplete) {
-      await changeVgmStatus(vgmData);
-      // await changeStatus({
-      //   blNo,
-      //   vdstatus: 1
-      // });
+      await changeVgmStatus(blNo);
+      await changeStatus({
+        blNo,
+        vdstatus: 1
+      });
       await showToast(window, `${blNo}: VGM is complete`, 'success');
       await delay(2000);
-      isWindowClose = true;
+      window.close();
       return;
     }
 
+    const vgmData = await getVGMData(blNo, filePath);
+    if (!vgmData) {
+      await delay(2000);
+      window.close();
+      throw new Error('VGM data not found');
+    }
 
     await executeAction({ type: 'html-click-2', selector: 'a.link', text: 'Input VGM'}, 1000, window);
 
@@ -157,13 +164,13 @@ async function inputVGM(blNo, filePath) {
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
     // change VGM status
     await showToast(window, 'VGM data has been input successfully!', 'success');
-    await changeVgmStatus(vgmData);
+    await changeVgmStatus(blNo);
     await changeStatus({
       blNo,
       vdstatus: 1
     });
-    await delay(1000);
-    isWindowClose = true;
+    await delay(2000);
+    window.close();
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting VGM data: ' + '${error.message}', 'error');

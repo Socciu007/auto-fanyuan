@@ -1,6 +1,6 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus } = require('./utils');
 const XLSX = require('xlsx');
-const { BrowserWindow, dialog } = require('electron');
+const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
 
 function normalizeChineseSpecialChars(str) {
@@ -351,7 +351,7 @@ async function getSIData(blNo) {
         weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
         amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
         volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-        hscode: order.goods[0].hscode?.replace(/[.,]/g, '').trim().slice(0, 6),
+        hscode: order.goods[0].hscode?.replace(/\D/g, '').trim().slice(0, 6),
         unit: order.goods[0].unit,
       }
       let shantou = order.goods.map(good => good.shantou).join('\n');
@@ -373,8 +373,8 @@ async function getSIData(blNo) {
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
       siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-
-      siData.tax = order.dutyNumber?.trim()?.split(':')?.length > 1 ? order.dutyNumber?.trim()?.split(':')[1] : order.dutyNumber?.trim()?.split(':')[0];
+      console.log('order.dutyNumber: ', order.dutyNumber);
+      siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
       if(order.purposePortalias?.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -447,6 +447,8 @@ async function inputSIData(blNo) {
     if (!siData) {
       throw new Error('SI data not found');
     }
+    // console.log('TAX: ', siData.tax);
+    // return;
 
     const gotoSIInterface = [
       { type: 'html-click-2', selector: 'a', text: blNo.slice(4)},
@@ -609,16 +611,43 @@ async function inputSIData(blNo) {
       }
     }
 
-    const confirmSave = await dialog.showMessageBox({
+    const confirmSave = await dialog.showMessageBox(window, {
       type: 'question',
       buttons: ['Yes', 'No'],
       defaultId: 1,
       title: 'Confirm Submit',
-      message: 'Are you sure to submit SI data?'
+      message: 'Are you sure to submit SI data?',
+      modal: true
     });
     console.log('confirmSave: ', confirmSave);
     if (confirmSave.response === 1) {
       await showToast(window, `${blNo}: The SI data has been cancelled!`, 'warning');
+      // wait for user to click Save
+      const clickedBtnPromise = new Promise((resolve) => {
+        ipcMain.once('user-clicked-btn', () => {
+          resolve(true);
+        });
+      });
+    
+      await window.webContents.executeJavaScript(`
+        const targetBtn = document.querySelector('#e-alert-set1-btn1');
+        if (targetBtn) {
+          targetBtn.addEventListener('click', () => {
+            window.electronAPI.clickBtn('user-clicked-btn');
+          });
+        }
+      `);
+    
+      console.log('Waiting for user to click Save...');
+      await clickedBtnPromise;
+      console.log('User clicked Save...');
+      await changeStatus({
+        blNo,
+        tdstatus: 1
+      });
+      await showToast(window, `${blNo}: SI data has been saved!`, 'success');
+      await delay(2000);
+      window.close();
       return;
     }
 
@@ -631,7 +660,7 @@ async function inputSIData(blNo) {
       blNo,
       tdstatus: 1
     });
-    await showToast(window, `${blNo}: SI data has been input successfully!`, 'success');
+    await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
     window.close();
     return;
@@ -724,7 +753,7 @@ async function getSIDatas() {
           weight: order.goods.reduce((sum, good) => sum + parseFloat(good.weight || 0), 0).toString(),
           amount: order.goods.reduce((sum, good) => sum + parseFloat(good.amount || 0), 0).toString(),
           volume: order.goods.reduce((sum, good) => sum + parseFloat(good.volume || 0), 0).toString(),
-          hscode: order.goods[0].hscode?.replace(/[.,]/g, '').trim().slice(0, 6),
+          hscode: order.goods[0].hscode?.replace(/\D/g, '').trim().slice(0, 6),
           unit: order.goods[0].unit.trim(),
         }
         let shantou = order.goods.map(good => good.shantou).join('\n');
@@ -746,7 +775,7 @@ async function getSIDatas() {
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
         siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-        siData.tax = order.dutyNumber?.trim()?.split(':')?.length > 1 ? order.dutyNumber?.trim()?.split(':')[1] : order.dutyNumber?.trim()?.split(':')[0];
+        siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
