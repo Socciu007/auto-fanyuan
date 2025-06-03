@@ -850,7 +850,7 @@ async function playAllActions(order) {
                     document.querySelectorAll(".button.blue.sh")[1].click()
                 `);
                 await new Promise(resolve => setTimeout(resolve, 1000));
-                const imdgSeq = await getSEQbyUnno("2735","8","III","POLYAMINES, LIQUID, CORROSIVE, N.O.S.");
+                const imdgSeq = await getSEQbyUnno("2735", "8", "III", "POLYAMINES, LIQUID, CORROSIVE, N.O.S.");
                 console.log(imdgSeq);
                 await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: "technicalName" }, 1000, bookingWindow);
                 await bookingWindow.webContents.executeJavaScript(`
@@ -860,6 +860,20 @@ async function playAllActions(order) {
                 await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: "01" }, 500, bookingWindow);
                 await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: "01" }, 500, bookingWindow);
                 await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: "01" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: "F" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: "S" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1_0', content: "80" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1_0', content: "1A1" }, 500, bookingWindow);
+                if (false) {
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "80" }, 500, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "GLS" }, 500, bookingWindow);
+                } else {
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "-" }, 500, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "0" }, 500, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1_0', content: "BIN" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1_0', content: "123456" }, 500, bookingWindow);
+                
             }
 
             //write santou
@@ -961,8 +975,7 @@ async function playAllActions(order) {
 
                     const cleanup = () => {
                         abortController.abort();
-                        cle
-                        arInterval(countdownInterval);
+                        clearInterval(countdownInterval);
                     };
 
                     bookingWindow.on('closed', cleanup);
@@ -1069,6 +1082,7 @@ async function playAllActions(order) {
             console.log(order.specialRemark);
             let sameRoute = null;
             if (order.endPort === "PORT KELANG") {
+                console.log("get same route" + order.routeCode);
                 sameRoute = await getSameRouteKMTC(order.startPort, order.endPort, order.routeCode, order.endPortPier);
                 console.log(sameRoute);
             } else {
