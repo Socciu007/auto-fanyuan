@@ -286,6 +286,11 @@ function getCTypeCount(containers, amount, unit) {
   return Object.values(result).join('\n')+ `\n${amount}${unit}`;
 }
 
+function extractTax(str) {
+  const matches = str.match(/[^a-zA-Z0-9]([a-zA-Z0-9]+)$/)
+  return matches ? matches[matches.length - 1].trim() : null;
+}
+
 async function getSIData(blNo) {
   try {
     let siData = {
@@ -373,8 +378,7 @@ async function getSIData(blNo) {
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
       siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-      console.log('order.dutyNumber: ', order.dutyNumber);
-      siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
+      siData.tax = extractTax(order.dutyNumber) || order.dutyNumber?.trim();
       if(order.purposePortalias?.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -388,7 +392,9 @@ async function getSIData(blNo) {
         }
         if (order.tdRemark) {
           if (order.tdRemark.includes('货值')) {
+            console.log('order.tdRemark: ', order.tdRemark);
             const match = order.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
+            console.log('match: ', 'RMB:100'.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i));
             if (match) {
               siData.currency = match[1].toUpperCase();
               siData.value = match[2].replace(/\.?0+$/, '');
@@ -405,6 +411,7 @@ async function getSIData(blNo) {
 }
 
 async function inputSIData(blNo) {
+
   let isWindowClose = false;
   let window = new BrowserWindow({
     width: 1500,
@@ -447,8 +454,6 @@ async function inputSIData(blNo) {
     if (!siData) {
       throw new Error('SI data not found');
     }
-    // console.log('TAX: ', siData.tax);
-    // return;
 
     const gotoSIInterface = [
       { type: 'html-click-2', selector: 'a', text: blNo.slice(4)},
@@ -775,7 +780,7 @@ async function getSIDatas() {
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
         siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-        siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
+        siData.tax = extractTax(order.dutyNumber) || '';
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
