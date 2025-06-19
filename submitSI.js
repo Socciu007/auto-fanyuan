@@ -1,55 +1,8 @@
-const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus } = require('./utils');
+const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters } = require('./utils');
 const XLSX = require('xlsx');
 const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
 
-function normalizeChineseSpecialChars(str) {
-  return str
-     // Replace special spaces with normal space
-     .replace(/[\u00A0\u1680\u180E\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, ' ')
-     // Replace fullwidth colon ：→ :
-     .replace(/\uFF1A/g, ':')
-     // Replace fullwidth comma ，→ ,
-     .replace(/\uFF0C/g, ',')
-     // Replace fullwidth period 。→ .
-     .replace(/\u3002/g, '.')
-     // Replace fullwidth semicolon ；→ ;
-     .replace(/\uFF1B/g, ';')
-     // Replace fullwidth question mark ？→ ?
-     .replace(/\uFF1F/g, '?')
-     // Replace fullwidth exclamation mark ！→ !
-     .replace(/\uFF01/g, '!')
-     // Replace fullwidth parentheses （ ）→ ( )
-     .replace(/\uFF08/g, '(')
-     .replace(/\uFF09/g, ')')
-     // Replace Chinese quotation marks “ ” « » 《 》 etc → "
-     .replace(/[\u201C\u201D\u300C\u300D\u00AB\u00BB\u300E\u300F\u300A\u300B]/g, '"')
-     // Replace Chinese single quotation marks ‘ ’ → '
-     .replace(/[\u2018\u2019\u3008\u3009]/g, "'")
-     // Normalize long dash-like characters to -
-     .replace(/[\u2013\u2014\u2015]/g, '-');
-}
-
-function replaceSpecialCharacters(obj) {
-  if (Array.isArray(obj)) {
-    for (let i = 0; i < obj.length; i++) {
-      if (typeof obj[i] === 'string') {
-        obj[i] = normalizeChineseSpecialChars(obj[i]);
-      } else if (typeof obj[i] === 'object' && obj[i] !== null) {
-        replaceSpecialCharacters(obj[i]);
-      }
-    }
-  } else {
-    for (let key in obj) {
-      if (typeof obj[key] === 'string') {
-        obj[key] = normalizeChineseSpecialChars(obj[key]);
-      } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-        replaceSpecialCharacters(obj[key]);
-      }
-    }
-  }
-  return obj;
-}
 
 function formatGoods(shantou, name) {
   let goods = [];
@@ -191,56 +144,6 @@ async function formatContact(contact, port, nameEnPort) {
   }
 }
 
-function combineAddress(mainAddress, additionalInfo) {
-  try {
-    // determine type from mainAddress
-    let type = '';
-    if (mainAddress.endsWith('**')) {
-      type = '**';
-    } else if (mainAddress.endsWith('***')) {
-      type = '***';
-    }
-
-    // process mainAddress - remove ** or *** at the end
-    const cleanMainAddress = mainAddress.replace(/\*+$/, '');
-
-    // split additionalInfo into parts
-    const sections = additionalInfo.split(/\*+/).map(part => part.trim());
-    
-    // get part info corresponding to type
-    let specificInfo = '';
-    if (type === '**' && sections[1]) {
-      specificInfo = sections[1];
-    } else if (type === '***' && sections[3]) {
-      // get lines until the first empty line
-      specificInfo = sections[3]
-        .split('\n')
-        .reduce((acc, line) => {
-          if (line.trim() === '' || acc.done) {
-            acc.done = true;
-            return acc;
-          }
-          acc.lines.push(line);
-          return acc;
-        }, { lines: [], done: false })
-        .lines
-        .join('\n');
-    }
-
-    // combine address
-    const result = [
-      cleanMainAddress,
-      specificInfo
-    ]
-      .filter(part => part)
-      .join('\n');
-
-    return result;
-  } catch (error) {
-    console.error('Error combining address:', error);
-    return null;
-  }
-}
 
 async function checkSIInConfirm(window) {
   const text = await executeAction({ type: 'get-text', selector: 'span.label2.red'}, 500, window);
