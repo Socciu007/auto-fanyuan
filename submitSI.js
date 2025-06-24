@@ -1,55 +1,8 @@
-const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus } = require('./utils');
+const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters } = require('./utils');
 const XLSX = require('xlsx');
 const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
 
-function normalizeChineseSpecialChars(str) {
-  return str
-     // Replace special spaces with normal space
-     .replace(/[\u00A0\u1680\u180E\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, ' ')
-     // Replace fullwidth colon ：→ :
-     .replace(/\uFF1A/g, ':')
-     // Replace fullwidth comma ，→ ,
-     .replace(/\uFF0C/g, ',')
-     // Replace fullwidth period 。→ .
-     .replace(/\u3002/g, '.')
-     // Replace fullwidth semicolon ；→ ;
-     .replace(/\uFF1B/g, ';')
-     // Replace fullwidth question mark ？→ ?
-     .replace(/\uFF1F/g, '?')
-     // Replace fullwidth exclamation mark ！→ !
-     .replace(/\uFF01/g, '!')
-     // Replace fullwidth parentheses （ ）→ ( )
-     .replace(/\uFF08/g, '(')
-     .replace(/\uFF09/g, ')')
-     // Replace Chinese quotation marks “ ” « » 《 》 etc → "
-     .replace(/[\u201C\u201D\u300C\u300D\u00AB\u00BB\u300E\u300F\u300A\u300B]/g, '"')
-     // Replace Chinese single quotation marks ‘ ’ → '
-     .replace(/[\u2018\u2019\u3008\u3009]/g, "'")
-     // Normalize long dash-like characters to -
-     .replace(/[\u2013\u2014\u2015]/g, '-');
-}
-
-function replaceSpecialCharacters(obj) {
-  if (Array.isArray(obj)) {
-    for (let i = 0; i < obj.length; i++) {
-      if (typeof obj[i] === 'string') {
-        obj[i] = normalizeChineseSpecialChars(obj[i]);
-      } else if (typeof obj[i] === 'object' && obj[i] !== null) {
-        replaceSpecialCharacters(obj[i]);
-      }
-    }
-  } else {
-    for (let key in obj) {
-      if (typeof obj[key] === 'string') {
-        obj[key] = normalizeChineseSpecialChars(obj[key]);
-      } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-        replaceSpecialCharacters(obj[key]);
-      }
-    }
-  }
-  return obj;
-}
 
 function formatGoods(shantou, name) {
   let goods = [];
@@ -191,56 +144,6 @@ async function formatContact(contact, port, nameEnPort) {
   }
 }
 
-function combineAddress(mainAddress, additionalInfo) {
-  try {
-    // determine type from mainAddress
-    let type = '';
-    if (mainAddress.endsWith('**')) {
-      type = '**';
-    } else if (mainAddress.endsWith('***')) {
-      type = '***';
-    }
-
-    // process mainAddress - remove ** or *** at the end
-    const cleanMainAddress = mainAddress.replace(/\*+$/, '');
-
-    // split additionalInfo into parts
-    const sections = additionalInfo.split(/\*+/).map(part => part.trim());
-    
-    // get part info corresponding to type
-    let specificInfo = '';
-    if (type === '**' && sections[1]) {
-      specificInfo = sections[1];
-    } else if (type === '***' && sections[3]) {
-      // get lines until the first empty line
-      specificInfo = sections[3]
-        .split('\n')
-        .reduce((acc, line) => {
-          if (line.trim() === '' || acc.done) {
-            acc.done = true;
-            return acc;
-          }
-          acc.lines.push(line);
-          return acc;
-        }, { lines: [], done: false })
-        .lines
-        .join('\n');
-    }
-
-    // combine address
-    const result = [
-      cleanMainAddress,
-      specificInfo
-    ]
-      .filter(part => part)
-      .join('\n');
-
-    return result;
-  } catch (error) {
-    console.error('Error combining address:', error);
-    return null;
-  }
-}
 
 async function checkSIInConfirm(window) {
   const text = await executeAction({ type: 'get-text', selector: 'span.label2.red'}, 500, window);
@@ -284,6 +187,11 @@ function getCTypeCount(containers, amount, unit) {
     result[key] = `${count}X${cTypeDirt[key]}`;
   }
   return Object.values(result).join('\n')+ `\n${amount}${unit}`;
+}
+
+function extractTax(str) {
+  const matches = str.match(/[^a-zA-Z0-9]([a-zA-Z0-9]+)$/)
+  return matches ? matches[matches.length - 1].trim() : null;
 }
 
 async function getSIData(blNo) {
@@ -373,8 +281,7 @@ async function getSIData(blNo) {
       siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
       siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-      console.log('order.dutyNumber: ', order.dutyNumber);
-      siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
+      siData.tax = extractTax(order.dutyNumber) || order.dutyNumber?.trim();
       if(order.purposePortalias?.includes('INDIA')) {
         const sh = combineAddress(siData.shContact.address, siData.name);
         siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
@@ -388,7 +295,9 @@ async function getSIData(blNo) {
         }
         if (order.tdRemark) {
           if (order.tdRemark.includes('货值')) {
+            console.log('order.tdRemark: ', order.tdRemark);
             const match = order.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
+            console.log('match: ', 'RMB:100'.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i));
             if (match) {
               siData.currency = match[1].toUpperCase();
               siData.value = match[2].replace(/\.?0+$/, '');
@@ -405,6 +314,7 @@ async function getSIData(blNo) {
 }
 
 async function inputSIData(blNo) {
+
   let isWindowClose = false;
   let window = new BrowserWindow({
     width: 1500,
@@ -447,8 +357,6 @@ async function inputSIData(blNo) {
     if (!siData) {
       throw new Error('SI data not found');
     }
-    // console.log('TAX: ', siData.tax);
-    // return;
 
     const gotoSIInterface = [
       { type: 'html-click-2', selector: 'a', text: blNo.slice(4)},
@@ -775,7 +683,7 @@ async function getSIDatas() {
         siData.uploadPortsea.uploadPortalias = order.uploadPortalias || '';
         siData.uploadPortsea.code = order.uploadPortsea?.code || '';
 
-        siData.tax = order.dutyNumber?.replace(/^[^\d]*/, '') || '';
+        siData.tax = extractTax(order.dutyNumber) || '';
         if(order.purposePortalias.includes('INDIA')) {
           const sh = combineAddress(siData.shContact.address, siData.name);
           siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);

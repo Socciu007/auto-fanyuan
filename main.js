@@ -35,7 +35,7 @@ function createWindow() {
     }
   })
   // and load the index.html of the app.
-  mainWindow.loadFile('index.html')
+  mainWindow.loadFile('index-test.html')
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 }
@@ -231,18 +231,12 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, blNo) => {
-  const url = "https://e-sinotrans.sinotrans.com/loginservices2/";
-  const window = await createWebWindow(url);
-
-  await delay(3000);
-  await loginAgency(window);
-  await delay(3000);
-  await goToManifest(window);
-
-  await new Promise(resolve => {
-    window.webContents.once('did-finish-load', resolve);
-  });
+ipcMain.handle('manifest', async (event, ebNo, ladingNub) => {
+  try {
+    await goToManifest(ebNo, ladingNub);
+  } catch (error) {
+    console.error('Error in manifest:', error);
+  }
 });
 
 ipcMain.handle('swb', async (event, blNo) => {

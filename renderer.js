@@ -172,10 +172,11 @@ async function submitSI(blNo) {
 }
 
 async function manifest() {
-  const blNo = document.getElementById('blNo').value;
+  const ebNo = document.getElementById('ebNo').value;
+  const ladingNub = document.getElementById('ladingNub').value;
 
   try {
-    await window.electronAPI.manifest(blNo);
+    await window.electronAPI.manifest(ebNo, ladingNub);
   } catch (error) {
     alert('Error: ' + error.message);
   }
@@ -326,6 +327,57 @@ async function renderVGM() {
     console.error('Error rendering VGM:', error);
     const table = document.getElementById('vgmList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+  }
+}
+
+async function searchEbNo() {
+  const ebNo = document.getElementById('ebNo').value.trim();
+  const select = document.getElementById('ladingNub');
+
+  // Reset select options
+  select.innerHTML = '<option value=""></option>';
+
+  if (!ebNo) {
+      alert('Please enter EB No to search.');
+      return;
+  }
+
+  try {
+      const response = await fetch(`http://localhost:3001/vn/seaOrder/getLadingNub?ebNo=${ebNo}`);
+      console.log(response);
+      if (!response.ok) throw new Error('API error');
+
+      const results = await response.json();
+      const dataArray = JSON.parse(results.data.ladingNub);
+      let data = [];
+      data.push({
+        id: results.data.blNo,
+        text: results.data.blNo
+      });
+      data.push(
+        ...dataArray.map(item => ({
+        id: item,
+        text: item
+      })));
+      console.log(data);
+
+      if (data.length === 0) {
+        const opt = document.createElement('option');
+        opt.text = 'No result found';
+        opt.disabled = true;
+        select.appendChild(opt);
+      } else {
+        select.innerHTML = '<option value="">-- Select --</option>';
+        data.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.text = item.text;
+            select.appendChild(opt);
+        });
+      }
+  } catch (error) {
+      console.error('Search error:', error);
+      alert('Failed to fetch EB results.');
   }
 }
 
