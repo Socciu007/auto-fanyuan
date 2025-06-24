@@ -450,6 +450,31 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
     });
 }
 
+async function waitUploadFile(timeout = 60000, bookingWindow) {
+    return new Promise((resolve, reject) => {
+        const startTime = Date.now();
+        const checkInterval = setInterval(async () => {
+            try {
+                const isVisible = await bookingWindow.webContents.executeJavaScript(`
+                    !!document.getElementById('DEXT_fiVe_UP_ly_wrapper') && document.getElementById('DEXT_fiVe_UP_ly_wrapper').style.display !== 'none'
+                `);
+
+                if (!isVisible) {
+                    clearInterval(checkInterval);
+                    resolve();
+                    console.log("Upload dialog disappeared");
+                } else if (Date.now() - startTime > timeout) {
+                    clearInterval(checkInterval);
+                    reject(new Error('Timeout waiting for upload dialog to disappear'));
+                }
+            } catch (error) {
+                clearInterval(checkInterval);
+                reject(error);
+            }
+        }, 500);
+    });
+}
+
 async function cutText(text, maxLength = 50) {
     const removeNewLine = text.replace(/\n/g, '').replace(/\s+/g, ' ');
     const cleanText = removeNewLine.replace(/^#\d{10}\s+/, '');
@@ -506,6 +531,23 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
     }
 }
 
+async function getFilesKMTC(orderNo) {
+    try {
+        const response = await axios.get(`http://localhost:3001/seaOrder/getSimpleFile?oid=${orderNo}`);
+        console.log(response.data.data);
+        const files = response.data.data.map(file => ({
+            name: file.name,
+            fileType: file.fileType,
+            type: 'application/octet-stream',
+            base64: file.base64
+          }));
+        return files;
+    } catch (error) {
+        console.error('Error fetching files KMTC:', error);
+        return null;
+    }
+}
+
 async function changeBlNo(ebNo, blNo) {
     try {
         const response = await axios.post('https://www.dadaex.cn/api/seaOrder/updateBlNo', {
@@ -526,7 +568,13 @@ async function changeBlNo(ebNo, blNo) {
 }
 
 async function playAllActions(order) {
-    order.cargoType = 2;
+    const files = await getFilesKMTC(57742);
+    //order.cargoType = 2;
+    const array = [
+        { casNo: "68937417", ratio: 95 },
+        { casNo: "7732185", ratio: 1 },
+        { casNo: "1223123", ratio: 4 }
+    ];
     const actionDelay = 500;
     console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
     let monthBooking = null;
@@ -539,6 +587,10 @@ async function playAllActions(order) {
     }
 
     if (monthBooking === null) {
+        return;
+    }
+    const imdgSeq = await getSEQbyUnno("2735", "8", "III", "POLYAMINES, LIQUID, CORROSIVE, N.O.S.");
+    if (!imdgSeq) {
         return;
     }
 
@@ -844,22 +896,65 @@ async function playAllActions(order) {
                     }
                 `);
                 await new Promise(resolve => setTimeout(resolve, actionDelay));
-                await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 1000, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#unno', content: "2735" }, 1000, bookingWindow);
+                await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#unno', content: "2735" }, 500, bookingWindow);
                 await bookingWindow.webContents.executeJavaScript(`
                     document.querySelectorAll(".button.blue.sh")[1].click()
                 `);
                 await new Promise(resolve => setTimeout(resolve, 1000));
-                const imdgSeq = await getSEQbyUnno("2735","8","III","POLYAMINES, LIQUID, CORROSIVE, N.O.S.");
-                console.log(imdgSeq);
-                await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: "technicalName" }, 1000, bookingWindow);
+                
+                await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: "technicalName" }, 500, bookingWindow);
                 await bookingWindow.webContents.executeJavaScript(`
                     document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
                 `);
-                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 500, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: "01" }, 500, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: "01" }, 500, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: "01" }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: "60" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: "100" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: "100" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: "F" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: "S" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1_0', content: "80" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1_0', content: "1A1" }, 500, bookingWindow);
+                if (false) {
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "80" }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "GLS" }, 500, bookingWindow);
+                } else {
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "-" }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "0" }, 500, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1_0', content: "BIN" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1_0', content: "123456" }, 200, bookingWindow);
+                for (let i = 0; i < array.length; i++) {
+                    await executeAction({ type: 'html-input-blur', selector: '#casNo_0_' + i, content: array[i].casNo }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#rto_0_' + i, content: array[i].ratio.toString() }, 200, bookingWindow);
+                    if (i < array.length - 1) {
+                        await bookingWindow.webContents.executeJavaScript(`
+                            document.getElementsByClassName('tbl_icon plus')[2].click()
+                        `)
+                    }
+                } 
+                await executeAction({ type: 'html-click', selector: '.button.sm.gray.file' }, 500, bookingWindow);
+                await executeAction({ type: 'get-file-input', files: files}, 500, bookingWindow);
+                await waitUploadFile(60000, bookingWindow);
+                for (let i = 0; i < files.length; i++) {
+                    await bookingWindow.webContents.executeJavaScript(`
+                    (async () => {
+                        const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
+                        const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
+                        const select = fileIframeDocument.querySelectorAll('select[style="width: 99%; height: 15px;"]')[${i}];
+                        if(${files[i].fileType.id} === 1) {
+                            select.value = "01";
+                            select.dispatchEvent(new Event('input', { bubbles: true }));
+                            select.dispatchEvent(new Event('blur', { bubbles: true }));
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                            const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+                            select.dispatchEvent(evt);
+                            select.click();
+                        }
+                    })()
+                    `);
+                }
+                await executeAction({ type: 'html-click', selector: '.layer_close' }, 500, bookingWindow);
             }
 
             //write santou
@@ -961,8 +1056,7 @@ async function playAllActions(order) {
 
                     const cleanup = () => {
                         abortController.abort();
-                        cle
-                        arInterval(countdownInterval);
+                        clearInterval(countdownInterval);
                     };
 
                     bookingWindow.on('closed', cleanup);
@@ -1069,6 +1163,7 @@ async function playAllActions(order) {
             console.log(order.specialRemark);
             let sameRoute = null;
             if (order.endPort === "PORT KELANG") {
+                console.log("get same route" + order.routeCode);
                 sameRoute = await getSameRouteKMTC(order.startPort, order.endPort, order.routeCode, order.endPortPier);
                 console.log(sameRoute);
             } else {
@@ -1466,7 +1561,7 @@ async function changeOrder(blNo) {
                 await waitForLoadingToDisappear(60000, changeWindow);
                 //select port
                 await changeWindow.webContents.executeJavaScript(`
-                        let      = document.querySelectorAll("#autocomplete-form-input")[1];
+                        let startPortInput = document.querySelectorAll("#autocomplete-form-input")[1];
                         startPortInput.value = "${order.startPort}";
                         startPortInput.dispatchEvent(new Event('input', { bubbles: true }));
                         setTimeout(() => {
@@ -1489,26 +1584,26 @@ async function changeOrder(blNo) {
                 await waitForLoadingToDisappear(60000, changeWindow);
                 //select end port
                 await changeWindow.webContents.executeJavaScript(`
-                        let endPortInput = document.querySelectorAll("#autocomplete-form-input")[2];
-                        endPortInput.value = "${portMapping(order.endPort, order.endPortPier)}";
-                        endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        setTimeout(() => {
-                        let keyboardEvent = new KeyboardEvent("keydown", {
-                            key: "ArrowDown",
-                            bubbles: true,
-                            cancelable: true,
-                        });
-                        endPortInput.dispatchEvent(keyboardEvent);
-                        }, 2000);
-                        setTimeout(() => {
-                        let enterEvent = new KeyboardEvent("keydown", {
-                            key: "Enter",
-                            bubbles: true,
-                            cancelable: true,
-                        });
-                        endPortInput.dispatchEvent(enterEvent);
-                        }, 1000);
-                    `)
+                    let endPortInput = document.querySelectorAll("#autocomplete-form-input")[2];
+                    endPortInput.value = "${portMapping(order.endPort, order.endPortPier)}";
+                    endPortInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    setTimeout(() => {
+                    let keyboardEvent = new KeyboardEvent("keydown", {
+                        key: "ArrowDown",
+                        bubbles: true,
+                        cancelable: true,
+                    });
+                    endPortInput.dispatchEvent(keyboardEvent);
+                    }, 2000);
+                    setTimeout(() => {
+                    let enterEvent = new KeyboardEvent("keydown", {
+                        key: "Enter",
+                        bubbles: true,
+                        cancelable: true,
+                    });
+                    endPortInput.dispatchEvent(enterEvent);
+                    }, 1000);
+                `)
                 //select vessel
                 await new Promise(resolve => setTimeout(resolve, 3000));
                 await changeWindow.webContents.executeJavaScript(`

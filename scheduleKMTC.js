@@ -155,10 +155,45 @@ async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
     }
 }
 
+const routeOperators = {
+    'XIA_YAN': {
+        routes: ['KCM3', 'KCM4', 'KCM', 'KMSK/S', 'FEM/S']
+    },
+    'GRACE_LI': {
+        routes: ['CKI/N', 'FEM/N', 'INS', 'ISS1', 'ISS2']
+    },
+    'ADA_SHEN': {
+        routes: ['AIM2', 'AIS3', 'AIS4', 'FME', 'FME2', 'GCS']
+    },
+    'BONNIE_ZHAO': {
+        routes: ['CH1', 'CHINA1', 'CKI/S', 'CVI', 'EAX', 'KSH']
+    },
+    'LYDIA_SHEN': {
+        routes: ['ANX', 'CHT', 'CVT', 'KTX', 'VTX', 'VTX3']
+    }
+};
+
+function mapRouteCode(rteCd) {
+    const routeMapping = {
+        'CHINA1': 'CH1'
+    };
+    return routeMapping[rteCd] || rteCd;
+}
+
 async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
     const currentDate = moment();
     const months = [];
     try {
+        const mappedRteCd = mapRouteCode(rteCd);
+
+        let relatedRoutes = [];
+        for (const [key, value] of Object.entries(routeOperators)) {
+            if (value.routes.includes(mappedRteCd)) {
+                relatedRoutes = value.routes;
+                break;
+            }
+        }
+
         for (let i = 0; i < 3; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
             const formattedMonth = monthDate.format('MM');
@@ -173,12 +208,15 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
             }
 
             const matchingSchedule = schedules.find(schedule =>
-                rteCd.includes(schedule.rteCd) &&
+                relatedRoutes.includes(schedule.rteCd) &&
                 schedule.bkgClose === 'N'
             );
 
             if (matchingSchedule) {
-                return matchingSchedule;
+                return {
+                    ...matchingSchedule,
+                    relatedRoutes: relatedRoutes
+                };
             }
         }
 
