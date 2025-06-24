@@ -72,8 +72,8 @@ function unitCode(unit) {
         "RACKS": "RK",
         "ROLLS": "71",
         //"ISOTANKS": "",
-        //"IBC": "",
         "INTERMEDIATE BULK CONTAINER": "IB",
+        "IBC": "IB",
         "SACKS": "73",
         "SET": "ST",
         "SETS": "SY",
@@ -219,7 +219,6 @@ async function getOrderKMTC(ebNo) {
 
 async function getOrderKMTCbyBLNo(blNo) {
     try {
-        //const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1');
         const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?blNo=${blNo}`);
         if (response.data.data.length === 0) {
             return null;
@@ -384,7 +383,6 @@ ipcMain.handle('minimize-window', () => {
 async function checkDateforBooking(vessel, voyage, cargoType) {
     try {
         const response = await axios.get(`https://www.dadaex.cn/api/vn/kmtc/getBookingKMTC`);
-        // Kiểm tra xem response.data.data có tồn tại và là một mảng không
         if (!response.data.data?.data || !Array.isArray(response.data.data?.data)) {
             console.error('Invalid data format received:', response.data.data?.data);
             return null;
@@ -568,8 +566,16 @@ async function changeBlNo(ebNo, blNo) {
 }
 
 async function playAllActions(order) {
-    const files = await getFilesKMTC(57742);
-    //order.cargoType = 2;
+    order.cargoType = 2;
+    let files = null;
+    if(order.cargoType !== false){
+        files = await getFilesKMTC(57742);
+        if(files.length === 0){
+            console.log("No files");
+            return;
+        }
+    }
+    
     const array = [
         { casNo: "68937417", ratio: 95 },
         { casNo: "7732185", ratio: 1 },
@@ -1156,11 +1162,9 @@ async function playAllActions(order) {
 
         } else if (color === 'rgb(220, 88, 78)') {
             console.log("vessel closed");
-            // await wcf.sendTxt( order.ebNo + " Order is closed","26883223426@chatroom");
             await showToast(bookingWindow, 'Vessel closed', 'info');
-            // await sendEmailfullOrder(order);
-            //
             console.log(order.specialRemark);
+            console.log(order.routeCode);
             let sameRoute = null;
             if (order.endPort === "PORT KELANG") {
                 console.log("get same route" + order.routeCode);

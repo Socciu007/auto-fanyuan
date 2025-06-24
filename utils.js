@@ -1,6 +1,8 @@
 const robot = require('robotjs');
 const { clipboard } = require('electron');
 const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -1303,6 +1305,50 @@ async function executeAction(action, delayTime, window = null) {
       break;
     case 'enter':
       robot.keyTap('enter');
+      break;
+    case 'get-file-input':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      console.log('get-file-input: ', action.filePaths);
+      const files = action.files;
+      const fileArray = files.map((file) => {
+        const base64 = file.base64;
+        const name = file.name;
+        const type = 'application/octet-stream';
+        return { base64, name, type };
+      });
+      await window.webContents.executeJavaScript(`
+        (async () => {
+          try {
+            const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
+            if (!fileIframe) return false;
+
+            const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
+            const fileInput = fileIframeDocument.querySelector('input[type="file"]');
+            if (!fileInput) return false;
+            const fileArray = ${JSON.stringify(fileArray)};
+            const dt = new DataTransfer();
+            for (const file of fileArray) {
+              const byteString = atob(file.base64);
+              const byteArray = new Uint8Array(byteString.length);
+              for (let i = 0; i < byteString.length; i++) {
+                byteArray[i] = byteString.charCodeAt(i);
+              }
+              const blob = new Blob([byteArray], { type: file.type });
+              const f = new File([blob], file.name, { type: file.type });
+              dt.items.add(f);
+            }
+            fileInput.files = dt.files;
+            fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          } catch (err) {
+            console.error('Upload error:', err);
+            return false;
+          }
+        })()
+      `);
+      console.log('get-file-input: ', fileArray.map(e => e.name));
       break;
     default:
       break;
