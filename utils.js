@@ -822,7 +822,7 @@ async function executeAction(action, delayTime, window = null) {
                 });
                 console.log('input-element-in-iframe: ', element);
                 // Thực hiện các thao tác với element
-                element.value = '${action.content || ''}';
+                element.value = ${JSON.stringify(action.content || '')};
                 element.dispatchEvent(new Event('input', { bubbles: true }));
                 element.dispatchEvent(new Event('blur', { bubbles: true }));
                 element.dispatchEvent(new Event('change', { bubbles: true }));
@@ -853,9 +853,13 @@ async function executeAction(action, delayTime, window = null) {
               try {
                 const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
                 if(${JSON.stringify(action.text)}) {
-                  const element = iframeDoc.querySelector(selector);
-                  if(element && element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
-                    return element;
+                  const element = iframeDoc.querySelectorAll(selector);
+                  if(element && element.length > 0) {
+                    for(const item of element) {
+                      if(item.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                        return item;
+                      }
+                    }
                   } else {
                     return null;
                   }
@@ -871,6 +875,7 @@ async function executeAction(action, delayTime, window = null) {
             function findElementInAllIframes(selector) {
               // Tìm trong document chính trước
               let element = document.querySelector(selector);
+              console.log('element in document main: ', element);
               if (element) {
                 if(${JSON.stringify(action.text)}) {
                   if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
@@ -901,6 +906,7 @@ async function executeAction(action, delayTime, window = null) {
       
             try {
               const { element, iframe } = findElementInAllIframes('${action.selector}');
+              console.log('element: ', element, iframe);
               if (element) {
                 // Scroll iframe vào view nếu có
                 if (iframe) {
@@ -925,7 +931,11 @@ async function executeAction(action, delayTime, window = null) {
                   }, 1000);
                   element.click();
                 } else if (${action.dblclick}) {
-                  element.dispatchEvent(new Event('dblclick', { bubbles: true }));
+                  element.dispatchEvent(new MouseEvent('dblclick', {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window
+                  }));
                 } else {
                   element.click();
                 }
@@ -1138,7 +1148,7 @@ async function executeAction(action, delayTime, window = null) {
       console.log('click-cell-in-iframe', action.selector);
       await delay(delayTime);
       break;
-    case 'find-element-in-iframe':
+    case 'find-element-and-input-in-iframe':
       if (!window) {
         throw new Error('WebWindow is not created');
       }
@@ -1213,7 +1223,7 @@ async function executeAction(action, delayTime, window = null) {
                   block: 'center',
                   inline: 'nearest'
                 });
-                console.log('find-element-in-iframe: ', element, element.innerText);
+                console.log('find-element-and-input-in-iframe: ', element, element.innerText);
                 // Thực hiện các thao tác với element
                 element.value = '${action.content || ''}';
                 element.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1238,7 +1248,7 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-        console.log('click-in-iframe', action.selector);
+        console.log('find-element-and-input-in-iframe', action.selector);
         await delay(delayTime);
         break;
     case 'search-tag-same-level':
@@ -1301,6 +1311,184 @@ async function executeAction(action, delayTime, window = null) {
         })
       `, true);
       console.log('add-value-all-element: ', action.selectorParent, action.selectorChild, action.value);
+      await delay(delayTime);
+      break;
+    case 'search-element-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const searchResult = await window.webContents.executeJavaScript(`
+        (async () => {
+          function findElementInIframe(iframe, selector) {
+            try {
+              const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+              if(${JSON.stringify(action.text)}) {
+                const element = iframeDoc.querySelector(selector);
+                if(element && element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                  return element;
+                } else {
+                  return null;
+                }
+              } else {
+                return iframeDoc.querySelector(selector);
+              }
+            } catch (err) {
+              console.error('Error accessing iframe:', err);
+              return null;
+            }
+          }
+    
+          function findElementInAllIframes(selector) {
+            // Tìm trong document chính trước
+            let element = document.querySelector(selector);
+            if (element) {
+              if(${JSON.stringify(action.text)}) {
+                if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
+                  return { element, iframe: null };
+                }
+              }
+              return { element, iframe: null };
+            }
+            // Tìm trong các iframe cấp 1
+            const iframes = document.getElementsByTagName('iframe');
+            for (const iframe of iframes) {
+              const found = findElementInIframe(iframe, selector);
+              if (found) return { element: found, iframe };
+    
+              // Tìm trong các iframe lồng nhau (cấp 2)
+              try {
+                const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                for (const nestedIframe of nestedIframes) {
+                  const nestedFound = findElementInIframe(nestedIframe, selector);
+                  if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
+                }
+              } catch (err) {
+                console.error('Error accessing nested iframes:', err);
+              }
+            }
+          }
+    
+          try {
+            const { element, iframe } = findElementInAllIframes('${action.selector}');
+            console.log('element: ', element, iframe);
+            if (element) {
+              // Scroll iframe vào view nếu có
+              if (iframe) {
+                iframe.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+              }
+    
+              // Scroll element vào view và thực hiện thao tác
+              element.scrollIntoView({
+                behavior: 'auto',
+                block: 'center',
+                inline: 'nearest'
+              });
+              console.log('click-in-iframe: ', element, element.innerText);
+              return true;
+            } else {
+              console.error('Element not found in any iframe');
+              return false;
+            }
+          } catch (err) {
+            console.error('Script error:', err);
+            return false;
+          }
+        })()
+      `, true);
+      return searchResult;
+    case 'dblclick-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+
+      await window.webContents.executeJavaScript(`
+        new Promise(async (resolve) => {
+          function findElementInIframe(iframe, selector, expectedText) {
+            try {
+              const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+              const elements = iframeDoc.querySelectorAll(selector);
+              for (const el of elements) {
+                if (!expectedText || el.innerText.trim().toUpperCase() === expectedText.toUpperCase()) {
+                  return el;
+                }
+              }
+            } catch (err) {
+              console.error('Error accessing iframe:', err);
+            }
+            return null;
+          }
+    
+          function findElementInAllIframes(selector, expectedText) {
+            // Document chính
+            const elements = document.querySelectorAll(selector);
+            for (const el of elements) {
+              if (!expectedText || el.innerText.trim().toUpperCase() === expectedText.toUpperCase()) {
+                return { element: el, iframe: null };
+              }
+            }
+    
+            // Tìm trong iframe cấp 1 và nested
+            const iframes = document.getElementsByTagName('iframe');
+            for (const iframe of iframes) {
+              let found = findElementInIframe(iframe, selector, expectedText);
+              if (found) return { element: found, iframe };
+    
+              // Tìm iframe lồng nhau
+              try {
+                const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                for (const nested of nestedIframes) {
+                  const nestedFound = findElementInIframe(nested, selector, expectedText);
+                  if (nestedFound) return { element: nestedFound, iframe: nested };
+                }
+              } catch (err) {
+                console.error('Nested iframe access error:', err);
+              }
+            }
+    
+            return { element: null, iframe: null };
+          }
+    
+          try {
+            const expectedText = ${JSON.stringify(action.text)};
+            const selector = '${action.selector}';
+            const { element, iframe } = findElementInAllIframes(selector, expectedText);
+            console.log('Found element:', element, 'in iframe:', iframe);
+    
+            if (element) {
+              if (iframe) {
+                iframe.scrollIntoView({ behavior: 'auto', block: 'center' });
+              }
+    
+              element.scrollIntoView({ behavior: 'auto', block: 'center' });
+              let target = element;
+              const row = element.closest('.x-grid3-row') || element.parentElement?.closest('.x-grid3-row');
+              if (row) target = row;
+              console.log('target: ', target, element, row);
+              // const dblEvent = new MouseEvent('dblclick', {
+              //   bubbles: true,
+              //   cancelable: true,
+              //   view: window
+              // });
+              target.click();
+              // target.dispatchEvent(new Event('dblclick', { bubbles: true }));
+    
+              resolve(true);
+            } else {
+              console.error('Element not found in iframe');
+              resolve(false);
+            }
+          } catch (err) {
+            console.error('Execution error:', err);
+            resolve(false);
+          }
+        });
+      `);
+    
+      console.log('click-in-iframe', action.selector);
       await delay(delayTime);
       break;
     case 'enter':
@@ -1605,6 +1793,105 @@ async function addValueAllElement(selectorParent, selectorChild, value, window, 
   await delay(delayTime);
 }
 
+function normalizeChineseSpecialChars(str) {
+  return str
+     // Replace special spaces with normal space
+     .replace(/[\u00A0\u1680\u180E\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, ' ')
+     // Replace fullwidth colon ：→ :
+     .replace(/\uFF1A/g, ':')
+     // Replace fullwidth comma ，→ ,
+     .replace(/\uFF0C/g, ',')
+     // Replace fullwidth period 。→ .
+     .replace(/\u3002/g, '.')
+     // Replace fullwidth semicolon ；→ ;
+     .replace(/\uFF1B/g, ';')
+     // Replace fullwidth question mark ？→ ?
+     .replace(/\uFF1F/g, '?')
+     // Replace fullwidth exclamation mark ！→ !
+     .replace(/\uFF01/g, '!')
+     // Replace fullwidth parentheses （ ）→ ( )
+     .replace(/\uFF08/g, '(')
+     .replace(/\uFF09/g, ')')
+     // Replace Chinese quotation marks “ ” « » 《 》 etc → "
+     .replace(/[\u201C\u201D\u300C\u300D\u00AB\u00BB\u300E\u300F\u300A\u300B]/g, '"')
+     // Replace Chinese single quotation marks ‘ ’ → '
+     .replace(/[\u2018\u2019\u3008\u3009]/g, "'")
+     // Normalize long dash-like characters to -
+     .replace(/[\u2013\u2014\u2015]/g, '-');
+}
+
+async function replaceSpecialCharacters(obj) {
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) {
+      if (typeof obj[i] === 'string') {
+        obj[i] = normalizeChineseSpecialChars(obj[i]);
+      } else if (typeof obj[i] === 'object' && obj[i] !== null) {
+        replaceSpecialCharacters(obj[i]);
+      }
+    }
+  } else {
+    for (let key in obj) {
+      if (typeof obj[key] === 'string') {
+        obj[key] = normalizeChineseSpecialChars(obj[key]);
+      } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+        replaceSpecialCharacters(obj[key]);
+      }
+    }
+  }
+  return obj;
+}
+
+async function combineAddress(mainAddress, additionalInfo) {
+  try {
+    // determine type from mainAddress
+    let type = '';
+    if (mainAddress.endsWith('**')) {
+      type = '**';
+    } else if (mainAddress.endsWith('***')) {
+      type = '***';
+    }
+
+    // process mainAddress - remove ** or *** at the end
+    const cleanMainAddress = mainAddress.replace(/\*+$/, '');
+
+    // split additionalInfo into parts
+    const sections = additionalInfo.split(/\*+/).map(part => part.trim());
+    
+    // get part info corresponding to type
+    let specificInfo = '';
+    if (type === '**' && sections[1]) {
+      specificInfo = sections[1];
+    } else if (type === '***' && sections[3]) {
+      // get lines until the first empty line
+      specificInfo = sections[3]
+        .split('\n')
+        .reduce((acc, line) => {
+          if (line.trim() === '' || acc.done) {
+            acc.done = true;
+            return acc;
+          }
+          acc.lines.push(line);
+          return acc;
+        }, { lines: [], done: false })
+        .lines
+        .join('\n');
+    }
+
+    // combine address
+    const result = [
+      cleanMainAddress,
+      specificInfo
+    ]
+      .filter(part => part)
+      .join('\n');
+
+    return result;
+  } catch (error) {
+    console.error('Error combining address:', error);
+    return null;
+  }
+}
+
 module.exports = {
   autoLogin,
   executeAction,
@@ -1616,5 +1903,7 @@ module.exports = {
   inputElementInIframe,
   searchTagSameLevel,
   addValueAllElement,
-  changeStatus
+  changeStatus,
+  replaceSpecialCharacters,
+  combineAddress
 }
