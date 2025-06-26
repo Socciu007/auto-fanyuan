@@ -186,13 +186,14 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
     try {
         const mappedRteCd = mapRouteCode(rteCd);
 
-        let relatedRoutes = [];
-        for (const [key, value] of Object.entries(routeOperators)) {
-            if (value.routes.includes(mappedRteCd)) {
-                relatedRoutes = value.routes;
-                break;
-            }
-        }
+        // let relatedRoutes = [];
+        // for (const [key, value] of Object.entries(routeOperators)) {
+        //     if (value.routes.includes(mappedRteCd)) {
+        //         relatedRoutes = value.routes;
+        //         break;
+        //     }
+        // }
+        let relatedRoutes = [mappedRteCd];
 
         for (let i = 0; i < 3; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
