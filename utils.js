@@ -957,70 +957,64 @@ async function executeAction(action, delayTime, window = null) {
       }
       await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
-            function findElementInIframe(iframe, selector) {
+          function findElementInIframe(iframe, selector, expectedText) {
+            try {
+              const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+              const elements = iframeDoc.querySelectorAll(selector);
+              for (const el of elements) {
+                if (!expectedText || el.innerText.trim().toUpperCase() === expectedText.toUpperCase()) {
+                  return el;
+                }
+              }
+            } catch (err) {
+              console.error('Error accessing iframe:', err);
+            }
+            return null;
+          }
+    
+          function findElementInAllIframes(selector, expectedText) {
+            // Document chính
+            const elements = document.querySelectorAll(selector);
+            for (const el of elements) {
+              if (!expectedText || el.innerText.trim().toUpperCase() === expectedText.toUpperCase()) {
+                return { element: el, iframe: null };
+              }
+            }
+    
+            // Tìm trong iframe cấp 1 và nested
+            const iframes = document.getElementsByTagName('iframe');
+            for (const iframe of iframes) {
+              let found = findElementInIframe(iframe, selector, expectedText);
+              if (found) return { element: found, iframe };
+    
+              // Tìm iframe lồng nhau
               try {
-                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                if(${JSON.stringify(action.text)}) {
-                  const element = iframeDoc.querySelector(selector);
-                  if(element && element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
-                    return element;
-                  } else {
-                    return null;
-                  }
-                } else {
-                  return iframeDoc.querySelector(selector);
+                const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                for (const nested of nestedIframes) {
+                  const nestedFound = findElementInIframe(nested, selector, expectedText);
+                  if (nestedFound) return { element: nestedFound, iframe: nested };
                 }
               } catch (err) {
-                console.error('Error accessing iframe:', err);
-                return null;
+                console.error('Nested iframe access error:', err);
               }
             }
-      
-            function findElementInAllIframes(selector) {
-              // Tìm trong document chính trước
-              let element = document.querySelector(selector);
-              console.log('element: ', element);
-              if (element) {
-                if(${JSON.stringify(action.text)}) {
-                  if(element.innerText.toUpperCase() === ${JSON.stringify(action.text)}.toUpperCase()) {
-                    return { element, iframe: null };
-                  }
-                }
-                return { element, iframe: null };
+    
+            return { element: null, iframe: null };
+          }
+    
+          try {
+            const expectedText = ${JSON.stringify(action.text)};
+            const selector = '${action.selector}';
+            const { element, iframe } = findElementInAllIframes(selector, expectedText);
+            console.log('Found element:', element, 'in iframe:', iframe);
+    
+            if (element) {
+              console.log('add-class-in-iframe: ', element);
+              if (iframe) {
+                iframe.scrollIntoView({ behavior: 'auto', block: 'center' });
               }
-              // Tìm trong các iframe cấp 1
-              const iframes = document.getElementsByTagName('iframe');
-              for (const iframe of iframes) {
-                const found = findElementInIframe(iframe, selector);
-                if (found) return { element: found, iframe };
-      
-                // Tìm trong các iframe lồng nhau (cấp 2)
-                try {
-                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
-                  for (const nestedIframe of nestedIframes) {
-                    const nestedFound = findElementInIframe(nestedIframe, selector);
-                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
-                  }
-                } catch (err) {
-                  console.error('Error accessing nested iframes:', err);
-                }
-              }
-              return { element: null, iframe: null };
-            }
-      
-            try {
-              const { element, iframe } = findElementInAllIframes('${action.selector}');
-              if (element) {
-                // Scroll iframe vào view nếu có
-                if (iframe) {
-                  iframe.scrollIntoView({
-                    behavior: 'auto',
-                    block: 'center',
-                    inline: 'nearest'
-                  });
-                }
-                let table = element.closest('table');
-                let row = table.closest('div');
+              let table = element.closest('table');
+              let row = table.closest('div');
       
                 // Scroll element vào view và thực hiện thao tác
                 row.scrollIntoView({
@@ -1028,9 +1022,7 @@ async function executeAction(action, delayTime, window = null) {
                   block: 'center',
                   inline: 'nearest'
                 });
-                console.log('click-cell-in-iframe: ', row);
                 row.classList.add('x-grid3-row-selected');
-                console.log('add class: ', row);
                 // Thực hiện các thao tác với element
                 // if(${action.blur}) {
                 //   setTimeout(() => {
@@ -1051,7 +1043,7 @@ async function executeAction(action, delayTime, window = null) {
             }
           });
         `);
-      console.log('click-cell-in-iframe', action.selector);
+      console.log('add-class-in-iframe', action.selector);
       await delay(delayTime);
       break;
     case 'change-style-in-iframe':
@@ -1472,7 +1464,7 @@ async function executeAction(action, delayTime, window = null) {
               //   view: window
               // });
               target.click();
-              // target.dispatchEvent(new Event('dblclick', { bubbles: true }));
+              target.dispatchEvent(new Event('dblclick', { bubbles: true }));
     
               resolve(true);
             } else {
@@ -1774,7 +1766,7 @@ function normalizeChineseSpecialChars(str) {
      .replace(/[\u2013\u2014\u2015]/g, '-');
 }
 
-async function replaceSpecialCharacters(obj) {
+function replaceSpecialCharacters(obj) {
   if (Array.isArray(obj)) {
     for (let i = 0; i < obj.length; i++) {
       if (typeof obj[i] === 'string') {

@@ -216,6 +216,8 @@ async function getSIData(blNo) {
 
     if (data.status === 1 && data.data.length > 0) {
       const order = replaceSpecialCharacters(data.data[0].sea_order);
+      console.log('order: ', order.sea_order_contacts);
+      // return;
       for (let i = 0; i < order.sea_order_contacts.length; i++) {
         const contact = order.sea_order_contacts[i];
         const [masterMain, masterExtra] = (contact.master || '').split('\n');
@@ -903,10 +905,10 @@ async function inputSIDatas(window) {
       }
 
       // save
-      // await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save'}, 500, window);
-      // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
-      // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
-      // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+      await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save'}, 500, window);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
 
       await changeStatus({
         blNo: siData.blNo,

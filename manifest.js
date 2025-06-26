@@ -44,7 +44,6 @@ async function getManifestData(ebNo, ladingNub) {
         const response = await fetch(`${url}?ebNo=${ebNo.trim()}&ladingNub=${ladingNub.trim()}`);
         let data = await response.json();
         data = data.data;
-        console.log('data', data);
         manifestData.shipName = data.shipName;
         manifestData.voyage = data.voyage;
         data.cabContacts.map(item=>{
@@ -61,7 +60,37 @@ async function getManifestData(ebNo, ladingNub) {
         manifestData.aimPortData = data.aimPortData;
         manifestData.uploadPortData = data.uploadPortData;
         manifestData.cdgoods = data.cdgoods;
-        manifestData.cdCon = data.cdCon;
+        manifestData.cdgoods.map(item=>{
+            item.weight = parseFloat(item.weight || 0).toFixed(0);
+            item.volume = parseFloat(item.volume || 0).toFixed(0);
+            item.amount = parseFloat(item.amount || 0).toFixed(0);
+            return item;
+        })
+
+        const cTypeDirt = {
+            '0': '20GP',
+            '1': '40GP',
+            '2': '40HC',
+            '3': '20FR',
+            '4': '40FR',
+            '5': '20RF',
+            '6': '40RF',
+            '7': '20OT',
+            '8': '40OT',
+            '9': '40OH',
+            '10': '20TK',
+            '11': '40TK',
+            '12': '20HT',
+            '13': '40HT',
+            '14': '45HQ',
+            '15': '20GD',
+            '16': '40GD'
+        };
+        
+        manifestData.cdCon = data.cdCon.map(item=>{
+            item.cType = cTypeDirt[item.cType];
+            return item;
+        });
         
         return manifestData;
     } catch (error) {
@@ -94,7 +123,7 @@ async function goToManifest(ebNo, ladingNub) {
       return;
     }
     const manifestData = await getManifestData(ebNo, ladingNub);
-    console.log('nameEn', manifestData.loadPortData.nameEn);
+    console.log('manifestData', manifestData);
     await delay(3000);
 
     await loginAgency(window);
@@ -196,10 +225,13 @@ async function goToManifest(ebNo, ladingNub) {
     await delay(2000);
     const VesselInfoActions2 = [
         { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
+        { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
     ]
     for (const action of VesselInfoActions2) {
         await executeAction(action, 1000, window);
     }
+
+    return;
     
     const portInfoActions = [
         { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.loadPortData.nameEn },
@@ -221,6 +253,21 @@ async function goToManifest(ebNo, ladingNub) {
     ]
     for (const action of cargoInfoActions) {
         await executeAction(action, 1000, window);
+    }
+    for (let i = 0; i < manifestData.cdCon.length; i++) {
+        let containerInfoActions = [
+            { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloCntNo"]', content: manifestData.cdCon[i].boxNub },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloSealNo"]', content: manifestData.cdCon[i].sealNub },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloCntSize"]', content: manifestData.cdCon[i].cType },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloQuantity"]', content: manifestData.cdCon[i].amount },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', content: manifestData.cdCon[i].weight },
+            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', content: manifestData.cdCon[i].volume },
+        ]
+        for (const action of containerInfoActions) {
+            await executeAction(action, 1000, window);
+        }
+        await delay(1000);
     }
     console.log('Go to manifest successfully');
   } catch (error) {
