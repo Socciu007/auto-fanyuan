@@ -230,8 +230,6 @@ async function goToManifest(ebNo, ladingNub) {
     for (const action of VesselInfoActions2) {
         await executeAction(action, 1000, window);
     }
-
-    return;
     
     const portInfoActions = [
         { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.loadPortData.nameEn },
@@ -257,12 +255,13 @@ async function goToManifest(ebNo, ladingNub) {
     for (let i = 0; i < manifestData.cdCon.length; i++) {
         let containerInfoActions = [
             { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloCntNo"]', content: manifestData.cdCon[i].boxNub },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloSealNo"]', content: manifestData.cdCon[i].sealNub },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloCntSize"]', content: manifestData.cdCon[i].cType },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloQuantity"]', content: manifestData.cdCon[i].amount },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', content: manifestData.cdCon[i].weight },
-            { type: 'input-element-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', content: manifestData.cdCon[i].volume },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].boxNub },
+            {type: 'click-in-iframe', selector: '#ext-gen985'},
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].sealNUb },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].cType },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].amount },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].weight },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
         ]
         for (const action of containerInfoActions) {
             await executeAction(action, 1000, window);
