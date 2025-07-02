@@ -1564,13 +1564,20 @@ async function executeAction(action, delayTime, window = null) {
               const row = element.closest('.x-grid3-row') || element.parentElement?.closest('.x-grid3-row');
               if (row) target = row;
               console.log('target: ', target, element, row);
-              // const dblEvent = new MouseEvent('dblclick', {
-              //   bubbles: true,
-              //   cancelable: true,
-              //   view: window
-              // });
-              target.click();
-              target.dispatchEvent(new Event('dblclick', { bubbles: true }));
+              // function dispatchAllMouseEvents(target) {
+              //   const eventTypes = ['mousedown', 'mouseup', 'click', 'mousedown', 'mouseup', 'dblclick'];
+              //   for (const type of eventTypes) {
+              //     const event = new MouseEvent(type, {
+              //       bubbles: true,
+              //       cancelable: true,
+              //       view: window
+              //     });
+              //     target.dispatchEvent(event);
+              //   }
+              // }
+              // dispatchAllMouseEvents(target);
+              target.focus();
+              target.dispatchEvent(new Event('dblclick', { bubbles: true, view: window }));
     
               resolve(true);
             } else {
