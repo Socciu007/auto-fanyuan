@@ -87,7 +87,7 @@
 
     #headerTable td {
       padding: 10px;
-      border-bottom: 1px solid #dee2e6;
+      border: 1px solid #dee2e6;
       width: 100px;
       text-align: center;
     }
@@ -162,6 +162,7 @@
     <div class="tab active" onclick="showTab('tab1')">Booking</div>
     <div class="tab" onclick="showTab('tab2')">Submit SI</div>
     <div class="tab" onclick="showTab('tab3')">VGM</div>
+    <div class="tab" onclick="showTab('tab4')">舱单</div>
   </div>
 
   <div id="tab1" class="tab-content active">
@@ -235,6 +236,27 @@
     </div>
   </div>
 
+  <div id="tab4" class="tab-content">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>舱单</h3>
+      <div>
+        <button id="reloadVGMBtn" onclick="renderVGM()">刷新</button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="headerTable">
+        <thead>
+          <tr>
+            <th>ebNo</th>
+            <th>舱单号</th>
+            <th>发送</th>
+          </tr>
+        </thead>
+        <tbody id="manifestList"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script>
     function showTab(tabId) {
       // hide all content
@@ -263,6 +285,7 @@
       renderBookingKMTC();
       renderSubmitSI();
       renderVGM();
+      renderManifest();
     });
   </script>
   <script src="renderer.js"></script>

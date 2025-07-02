@@ -171,9 +171,9 @@ async function submitSI(blNo) {
   }
 }
 
-async function manifest() {
-  const ebNo = document.getElementById('ebNo').value;
-  const ladingNub = document.getElementById('ladingNub').value;
+async function manifest(ebNo, ladingNub) {
+  // const ebNo = document.getElementById('ebNo').value;
+  // const ladingNub = document.getElementById('ladingNub').value;
 
   try {
     await window.electronAPI.manifest(ebNo, ladingNub);
@@ -326,6 +326,45 @@ async function renderVGM() {
   } catch (error) {
     console.error('Error rendering VGM:', error);
     const table = document.getElementById('vgmList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+  }
+}
+
+async function renderManifest() {
+  try {
+    const table = document.getElementById('manifestList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+    const orders = await window.electronAPI.getManifestDataList();
+    if (!orders || orders?.length === 0) {
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
+      return;
+    }
+    const grouped = {};
+    for (const order of orders) {
+      if (!grouped[order.ebNo]) {
+        grouped[order.ebNo] = [];
+      }
+      grouped[order.ebNo].push(order);
+    }
+    table.innerHTML = '';
+    for (const [ebNo, group] of Object.entries(grouped)) {
+      group.forEach((order, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          ${index === 0 ? `<td rowspan="${group.length}">${ebNo}</td>` : ''}
+          <td>${order.ladingNub}</td>
+          <td>
+            <button onclick="manifest('${order.ebNo}', '${order.ladingNub}')">
+              提交
+            </button>
+          </td>
+        `;
+        table.appendChild(row);
+      });
+    }
+  } catch (error) {
+    console.error('Error rendering Manifest:', error);
+    const table = document.getElementById('manifestList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
   }
 }
