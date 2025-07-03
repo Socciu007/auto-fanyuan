@@ -165,8 +165,40 @@ async function getVGMDataList() {
     return data;
 }
 
+async function getManifestDataList() {
+    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5`);
+    if (response.data.data.length === 0) {
+        return null;
+    }
+    let data = [];
+    const bookings = response.data.data;
+    for (let booking of bookings) {
+        const order = booking.sea_order;
+        if (order.blNo && order.blNo !== '') {
+            data.push({
+                ebNo: order.ebNo,
+                ladingNub: order.blNo
+            });
+        }
+        const ladingNubData = await axios.get(`https://www.dadaex.cn/api/vn/seaOrder/getLadingNub?ebNo=${order.ebNo}`);
+        const ladingNubs = ladingNubData.data.data.ladingNub;
+        if (ladingNubs) {
+            const ladingNubArray = JSON.parse(ladingNubs);
+            for (let ladingNub of ladingNubArray) {
+                data.push({
+                    ebNo: order.ebNo,
+                    ladingNub: ladingNub
+                });
+            }
+        }
+    }
+
+    return data;
+}
+
 module.exports = {
     getBookingKMTC,
     getKmtcOrder,
     getVGMDataList,
+    getManifestDataList
 };
