@@ -141,23 +141,6 @@ async function goToManifest(ebNo, ladingNub) {
     // return;
     await delay(3000);
 
-    // const actions1 = [
-    //     { type: 'click-in-iframe', selector: '#ext-gen379' },
-    //     { type: 'input-element-in-iframe', selector: '#ext-comp-1098', content: manifestData.voyage },
-    //     { type: 'click-in-iframe', selector: '#ext-gen628' },
-    // ]
-    // for (const action of actions1) {
-    //     await executeAction(action, 1000, window);
-    // }
-    // await delay(3000);
-    // const createManifestActions = [
-    //     { type: 'click-in-iframe', selector: '#ext-gen731 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName, dblclick: true },
-    //     // { type: 'click-in-iframe', selector: '#ext-gen123' },
-    // ]
-    // for (const action of createManifestActions) {
-    //     await executeAction(action, 1000, window);
-    // }
-    // return;
     const actions2 = [
         { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: ladingNub },
         { type: 'click-in-iframe', selector: '#ext-gen115' },
