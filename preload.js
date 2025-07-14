@@ -35,5 +35,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order'),
   getVGMDataList: () => ipcRenderer.invoke('get-vgm-data-list'),
   getManifestDataList: () => ipcRenderer.invoke('get-manifest-data-list'),
+  getSWBDataList: () => ipcRenderer.invoke('get-swb-data-list'),
   clickBtn: (channel, data) => ipcRenderer.send(channel, data)
 });

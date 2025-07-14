@@ -16,7 +16,7 @@ const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
-const { getBookingKMTC, getKmtcOrder, getVGMDataList, getManifestDataList } = require('./service');
+const { getBookingKMTC, getKmtcOrder, getVGMDataList, getManifestDataList, getSWBDataList } = require('./service');
 const { getDateOpen } = require('./getDateOpen');
 let webWindow;
 let mainWindow;
@@ -292,6 +292,16 @@ ipcMain.handle('get-manifest-data-list', async (event) => {
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-swb-data-list', async (event) => {
+  try {
+    const orders = await getSWBDataList();
+    return orders;
+  } catch (error) {
+    console.error('Error getting SWB data:', error);
     throw error;
   }
 });

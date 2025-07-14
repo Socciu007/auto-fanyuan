@@ -163,6 +163,7 @@
     <div class="tab" onclick="showTab('tab2')">Submit SI</div>
     <div class="tab" onclick="showTab('tab3')">VGM</div>
     <div class="tab" onclick="showTab('tab4')">舱单</div>
+    <div class="tab" onclick="showTab('tab5')">SWB</div>
   </div>
 
   <div id="tab1" class="tab-content active">
@@ -257,6 +258,27 @@
     </div>
   </div>
 
+  <div id="tab5" class="tab-content">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>SWB</h3>
+      <div>
+        <button id="reloadSWBBtn" onclick="renderSWB()">刷新</button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="headerTable">
+        <thead>
+          <tr>
+            <th>ebNo</th>
+            <th>blNo</th>
+            <th>发送</th>
+          </tr>
+        </thead>
+        <tbody id="swbList"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script>
     function showTab(tabId) {
       // hide all content
@@ -286,6 +308,7 @@
       renderSubmitSI();
       renderVGM();
       renderManifest();
+      renderSWB();
     });
   </script>
   <script src="renderer.js"></script>
