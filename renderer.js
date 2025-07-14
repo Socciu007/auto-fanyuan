@@ -172,13 +172,36 @@ async function submitSI(blNo) {
 }
 
 async function manifest(ebNo, ladingNub) {
-  // const ebNo = document.getElementById('ebNo').value;
-  // const ladingNub = document.getElementById('ladingNub').value;
-
   try {
-    await window.electronAPI.manifest(ebNo, ladingNub);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    if (button) {
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      
+      if (status) {
+        const confirmResult = confirm('您确定要下订单吗？');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
+      button.classList.add('loading');
+      button.disabled = true;
+
+      await window.electronAPI.manifest(ebNo, ladingNub);
+      await renderManifest();
+      console.log('manifest success');
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   } catch (error) {
     alert('Error: ' + error.message);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   }
 }
 
@@ -194,12 +217,37 @@ function resetData() {
   ebNo.dispatchEvent(new Event('change'));
 }
 
-async function swb() {
-  const blNo = document.getElementById('blNo').value;
+async function swb(blNo) {
   try {
-    await window.electronAPI.swb(blNo);
+    const button = document.querySelector(`button[onclick="swb('${blNo}')"]`);
+    if (button) {
+      console.log(button.style.backgroundColor);
+      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      
+      if (status) {
+        const confirmResult = confirm('您确定要下订单吗？');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
+      button.classList.add('loading');
+      button.disabled = true;
+
+      await window.electronAPI.swb(blNo);
+      await renderSWB();
+      console.log('swb success');
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   } catch (error) {
     alert('Error: ' + error.message);
+    const button = document.querySelector(`button[onclick="swb('${blNo}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
   }
 }
 
@@ -420,6 +468,38 @@ async function searchEbNo() {
   }
 }
 
+async function renderSWB() {
+  try {
+    const table = document.getElementById('swbList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+    const orders = await window.electronAPI.getSWBDataList();
+    if (!orders || orders?.length === 0) {
+      table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
+      return;
+    }
+    table.innerHTML = '';
+    orders.forEach(order => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${order.ebNo}</td>
+        <td>${order.blNo}</td>
+        <td>
+          <button onclick="swb('${order.blNo}')">
+            提交
+          </button>
+        </td>
+      `;
+      table.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Error rendering SWB:', error);
+    const table = document.getElementById('swbList');
+    table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+  }
+}
+
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
 window.renderVGM = renderVGM;
+window.renderManifest = renderManifest;
+window.renderSWB = renderSWB;
