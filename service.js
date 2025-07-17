@@ -19,7 +19,8 @@ async function getListDate() {
 
 async function getBookingKMTC(status) {
     try {
-        const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status}`);
+        //const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=${status}`);
+        const response = await axios.get(`http://localhost:3001/seaOrder/getKmtcOrder?status=${status}`);
         if (!response.data.data || response.data.data.length === 0) {
             return null;
         }
@@ -49,9 +50,9 @@ async function getBookingKMTC(status) {
             const routeCode = order.routeCode;
             const cargoType = order.sea_order.goods?.[0]?.cargoType;
 
-            if (cargoType !== false) {
-                continue;
-            }
+            // if (cargoType !== false) {
+            //     continue;
+            // }
 
             const validContainerTypes = ['GP', 'HQ'];
             if (!containerInfo?.containers?.every(container =>
