@@ -218,7 +218,7 @@ async function executeAction(action, delayTime, window = null) {
           }
         })
         `, true);
-      console.log(`html-input-blur ${action.content} success`);
+      console.log(`html-input-blur-2 ${action.content} success`);
       await delay(delayTime);
       break;
     case 'scroll-to-view':
@@ -1537,6 +1537,125 @@ async function executeAction(action, delayTime, window = null) {
         })()
       `);
       console.log('get-file-input: ', fileArray.map(e => e.name));
+      break;
+    case 'get-file-input-from-url':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      console.log('get-file-input-from-url: ', action.url);
+      
+      try {
+        const response = await axios.get(action.url, {
+          responseType: 'arraybuffer'
+        });
+
+        const base64 = Buffer.from(response.data, 'binary').toString('base64');
+
+        const fileName = action.fileName;
+
+        const fileArray = [{
+          base64: base64,
+          name: fileName,
+          type: 'application/octet-stream'
+        }];
+        
+        await window.webContents.executeJavaScript(`
+          (async () => {
+            try {
+              const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
+              if (!fileIframe) return false;
+    
+              const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
+              const fileInput = fileIframeDocument.querySelector('input[type="file"]');
+              if (!fileInput) return false;
+              
+              const fileArray = ${JSON.stringify(fileArray)};
+              const dt = new DataTransfer();
+              
+              for (const file of fileArray) {
+                const byteString = atob(file.base64);
+                const byteArray = new Uint8Array(byteString.length);
+                for (let i = 0; i < byteString.length; i++) {
+                  byteArray[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([byteArray], { type: file.type });
+                const f = new File([blob], file.name, { type: file.type });
+                dt.items.add(f);
+              }
+              
+              fileInput.files = dt.files;
+              fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            } catch (err) {
+              console.error('Upload error:', err);
+              return false;
+            }
+          })()
+        `);
+        
+        console.log('get-file-input-from-url: ', fileName);
+      } catch (error) {
+        console.error('Error downloading file from URL:', error);
+      }
+      break;
+    case 'get-file-input-from-multiple-urls':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      console.log('get-file-input-from-multiple-urls: ', action.files);
+      try {
+        const fileArray = [];
+        for (let i = 0; i < action.files.length; i++) {
+          const url = action.files[i].link;
+          const fileName = action.files[i].name;
+          console.log(`Downloading file ${i + 1}/${action.files.length}: ${fileName}`);
+          const response = await axios.get(url, {
+            responseType: 'arraybuffer'
+          });
+          const base64 = Buffer.from(response.data, 'binary').toString('base64');
+          fileArray.push({
+            base64: base64,
+            name: fileName,
+            type: 'application/octet-stream'
+          });
+        }
+        await window.webContents.executeJavaScript(`
+          (async () => {
+            try {
+              const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
+              if (!fileIframe) return false;
+    
+              const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
+              const fileInput = fileIframeDocument.querySelector('input[type="file"]');
+              if (!fileInput) return false;
+              
+              const fileArray = ${JSON.stringify(fileArray)};
+              const dt = new DataTransfer();
+              
+              for (const file of fileArray) {
+                const byteString = atob(file.base64);
+                const byteArray = new Uint8Array(byteString.length);
+                for (let i = 0; i < byteString.length; i++) {
+                  byteArray[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([byteArray], { type: file.type });
+                const f = new File([blob], file.name, { type: file.type });
+                dt.items.add(f);
+              }
+              
+              fileInput.files = dt.files;
+              fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            } catch (err) {
+              console.error('Upload error:', err);
+              return false;
+            }
+          })()
+        `);
+        console.log(`Successfully uploaded ${fileArray.length} files:`, fileArray.map(f => f.name));
+      } catch (error) {
+        console.error('Error downloading files from URLs:', error);
+      }
       break;
     default:
       break;

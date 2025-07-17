@@ -7,7 +7,7 @@ const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -84,6 +84,7 @@ app.whenReady().then(() => {
     // await autoDowloadExcel();
     // await getKMTCNotice();
     //await convertExcel();
+    await getFilesKMTC(57742);
   });
 
   app.on('activate', function () {
@@ -115,10 +116,10 @@ ipcMain.handle('order-kmtc', async (event, ebNo) => {
     }
     for (const order of orders) {
       console.log(order.ebNo);
-      if (order.cargoType !== false) {
-        console.log("Container type is not allowed. Cannot place order.");
-        continue;
-      }
+      // if (order.cargoType !== false) {
+      //   console.log("Container type is not allowed. Cannot place order.");
+      //   continue;
+      // }
       if (order.startPort === null || order.startPort === undefined || order.startPort === '') {
         dialog.showMessageBox({
           title: 'Error',

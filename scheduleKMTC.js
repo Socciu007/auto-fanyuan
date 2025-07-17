@@ -310,18 +310,17 @@ async function getSEQbyUnno(unno, imoClasCd, packGroup, dsc) {
             }
         });
         const data = response.data;
-        if (!Array.isArray(data)) {
-            throw new Error('Can not get data by UNNO');
+        if (!Array.isArray(data) || data.length === 0) {
             return null;
         }
+        console.log(unno, imoClasCd, packGroup, dsc, "data");
         const packGroupValue = convertPackGroupToValue(packGroup);
         const filtered = data.filter(item => item.imoClasCd === imoClasCd && item.pakgGrpCd === packGroupValue);
-        console.log(filtered.length);
         if (filtered.length === 1) {
             return filtered[0].imdgSeq;
         }
         if (filtered.length > 1) {
-            const sameDsc = filtered.find(item => item.dsc === dsc);
+            const sameDsc = filtered.find(item => item.dsc.trim().toUpperCase().includes(dsc.trim().toUpperCase()));
             if (sameDsc) {
                 return sameDsc.imdgSeq;
             }
