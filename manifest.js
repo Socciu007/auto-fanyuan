@@ -44,7 +44,6 @@ async function getManifestData(ebNo, ladingNub) {
         const response = await fetch(`${url}?ebNo=${ebNo.trim()}&ladingNub=${ladingNub.trim()}`);
         let data = await response.json();
         data = data.data;
-        console.log('data', data);
         manifestData.shipName = data.shipName;
         manifestData.voyage = data.voyage;
         data.cabContacts.map(item=>{
@@ -61,7 +60,37 @@ async function getManifestData(ebNo, ladingNub) {
         manifestData.aimPortData = data.aimPortData;
         manifestData.uploadPortData = data.uploadPortData;
         manifestData.cdgoods = data.cdgoods;
-        manifestData.cdCon = data.cdCon;
+        manifestData.cdgoods.map(item=>{
+            item.weight = parseFloat(item.weight || 0).toFixed(0);
+            item.volume = parseFloat(item.volume || 0).toFixed(0);
+            item.amount = parseFloat(item.amount || 0).toFixed(0);
+            return item;
+        })
+
+        const cTypeDirt = {
+            '0': '20GP',
+            '1': '40GP',
+            '2': '40HC',
+            '3': '20FR',
+            '4': '40FR',
+            '5': '20RF',
+            '6': '40RF',
+            '7': '20OT',
+            '8': '40OT',
+            '9': '40OH',
+            '10': '20TK',
+            '11': '40TK',
+            '12': '20HT',
+            '13': '40HT',
+            '14': '45HQ',
+            '15': '20GD',
+            '16': '40GD'
+        };
+        
+        manifestData.cdCon = data.cdCon.map(item=>{
+            item.cType = cTypeDirt[item.cType];
+            return item;
+        });
         
         return manifestData;
     } catch (error) {
@@ -94,7 +123,7 @@ async function goToManifest(ebNo, ladingNub) {
       return;
     }
     const manifestData = await getManifestData(ebNo, ladingNub);
-    console.log('nameEn', manifestData.loadPortData.nameEn);
+    console.log('manifestData', manifestData);
     await delay(3000);
 
     await loginAgency(window);
@@ -112,23 +141,6 @@ async function goToManifest(ebNo, ladingNub) {
     // return;
     await delay(3000);
 
-    // const actions1 = [
-    //     { type: 'click-in-iframe', selector: '#ext-gen379' },
-    //     { type: 'input-element-in-iframe', selector: '#ext-comp-1098', content: manifestData.voyage },
-    //     { type: 'click-in-iframe', selector: '#ext-gen628' },
-    // ]
-    // for (const action of actions1) {
-    //     await executeAction(action, 1000, window);
-    // }
-    // await delay(3000);
-    // const createManifestActions = [
-    //     { type: 'click-in-iframe', selector: '#ext-gen731 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName, dblclick: true },
-    //     // { type: 'click-in-iframe', selector: '#ext-gen123' },
-    // ]
-    // for (const action of createManifestActions) {
-    //     await executeAction(action, 1000, window);
-    // }
-    // return;
     const actions2 = [
         { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: ladingNub },
         { type: 'click-in-iframe', selector: '#ext-gen115' },
@@ -196,6 +208,7 @@ async function goToManifest(ebNo, ladingNub) {
     await delay(2000);
     const VesselInfoActions2 = [
         { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
+        { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
     ]
     for (const action of VesselInfoActions2) {
         await executeAction(action, 1000, window);
@@ -221,6 +234,22 @@ async function goToManifest(ebNo, ladingNub) {
     ]
     for (const action of cargoInfoActions) {
         await executeAction(action, 1000, window);
+    }
+    for (let i = 0; i < manifestData.cdCon.length; i++) {
+        let containerInfoActions = [
+            { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].boxNub },
+            {type: 'click-in-iframe', selector: '#ext-gen985'},
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].sealNUb },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].cType },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].amount },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].weight },
+            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
+        ]
+        for (const action of containerInfoActions) {
+            await executeAction(action, 1000, window);
+        }
+        await delay(1000);
     }
     console.log('Go to manifest successfully');
   } catch (error) {

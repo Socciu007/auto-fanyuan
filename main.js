@@ -16,7 +16,7 @@ const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
 const { swb } = require('./swb');
-const { getBookingKMTC, getKmtcOrder, getVGMDataList } = require('./service');
+const { getBookingKMTC, getKmtcOrder, getVGMDataList, getManifestDataList, getSWBDataList } = require('./service');
 const { getDateOpen } = require('./getDateOpen');
 let webWindow;
 let mainWindow;
@@ -241,16 +241,11 @@ ipcMain.handle('manifest', async (event, ebNo, ladingNub) => {
 });
 
 ipcMain.handle('swb', async (event, blNo) => {
-  const url = "https://www.ekmtc.com/index.html#/working/progress";
-  const window = await createWebWindow(url);
-  await delay(3000);
-  await autoLogin(window);
-  await delay(3000);
-  await swb(window, blNo);
-
-  await new Promise(resolve => {
-    window.webContents.once('did-finish-load', resolve);
-  });
+  try {
+    await swb(blNo);
+  } catch (error) {
+    console.error('Error in swb:', error);
+  }
 });
 
 ipcMain.handle('send-mail-price', async (event, scheduleTime) => {
@@ -288,6 +283,26 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
     return orders;
   } catch (error) {
     console.error('Error getting VGM data:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-manifest-data-list', async (event) => {
+  try {
+    const orders = await getManifestDataList();
+    return orders;
+  } catch (error) {
+    console.error('Error getting manifest data:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-swb-data-list', async (event) => {
+  try {
+    const orders = await getSWBDataList();
+    return orders;
+  } catch (error) {
+    console.error('Error getting SWB data:', error);
     throw error;
   }
 });
