@@ -139,11 +139,13 @@ async function retryOperation(operation, maxRetries = 2, delay = 2000) {
 }
 
 async function getOrderKMTC(ebNo) {
+    //const url = `https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
+    const url = `http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
     try {
         let response;
         if (ebNo === "111") {
             response = await retryOperation(async () => {
-                return await axios.get('https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=1', {
+                return await axios.get(url, {
                     timeout: 10000,
                     headers: {
                         'Accept': 'application/json',
@@ -153,7 +155,7 @@ async function getOrderKMTC(ebNo) {
             });
         } else {
             response = await retryOperation(async () => {
-                return await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`, {
+                return await axios.get(url, {
                     timeout: 10000,
                     headers: {
                         'Accept': 'application/json',
@@ -203,7 +205,30 @@ async function getOrderKMTC(ebNo) {
                 const containerInfo = processContainerTypes(order.sea_order.containner_vgms);
                 const santou = order.sea_order.goods[0].shantou;
                 const routeCode = order.routeCode;
-                return { ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou };
+
+                const unNub = order.sea_order.goods[0].unNub;
+                const dangerClass = order.sea_order.goods[0].dangerClass;
+                const flashPoint =  order.sea_order.goods[0].dangerPoint;
+                const packType = order.sea_order.goods[0].packType;
+
+                const dangerType = order.sea_order.goods[0].dangerType;
+                const netWeight = order.sea_order.goods[0].netWeight;
+                const psn = order.sea_order.goods[0].psn;
+                const mp = order.sea_order.goods[0].mp;
+                const emsF = order.sea_order.goods[0].emsF;
+                const emsS = order.sea_order.goods[0].emsS;
+                const outerQuantity = order.sea_order.goods[0].outerQuantity;
+                const outerType = order.sea_order.goods[0].outerType;
+                const innerQuantity = order.sea_order.goods[0].innerQuantity;
+                const innerType = order.sea_order.goods[0].innerType;
+                const technicalName = order.sea_order.goods[0].technicalName;
+                const picName = order.sea_order.goods[0].picName;
+                const picTel = order.sea_order.goods[0].picTel;
+                const casRatio = order.sea_order.goods[0].casRatio;
+
+                return { ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou, 
+                    unNub, dangerClass, flashPoint, packType, 
+                    dangerType, netWeight, psn, mp, emsF, emsS, outerQuantity, innerQuantity, outerType, innerType, technicalName, picName, picTel, casRatio };
             } catch (error) {
                 console.error('Error processing order:', error.message);
                 return null;
@@ -321,7 +346,9 @@ function processContainerTypes(containner_vgms) {
             conSize,
             containerType,
             quantity: count,
-            selfCon: true
+            selfCon: true,
+            goodsInfo: containner_vgms.filter(item => item.cType === cType)
+            .flatMap(item => item.goodsInfo || [])
         });
 
         if (containerSummary) containerSummary += '/';
@@ -336,7 +363,9 @@ function processContainerTypes(containner_vgms) {
             conSize,
             containerType,
             quantity: count,
-            selfCon: false
+            selfCon: false,
+            goodsInfo: containner_vgms.filter(item => item.cType == cType)
+            .flatMap(item => item.goodsInfo || [])
         });
 
         if (containerSummary) containerSummary += '/';
@@ -532,12 +561,11 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
 async function getFilesKMTC(orderNo) {
     try {
         const response = await axios.get(`http://localhost:3001/seaOrder/getSimpleFile?oid=${orderNo}`);
-        console.log(response.data.data);
         const files = response.data.data.map(file => ({
             name: file.name,
             fileType: file.fileType,
             type: 'application/octet-stream',
-            base64: file.base64
+            link: "http://localhost:3001" + file.link
           }));
         return files;
     } catch (error) {
@@ -563,6 +591,166 @@ async function changeBlNo(ebNo, blNo) {
         console.error('error:', error);
         return false;
     }
+}
+
+function converPackType(packType) {
+    const mapping = {
+        "3": "III",
+        "2": "II",
+        "1": "I",
+        "0": "-",
+    };
+    return mapping[packType] || null;
+}
+
+function convertInnerType(innerType) {
+    const mapping = {
+        "FIBRE": "FBR",
+        "GLASS": "GLS",
+        "METAL": "MET",
+        "PLASTIC": "PLS",
+        "PAPER": "PAP",
+        "FLEXIBLE PACKAGINGS": "FLX PKG",
+    };
+    return mapping[innerType] || innerType;
+}
+
+async function uploadFile(order, bookingWindow) {
+    if(order.files.length > 0) {
+    await executeAction({ type: 'html-click', selector: '.button.sm.gray.file' }, 500, bookingWindow);
+    await executeAction({ type: 'get-file-input-from-multiple-urls', files: order.files}, 500, bookingWindow);
+    console.log(order.files, "files");
+        await waitUploadFile(60000, bookingWindow);
+        for (let i = 0; i < order.files.length; i++) {
+            await bookingWindow.webContents.executeJavaScript(`
+            (async () => {
+                const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
+                const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
+                const select = fileIframeDocument.querySelectorAll('select[style="width: 99%; height: 15px;"]')[${i}];
+                if(${order.files[i].fileType.id} === 1) {
+                    select.value = "01";
+                    select.dispatchEvent(new Event('input', { bubbles: true }));
+                    select.dispatchEvent(new Event('blur', { bubbles: true }));
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    const evt = new InputEvent('input', { bubbles: true, cancelable: true });
+                    select.dispatchEvent(evt);
+                    select.click();
+                }
+            })()
+            `);
+        }
+        await executeAction({ type: 'html-click', selector: '.layer_close' }, 500, bookingWindow);
+    }
+}
+
+
+
+async function bookingDangerous(order, bookingWindow, actionDelay) {
+    await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_0', content: "01" }, 500, bookingWindow);
+    await bookingWindow.webContents.executeJavaScript(`
+        const alertbutton1 = document.querySelector('#e-alert-set1-btn1');
+        if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
+            alertbutton1.click();
+        }
+    `);
+    await new Promise(resolve => setTimeout(resolve, actionDelay));
+    if (order.dangerType === 0 || order.dangerType === 1) {
+        const imdgSeq = await getSEQbyUnno(order.unNub, order.dangerClass, order.packType, order.psn);
+        await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 500, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#unno', content: order.unNub }, 500, bookingWindow);
+        await bookingWindow.webContents.executeJavaScript(`
+            document.querySelectorAll(".button.blue.sh")[1].click()
+        `);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (order.mp === true) {
+            await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: order.technicalName }, 500, bookingWindow);
+        }
+        await bookingWindow.webContents.executeJavaScript(`
+            document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
+        `);
+        await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 1000, bookingWindow);
+        if(order.flashPoint && order.flashPoint !== "0" && order.flashPoint !== "NO") {
+            await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: order.flashPoint }, 200, bookingWindow);
+        }
+        await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: order.grossWeight }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: order.netWeight }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: order.emsF }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: order.emsS }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1_0', content: order.outerQuantity }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1_0', content: order.outerType }, 500, bookingWindow);
+        if (order.outerType.includes("4G")) {
+            await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: order.innerQuantity }, 200, bookingWindow);
+            await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: convertInnerType(order.innerType.trim()) }, 500, bookingWindow);
+        } else {
+            await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "-" }, 200, bookingWindow);
+            await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "0" }, 500, bookingWindow);
+        }
+        await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1_0', content: order.picName }, 200, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1_0', content: order.picTel }, 200, bookingWindow);
+        for (let i = 0; i < order.casRatio.length; i++) {
+            await executeAction({ type: 'html-input-blur', selector: '#casNo_0_' + i, content: order.casRatio[i].casNo }, 200, bookingWindow);
+            await executeAction({ type: 'html-input-blur', selector: '#rto_0_' + i, content: order.casRatio[i].ratio.toString() }, 200, bookingWindow);
+            if (i < order.casRatio.length - 1) {
+                await bookingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('tbl_icon plus')[2].click()
+                `)
+            }
+        }
+    } else if (order.dangerType === 2 || order.dangerType === 3) {
+        for (let i = 0; i < order.containerInfo.containers[0].goodsInfo.length; i++) {
+            const goodsInfo = order.containerInfo.containers[0].goodsInfo[i];
+            console.log(goodsInfo, "goodsInfo");
+            const imdgSeq = await getSEQbyUnno(goodsInfo.unNub, goodsInfo.dangerClass, converPackType(goodsInfo.packType), goodsInfo.psn);
+            console.log(imdgSeq, "imdgSeq");
+                await executeAction({ type: 'html-click', selector: '#imdunNo_1_' + i }, 500, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#unno', content: goodsInfo.unNub }, 500, bookingWindow);
+                await bookingWindow.webContents.executeJavaScript(`
+            document.querySelectorAll(".button.blue.sh")[1].click()
+        `);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                if (order.mp === true) {
+                    await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: goodsInfo.technicalName }, 500, bookingWindow);
+                }
+                await bookingWindow.webContents.executeJavaScript(`
+            document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
+        `);
+                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1' + '_' + i, content: "01" }, 1000, bookingWindow);
+                if(goodsInfo.dangerPoint && goodsInfo.dangerPoint !== "0" && goodsInfo.dangerPoint !== "NO") {
+                    await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1' + '_' + i, content: goodsInfo.dangerPoint }, 200, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt_1' + '_' + i, content: goodsInfo.grossWeight }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#netWt_1' + '_' + i, content: goodsInfo.netWeight }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1' + '_' + i, content: goodsInfo.emsF }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1' + '_' + i, content: goodsInfo.emsS }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1' + '_' + i, content: goodsInfo.outerQuantity }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1' + '_' + i, content: goodsInfo.outerType }, 500, bookingWindow);
+                if (goodsInfo.outerType.includes("4G")) {
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1' + '_' + i, content: goodsInfo.innerQuantity }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1' + '_' + i, content: convertInnerType(goodsInfo.innerType) }, 500, bookingWindow);
+                } else {
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1' + '_' + i, content: "-" }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1' + '_' + i, content: "0" }, 500, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1' + '_' + i, content: goodsInfo.picName }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelCtrNo_1' + '_' + i, content: "86" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1' + '_' + i, content: goodsInfo.picTel }, 200, bookingWindow);
+                for (let j = 0; j < goodsInfo.casRatio.length; j++) {
+                    await executeAction({ type: 'html-input-blur', selector: '#casNo_' + i + '_' + j, content: goodsInfo.casRatio[j].casNo }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#rto_' + i + '_' + j, content: goodsInfo.casRatio[j].ratio.toString() }, 200, bookingWindow);
+                    if (j < goodsInfo.casRatio.length - 1) {
+                        await bookingWindow.webContents.executeJavaScript(`
+                    document.getElementsByClassName('tbl_icon plus')[${i+2}].click()
+                `)
+                    }
+                }
+                if (i < order.containerInfo.containers[0].goodsInfo.length - 1) {
+                    await bookingWindow.webContents.executeJavaScript(`
+                        document.getElementsByClassName('tbl_icon plus')[1].click()
+                    `)
+                  }
+        }
+    }
+    await uploadFile(order, bookingWindow);
 }
 
 async function actionBooking(order, bookingWindow, actionDelay) {
@@ -706,75 +894,9 @@ async function actionBooking(order, bookingWindow, actionDelay) {
       `)
     }
   }
-  //   if (order.cargoType === 2) {
-  //     await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_0', content: "01" }, 500, bookingWindow);
-  //     await bookingWindow.webContents.executeJavaScript(`
-  //         const alertbutton1 = document.querySelector('#e-alert-set1-btn1');
-  //         if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
-  //             alertbutton1.click();
-  //         }
-  //     `);
-  //     await new Promise(resolve => setTimeout(resolve, actionDelay));
-  //     await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 500, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#unno', content: order.unno }, 500, bookingWindow);
-  //     await bookingWindow.webContents.executeJavaScript(`
-  //         document.querySelectorAll(".button.blue.sh")[1].click()
-  //     `);
-  //     await new Promise(resolve => setTimeout(resolve, 1000));
-      
-  //     await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: "technicalName" }, 500, bookingWindow);
-  //     await bookingWindow.webContents.executeJavaScript(`
-  //         document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
-  //     `);
-  //     await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: "60" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: "100" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: "100" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: "F" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: "S" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1_0', content: "80" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1_0', content: "1A1" }, 500, bookingWindow);
-  //     if (false) {
-  //         await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "80" }, 200, bookingWindow);
-  //         await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "GLS" }, 500, bookingWindow);
-  //     } else {
-  //         await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1_0', content: "-" }, 200, bookingWindow);
-  //         await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1_0', content: "0" }, 500, bookingWindow);
-  //     }
-  //     await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1_0', content: "BIN" }, 200, bookingWindow);
-  //     await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1_0', content: "123456" }, 200, bookingWindow);
-  //     for (let i = 0; i < array.length; i++) {
-  //         await executeAction({ type: 'html-input-blur', selector: '#casNo_0_' + i, content: array[i].casNo }, 200, bookingWindow);
-  //         await executeAction({ type: 'html-input-blur', selector: '#rto_0_' + i, content: array[i].ratio.toString() }, 200, bookingWindow);
-  //         if (i < array.length - 1) {
-  //             await bookingWindow.webContents.executeJavaScript(`
-  //                 document.getElementsByClassName('tbl_icon plus')[2].click()
-  //             `)
-  //         }
-  //     } 
-  //     await executeAction({ type: 'html-click', selector: '.button.sm.gray.file' }, 500, bookingWindow);
-  //     await executeAction({ type: 'get-file-input', files: files}, 500, bookingWindow);
-  //     await waitUploadFile(60000, bookingWindow);
-  //     for (let i = 0; i < files.length; i++) {
-  //         await bookingWindow.webContents.executeJavaScript(`
-  //         (async () => {
-  //             const fileIframe = document.querySelector('iframe[title="DEXT5Upload Area"]');
-  //             const fileIframeDocument = fileIframe.contentDocument || fileIframe.contentWindow.document;
-  //             const select = fileIframeDocument.querySelectorAll('select[style="width: 99%; height: 15px;"]')[${i}];
-  //             if(${files[i].fileType.id} === 1) {
-  //                 select.value = "01";
-  //                 select.dispatchEvent(new Event('input', { bubbles: true }));
-  //                 select.dispatchEvent(new Event('blur', { bubbles: true }));
-  //                 select.dispatchEvent(new Event('change', { bubbles: true }));
-  //                 const evt = new InputEvent('input', { bubbles: true, cancelable: true });
-  //                 select.dispatchEvent(evt);
-  //                 select.click();
-  //             }
-  //         })()
-  //         `);
-  //     }
-  //     await executeAction({ type: 'html-click', selector: '.layer_close' }, 500, bookingWindow);
-  //    }
+  if(order.cargoType === 2){
+    await bookingDangerous(order, bookingWindow, actionDelay);
+  }
 
   //write santou
   await new Promise(resolve => setTimeout(resolve, actionDelay));
@@ -954,33 +1076,20 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
 }
 
 async function playAllActions(order) {
-    // order.cargoType = 2;
-    // order.packGroup = "III";
-    // order.unno = "3082";
-    // order.class = "9";
-    // order.psn = "ENVIRONMENTALLY HAZARDOUS SUBSTANCES, LIQUID, N.O.S. (ISOPROPYLATED TRIPHENYL PHOSPHATE)";
-    // let files = null;
-    // let imdgSeq = null;
-    // if(order.cargoType !== false){
-    //     files = await getFilesKMTC(57743);
-    //     if(files.length === 0){
-    //         console.log("No files");
-    //         return;
-    //     }
-    //     imdgSeq = await getSEQbyUnno(order.unno, order.class, order.packGroup, order.psn);
-    //     console.log("imdgSeq: ", imdgSeq);
-    //     if (!imdgSeq) {
-    //         return;
-    //     }
-    // }  
-    // const array = [
-    //     { casNo: "68937417", ratio: 95 },
-    //     { casNo: "7732185", ratio: 1 },
-    //     { casNo: "1223123", ratio: 4 }
-    // ];
+    if(order.cargoType === 2){
+        order.files = await getFilesKMTC(order.ebNo.split('-')[1]);
+        if(!order.files){
+            await dialog.showMessageBox(null, {
+                type: 'error',
+                message: 'Can not get files',
+                buttons: ['OK']
+            });
+            return;
+        }
+    }
 
     const actionDelay = 500;
-    console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage);
+    console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage, order.containerInfo.containers);
     let monthBooking = null;
     let isWindowClosed = false;
 
@@ -2007,5 +2116,6 @@ module.exports = {
     changeOrderStatus,
     processContainerTypes,
     getOrderKMTCbyBLNo,
-    sendMailOverload
+    sendMailOverload,
+    getFilesKMTC
 }
