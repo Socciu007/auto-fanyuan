@@ -194,7 +194,8 @@ async function executeAction(action, delayTime, window = null) {
       await window.webContents.executeJavaScript(`
           new Promise(resolve => {
           try {
-            const element = document.querySelectorAll('${action.selector}')[${action.index}];
+            const elements = document.querySelectorAll('${action.selector}');
+            const element = elements.length === 1 ? elements[0] : elements[${action.index}];
             console.log(element);
             if (element) {
               element.scrollIntoView({ 

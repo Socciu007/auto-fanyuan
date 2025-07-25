@@ -605,14 +605,54 @@ function converPackType(packType) {
 
 function convertInnerType(innerType) {
     const mapping = {
+        "BATTERIES": "BATT",
+        "DEFECTIVE BATTERIES": "DFC BATT",
+        "DISPOSAL BATTERIES": "DIS BATT",
+        "DAMAGED BATTERIES": "DMG BATT",
         "FIBRE": "FBR",
+        "FIBREBOARD BOXES": "FBR BOX",
+        "FIBREBOARD RECEPTACLES": "FBR RCP",
+        "FIBREBOARD SHEETS": "FBR SHT",
+        "FIBREBOARD TRAYS": "FBR TRAY",
+        "FIBREBOARD TUBES": "FBR TUB",
+        "FLEXIBLE PACKAGINGS": "FLX PKG",
         "GLASS": "GLS",
         "METAL": "MET",
-        "PLASTIC": "PLS",
+        "METAL RECEPTACLES": "MET RCP",
+        "METAL TUBES": "MET TUB",
         "PAPER": "PAP",
-        "FLEXIBLE PACKAGINGS": "FLX PKG",
+        "PAPER BAGS": "PAP BAG",
+        "PAPER RECEPTACLES": "PAP RCP",
+        "PAPER SHEETS": "PAP SHT",
+        "PLASTICS": "PLS",
+        "PLASTICS BAGS": "PLS BAG",
+        "PLASTICS BOXES": "PLS BOX",
+        "PLASTICS FILM LINING": "PLS FLM",
+        "PLASTICS RECEPTACLES": "PLS RCP",
+        "PLASTICS SHEETS": "PLS SHT",
+        "PLASTICS TRAYS": "PLS TRAY",
+        "PLASTICS TUBES": "PLS TUB",
+        "RECYCLING BATTERIES": "RCY BATT",
+        "REELS": "REEL",
+        "RUBBER BAGS": "RUB BAG",
+        "RUBBER LINED": "RUB LND",
+        "RUBBER RECEPTACLES": "RUB RCP",
+        "STEELS": "STL",
+        "TEXTILE BAGS": "TXT BAG",
+        "TEXTILE, PLASTIC COATED BAGS": "TXT CBAG",
+        "TEXTILE LINED": "TXT LND",
+        "TEXTILE SHEETS": "TXT SHT",
+        "USED BATTERIES": "USED BATT",
+        "WOOD BOXES": "WD BOX",
+        "WOOD RECEPTACLES": "WD RCP",
+        "WOOD TRAYS": "WD TRAY",
+        "WATER-RESISTANT BAGS": "WTR BAG",
+        "WATER-RESISTANT COATING": "WTR COAT",
+        "WOVEN BAGS": "WVN BAG",
+        "WOVEN RECEPTACLES": "WVN RCP",
+        "-": "-"
     };
-    return mapping[innerType] || innerType;
+    return mapping[innerType.toUpperCase()] || innerType;
 }
 
 async function uploadFile(order, bookingWindow) {
@@ -643,18 +683,26 @@ async function uploadFile(order, bookingWindow) {
     }
 }
 
-
-
-async function bookingDangerous(order, bookingWindow, actionDelay) {
-    await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_0', content: "01" }, 500, bookingWindow);
-    await bookingWindow.webContents.executeJavaScript(`
-        const alertbutton1 = document.querySelector('#e-alert-set1-btn1');
-        if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
-            alertbutton1.click();
+async function isInputDisabled(selector, window) {
+    const element = await window.webContents.executeJavaScript(`
+        if(document.querySelector('${selector}')) {
+            document.querySelector('${selector}').disabled
         }
     `);
-    await new Promise(resolve => setTimeout(resolve, actionDelay));
+    console.log(element, "element");
+    return element;
+} 
+
+async function bookingDangerous(order, bookingWindow, actionDelay) {
     if (order.dangerType === 0 || order.dangerType === 1) {
+        await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_0', content: "01" }, 500, bookingWindow);
+        await bookingWindow.webContents.executeJavaScript(`
+            var alertbutton1 = document.querySelector('#e-alert-set1-btn1');
+            if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
+                alertbutton1.click();
+            }
+        `);
+        await new Promise(resolve => setTimeout(resolve, actionDelay));
         const imdgSeq = await getSEQbyUnno(order.unNub, order.dangerClass, order.packType, order.psn);
         await executeAction({ type: 'html-click', selector: '#imdunNo_1_0' }, 500, bookingWindow);
         await executeAction({ type: 'html-input-blur', selector: '#unno', content: order.unNub }, 500, bookingWindow);
@@ -662,12 +710,17 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
             document.querySelectorAll(".button.blue.sh")[1].click()
         `);
         await new Promise(resolve => setTimeout(resolve, 1000));
+        await executeAction({ type: 'html-input-blur-2', selector: 'select[name=mplt]', index: parseInt(imdgSeq) - 1, content: order.mp === true ? "Y" : "N" }, 200, bookingWindow);
         if (order.mp === true) {
             await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: order.technicalName }, 500, bookingWindow);
         }
         await bookingWindow.webContents.executeJavaScript(`
             document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
         `);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if(await isInputDisabled('#imdgGrpCd_1_0', bookingWindow) === false) {
+            await executeAction({ type: 'html-input-blur', selector: '#imdgGrpCd_1_0', content: "19" }, 1000, bookingWindow);
+        }
         await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1_0', content: "01" }, 1000, bookingWindow);
         if(order.flashPoint && order.flashPoint !== "0" && order.flashPoint !== "NO") {
             await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1_0', content: order.flashPoint }, 200, bookingWindow);
@@ -697,60 +750,81 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
             }
         }
     } else if (order.dangerType === 2 || order.dangerType === 3) {
-        for (let i = 0; i < order.containerInfo.containers[0].goodsInfo.length; i++) {
-            const goodsInfo = order.containerInfo.containers[0].goodsInfo[i];
-            console.log(goodsInfo, "goodsInfo");
-            const imdgSeq = await getSEQbyUnno(goodsInfo.unNub, goodsInfo.dangerClass, converPackType(goodsInfo.packType), goodsInfo.psn);
-            console.log(imdgSeq, "imdgSeq");
-                await executeAction({ type: 'html-click', selector: '#imdunNo_1_' + i }, 500, bookingWindow);
+        let index = 2;
+        let index2 = 1;
+        for (let k = 0; k < order.containerInfo.containers.length; k++) {
+            await executeAction({ type: 'html-input-blur', selector: '#cgoTypCd_' + k, content: "01" }, 500, bookingWindow);
+            await bookingWindow.webContents.executeJavaScript(`
+                var alertbutton1 = document.querySelector('#e-alert-set1-btn1');
+                if (alertbutton1 && alertbutton1.textContent.trim() === 'Ok') {
+                    alertbutton1.click();
+                }
+            `);
+            await new Promise(resolve => setTimeout(resolve, actionDelay));
+            for (let i = 0; i < order.containerInfo.containers[k].goodsInfo.length; i++) {
+                const goodsInfo = order.containerInfo.containers[k].goodsInfo[i];
+                console.log(goodsInfo, "goodsInfo");
+                const imdgSeq = await getSEQbyUnno(goodsInfo.unNub, goodsInfo.dangerClass, converPackType(goodsInfo.packType), goodsInfo.psn);
+                console.log(imdgSeq, "imdgSeq");
+                await executeAction({ type: 'html-click', selector: '#imdunNo_' + (k + 1) + '_' + i }, 500, bookingWindow);
                 await executeAction({ type: 'html-input-blur', selector: '#unno', content: goodsInfo.unNub }, 500, bookingWindow);
                 await bookingWindow.webContents.executeJavaScript(`
-            document.querySelectorAll(".button.blue.sh")[1].click()
-        `);
+                    document.querySelectorAll(".button.blue.sh")[1].click()
+                `);
                 await new Promise(resolve => setTimeout(resolve, 1000));
+                await executeAction({ type: 'html-input-blur-2', selector: 'select[name=mplt]', index: parseInt(imdgSeq) - 1, content: goodsInfo.mp === true ? "Y" : "N" }, 200, bookingWindow);
                 if (order.mp === true) {
                     await executeAction({ type: 'html-input-blur-2', selector: 'input[name=tchlNm]', index: parseInt(imdgSeq) - 1, content: goodsInfo.technicalName }, 500, bookingWindow);
                 }
                 await bookingWindow.webContents.executeJavaScript(`
-            document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
-        `);
-                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_1' + '_' + i, content: "01" }, 1000, bookingWindow);
+                    document.querySelectorAll(".button.blue.sm")[${parseInt(imdgSeq)}].click()
+                `);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                if(await isInputDisabled('#imdgGrpCd_' + (k + 1) + '_' + i, bookingWindow) === false) {
+                    await executeAction({ type: 'html-input-blur', selector: '#imdgGrpCd_' + (k + 1) + '_' + i, content: "19" }, 1000, bookingWindow);
+                }
+                await executeAction({ type: 'html-input-blur', selector: '#dgRsdCd_' + (k + 1) + '_' + i, content: "01" }, 1000, bookingWindow);
                 if(goodsInfo.dangerPoint && goodsInfo.dangerPoint !== "0" && goodsInfo.dangerPoint !== "NO") {
-                    await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_1' + '_' + i, content: goodsInfo.dangerPoint }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#flsTmpr_' + (k + 1) + '_' + i, content: goodsInfo.dangerPoint }, 200, bookingWindow);
                 }
-                await executeAction({ type: 'html-input-blur', selector: '#grsWt_1' + '_' + i, content: goodsInfo.grossWeight }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#netWt_1' + '_' + i, content: goodsInfo.netWeight }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1' + '_' + i, content: goodsInfo.emsF }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1' + '_' + i, content: goodsInfo.emsS }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1' + '_' + i, content: goodsInfo.outerQuantity }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1' + '_' + i, content: goodsInfo.outerType }, 500, bookingWindow);
+                
+                await executeAction({ type: 'html-input-blur', selector: '#grsWt_' + (k + 1) + '_' + i, content: goodsInfo.grossWeight }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#netWt_' + (k + 1) + '_' + i, content: goodsInfo.netWeight }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsF }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsS }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_' + (k + 1) + '_' + i, content: goodsInfo.outerQuantity }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_' + (k + 1) + '_' + i, content: goodsInfo.outerType }, 500, bookingWindow);
                 if (goodsInfo.outerType.includes("4G")) {
-                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1' + '_' + i, content: goodsInfo.innerQuantity }, 200, bookingWindow);
-                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1' + '_' + i, content: convertInnerType(goodsInfo.innerType) }, 500, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_' + (k + 1) + '_' + i, content: goodsInfo.innerQuantity }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_' + (k + 1) + '_' + i, content: convertInnerType(goodsInfo.innerType) }, 500, bookingWindow);
                 } else {
-                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_1' + '_' + i, content: "-" }, 200, bookingWindow);
-                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_1' + '_' + i, content: "0" }, 500, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#dgCatCd_' + (k + 1) + '_' + i, content: "-" }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur', selector: '#isdDgPkgQty_' + (k + 1) + '_' + i, content: "0" }, 500, bookingWindow);
                 }
-                await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_1' + '_' + i, content: goodsInfo.picName }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emrTelCtrNo_1' + '_' + i, content: "86" }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_1' + '_' + i, content: goodsInfo.picTel }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrPicNm_' + (k + 1) + '_' + i, content: goodsInfo.picName }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelCtrNo_' + (k + 1) + '_' + i, content: "86" }, 200, bookingWindow);
+                await executeAction({ type: 'html-input-blur', selector: '#emrTelNo_' + (k + 1) + '_' + i, content: goodsInfo.picTel }, 200, bookingWindow);
                 for (let j = 0; j < goodsInfo.casRatio.length; j++) {
-                    await executeAction({ type: 'html-input-blur', selector: '#casNo_' + i + '_' + j, content: goodsInfo.casRatio[j].casNo }, 200, bookingWindow);
-                    await executeAction({ type: 'html-input-blur', selector: '#rto_' + i + '_' + j, content: goodsInfo.casRatio[j].ratio.toString() }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur-2', selector: '#casNo_' + i + '_' + j, index: k, content: goodsInfo.casRatio[j].casNo }, 200, bookingWindow);
+                    await executeAction({ type: 'html-input-blur-2', selector: '#rto_' + i + '_' + j, index: k, content: goodsInfo.casRatio[j].ratio.toString() }, 200, bookingWindow);
                     if (j < goodsInfo.casRatio.length - 1) {
                         await bookingWindow.webContents.executeJavaScript(`
-                    document.getElementsByClassName('tbl_icon plus')[${i+2}].click()
-                `)
+                            document.getElementsByClassName('tbl_icon plus')[${index}].click()
+                        `)
                     }
                 }
-                if (i < order.containerInfo.containers[0].goodsInfo.length - 1) {
+                index += 1;
+                if (i < order.containerInfo.containers[k].goodsInfo.length - 1) {
                     await bookingWindow.webContents.executeJavaScript(`
-                        document.getElementsByClassName('tbl_icon plus')[1].click()
+                        document.getElementsByClassName('tbl_icon plus')[${index2}].click()
                     `)
-                  }
+                }
+            }
+            index += 1;
+            index2 += order.containerInfo.containers[k].goodsInfo.length + 1;
         }
     }
-    await uploadFile(order, bookingWindow);
+    // await uploadFile(order, bookingWindow);
 }
 
 async function actionBooking(order, bookingWindow, actionDelay) {
