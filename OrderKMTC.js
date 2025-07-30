@@ -348,7 +348,8 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: true,
             goodsInfo: containner_vgms.filter(item => item.cType === cType)
-            .flatMap(item => item.goodsInfo || [])
+            .flatMap(item => item.goodsInfo || []),
+            specialMsg: containner_vgms.find(item => item.cType === cType)?.specialMsg || null,
         });
 
         if (containerSummary) containerSummary += '/';
@@ -365,7 +366,8 @@ function processContainerTypes(containner_vgms) {
             quantity: count,
             selfCon: false,
             goodsInfo: containner_vgms.filter(item => item.cType == cType)
-            .flatMap(item => item.goodsInfo || [])
+            .flatMap(item => item.goodsInfo || []),
+            specialMsg: containner_vgms.find(item => item.cType === cType)?.specialMsg || null,
         });
 
         if (containerSummary) containerSummary += '/';
@@ -691,7 +693,17 @@ async function isInputDisabled(selector, window) {
     `);
     console.log(element, "element");
     return element;
-} 
+}
+
+async function bookingSpecial(order, bookingWindow, actionDelay) {
+    for (let i = 0; i < order.containerInfo.containers.length; i++) {
+        const container = order.containerInfo.containers[i];
+        if(container.containerType === "RF") {
+            await executeAction({ type: 'html-input-blur', selector: '#rfSetupTmpr_' + i, content: container.specialMsg.match(/\d+/g)[0] }, 500, bookingWindow);
+            await executeAction({ type: 'html-input-blur-2', selector: 'select[class=temperature]', index: i, content: "C" }, 500, bookingWindow);
+        }
+    }
+}
 
 async function bookingDangerous(order, bookingWindow, actionDelay) {
     if (order.dangerType === 0 || order.dangerType === 1) {
@@ -727,8 +739,12 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
         }
         await executeAction({ type: 'html-input-blur', selector: '#grsWt_1_0', content: order.grossWeight }, 200, bookingWindow);
         await executeAction({ type: 'html-input-blur', selector: '#netWt_1_0', content: order.netWeight }, 200, bookingWindow);
-        await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: order.emsF }, 200, bookingWindow);
-        await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: order.emsS }, 200, bookingWindow);
+        if(await isInputDisabled('#emsFeCd_1_0', bookingWindow) === false) {
+            await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_1_0', content: order.emsF }, 200, bookingWindow);
+        }
+        if(await isInputDisabled('#emsSeCd_1_0', bookingWindow) === false) {
+            await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_1_0', content: order.emsS }, 200, bookingWindow);
+        }
         await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_1_0', content: order.outerQuantity }, 200, bookingWindow);
         await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_1_0', content: order.outerType }, 500, bookingWindow);
         if (order.outerType.includes("4G")) {
@@ -790,8 +806,12 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
                 
                 await executeAction({ type: 'html-input-blur', selector: '#grsWt_' + (k + 1) + '_' + i, content: goodsInfo.grossWeight }, 200, bookingWindow);
                 await executeAction({ type: 'html-input-blur', selector: '#netWt_' + (k + 1) + '_' + i, content: goodsInfo.netWeight }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsF }, 200, bookingWindow);
-                await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsS }, 200, bookingWindow);
+                if(await isInputDisabled('#emsFeCd_' + (k + 1) + '_' + i, bookingWindow) === false) {
+                    await executeAction({ type: 'html-input-blur', selector: '#emsFeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsF }, 200, bookingWindow);
+                }
+                if(await isInputDisabled('#emsSeCd_' + (k + 1) + '_' + i, bookingWindow) === false) {
+                    await executeAction({ type: 'html-input-blur', selector: '#emsSeCd_' + (k + 1) + '_' + i, content: goodsInfo.emsS }, 200, bookingWindow);
+                }
                 await executeAction({ type: 'html-input-blur', selector: '#dgPkgQty_' + (k + 1) + '_' + i, content: goodsInfo.outerQuantity }, 200, bookingWindow);
                 await executeAction({ type: 'html-input-blur', selector: '#dgMatlCd_' + (k + 1) + '_' + i, content: goodsInfo.outerType }, 500, bookingWindow);
                 if (goodsInfo.outerType.includes("4G")) {
@@ -824,7 +844,7 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
             index2 += order.containerInfo.containers[k].goodsInfo.length + 1;
         }
     }
-    // await uploadFile(order, bookingWindow);
+    await uploadFile(order, bookingWindow);
 }
 
 async function actionBooking(order, bookingWindow, actionDelay) {
@@ -2122,7 +2142,6 @@ async function checkingOrder(blNo) {
                     }
                 }
             }
-
         }
 
         await new Promise(resolve => setTimeout(resolve, 1000));
