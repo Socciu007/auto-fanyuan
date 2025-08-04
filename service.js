@@ -68,9 +68,11 @@ async function getBookingKMTC(status) {
                     if (vessel === "" || voyage === "") return false;
                     return item.vessel.includes(vessel) && item.voyage.includes(voyage);
                 });
-                
                 const validItem = matchingItems.find(item => item.dateNormal !== null && item.dateNormal !== undefined);
                 dateBooking = validItem?.dateNormal || null;
+                if(cargoType === 2) {
+                    dateBooking = validItem?.dateDanger || null;
+                }
             }
 
             const today = moment();
