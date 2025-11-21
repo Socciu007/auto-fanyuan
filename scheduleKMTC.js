@@ -28,13 +28,21 @@ async function getPclName(placeName, endPortPier) {
         const res = await axios.get(`https://api.ekmtc.com/common/commons/places?plcNm=${port}`, {
             headers: {
                 'Accept': 'application/json, text/plain, */*',
-                'Accept-Language': 'en-US,en;q=0.9',
+                'Accept-Language': 'en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7,vi;q=0.6',
                 'Connection': 'keep-alive',
                 'Origin': 'https://www.ekmtc.com',
                 'Referer': 'https://www.ekmtc.com/',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36',
+                'Sec-Fetch-Dest': 'empty',
+                'Sec-Fetch-Mode': 'cors',
+                'Sec-Fetch-Site': 'same-site',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+                'sec-ch-ua-mobile': '?0',
+                'sec-ch-ua-platform': '"Windows"',
+                'selected-profile': '{}',
                 'service-ctrcd': 'CN',
-                'service-lang': 'CHN'
+                'service-lang': 'CHN',
+                'service-path': '#/schedule/leg'
             }
         });
 
@@ -47,7 +55,7 @@ async function getPclName(placeName, endPortPier) {
         const plcEnm = res.data[0].plcEnm;
         return { ctrCd, plcCd, plcEnm };
     } catch (error) {
-        console.error(`Error when get port info: ${error.message}`);
+        console.error(`Error when get port info: ${error}`);
         throw error;
     }
 }
@@ -207,9 +215,8 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
                 console.log('Can not get schedule:', schedules);
                 return null;
             }
-
             const matchingSchedule = schedules.find(schedule =>
-                relatedRoutes.includes(schedule.rteCd) &&
+                relatedRoutes.some(route => route.includes(schedule.rteCd)) &&
                 schedule.bkgClose === 'N'
             );
 

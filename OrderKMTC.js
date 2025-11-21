@@ -139,8 +139,8 @@ async function retryOperation(operation, maxRetries = 2, delay = 2000) {
 }
 
 async function getOrderKMTC(ebNo) {
-    //const url = `https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
-    const url = `http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
+    const url = `https://www.dadaex.cn/api/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
+    // const url = `http://localhost:3001/seaOrder/getKmtcOrder?ebNo=${ebNo}`;
     try {
         let response;
         if (ebNo === "111") {
@@ -564,12 +564,13 @@ async function changeOrderStatus(ebNo, remarkSpe, status) {
 
 async function getFilesKMTC(orderNo) {
     try {
-        const response = await axios.get(`http://localhost:3001/seaOrder/getSimpleFile?oid=${orderNo}`);
+        const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getSimpleFile?oid=${orderNo}`);
+        // const response = await axios.get(`http://localhost:3001/seaOrder/getSimpleFile?oid=${orderNo}`);
         const files = response.data.data.map(file => ({
             name: file.name,
             fileType: file.fileType,
             type: 'application/octet-stream',
-            link: "http://localhost:3001" + file.link
+            link: "https://www.dadaex.cn/api" + file.link
         }));
         return files;
     } catch (error) {
@@ -893,7 +894,7 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     //type cnee email
     await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "JASMINE@SFYF.CN" }, 100, bookingWindow);
     //select type chemical or not
-    if (order.cargoType === true) {
+    if (order.cargoType === true || (order.cargoType === 2 && (order.dangerType === 1 || order.dangerType === 2))) {
         await bookingWindow.webContents.executeJavaScript(`
     document.getElementById('chemicalY').click()
   `)
@@ -1108,23 +1109,23 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
               }
           `);
             console.log("It's 9 AM, starting booking process..." + order.ebNo);
-            // await bookingWindow.webContents.executeJavaScript(`
-            //     document.getElementsByClassName('button blue lg mr5')[1].click();
-            // `);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await new Promise(resolve => setTimeout(resolve, 2000));
-            // const blNo = await bookingWindow.webContents.executeJavaScript(`
-            //     document.querySelector('#srList')?.value || null
-            // `);
-            // if (blNo) {
-            //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-            //     await new Promise(resolve => setTimeout(resolve, 2000));
-            //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-            // }
+            await bookingWindow.webContents.executeJavaScript(`
+                document.getElementsByClassName('button blue lg mr5')[1].click();
+            `);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const blNo = await bookingWindow.webContents.executeJavaScript(`
+                document.querySelector('#srList')?.value || null
+            `);
+            if (blNo) {
+                await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await changeBlNo(order.ebNo, "KMTC" + blNo);
+            }
             bookingWindow.show();
             bookingWindow.focus();
             await showToast(bookingWindow, 'Booking done', 'success');
@@ -1182,6 +1183,7 @@ async function playAllActions(order) {
             });
             return;
         }
+        console.log(order.files)
     }
 
     const actionDelay = 500;
