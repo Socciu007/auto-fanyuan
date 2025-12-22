@@ -68,9 +68,8 @@ function formTime(dateString) {
     return null;
 }
 
-async function getKMTCSchedule(startPort, destPort, month, endPortPier) {
+async function getKMTCSchedule(startPort, destPort, month, year, endPortPier) {
     try {
-        const year = moment().format('YYYY');
         const startPortInfo = await getPclName(startPort, endPortPier);
         if (!startPortInfo) {
             throw new Error(`Can not get port info: ${startPort}`);
@@ -205,12 +204,14 @@ async function getSameRouteKMTC(startPort, destPort, rteCd, endPortPier) {
 
         for (let i = 0; i < 3; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
-            const formattedMonth = monthDate.format('MM');
-            months.push(formattedMonth);
+            months.push({
+                month: monthDate.format('MM'),
+                year: monthDate.format('YYYY')
+            });
         }
 
-        for (const month of months) {
-            const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+        for (const monthData of months) {
+            const schedules = await getKMTCSchedule(startPort, destPort, monthData.month, monthData.year, endPortPier);
             if (!Array.isArray(schedules)) {
                 console.log('Can not get schedule:', schedules);
                 return null;
@@ -242,20 +243,25 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
     try {
         for (let i = 0; i < 3; i++) {
             const monthDate = moment(currentDate).add(i, 'months');
-            const formattedMonth = monthDate.format('MM');
-            months.push(formattedMonth);
+            months.push({
+                month: monthDate.format('MM'),
+                year: monthDate.format('YYYY')
+            });
         }
 
-        for (const month of months) {
-            const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+        for (const monthData of months) {
+            const schedules = await getKMTCSchedule(startPort, destPort, monthData.month, monthData.year, endPortPier);
             if (!Array.isArray(schedules)) {
                 continue;
             }
             for (const schedule of schedules) {
                 if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
-                    const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM');
-                    console.log(monthSchedule);
-                    return monthSchedule;
+                    const etdMoment = moment(schedule.etd, 'YYYY-MM-DD');
+                    console.log(etdMoment.format('YYYY-MM'));
+                    return {
+                        month: etdMoment.format('MM'),
+                        year: etdMoment.format('YYYY')
+                    };
                 }
             }
         }
@@ -275,12 +281,14 @@ async function getDateSchedule(startPort, destPort, vessel, voyage, endPortPier,
 
     for (let i = 0; i < 1; i++) {
         const monthDate = moment(currentDate).add(i, 'months');
-        const formattedMonth = monthDate.format('MM');
-        months.push(formattedMonth);
+        months.push({
+            month: monthDate.format('MM'),
+            year: monthDate.format('YYYY')
+        });
     }
 
-    for (const month of months) {
-        const schedules = await getKMTCSchedule(startPort, destPort, month, endPortPier);
+    for (const monthData of months) {
+        const schedules = await getKMTCSchedule(startPort, destPort, monthData.month, monthData.year, endPortPier);
         for (const schedule of schedules) {
             if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
                 const monthSchedule = moment(schedule.etd, 'YYYY-MM-DD').format('MM/DD');

@@ -1147,23 +1147,23 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
     } else {
         if (isWindowClosed) return;
         console.log("starting booking process...");
-        // await bookingWindow.webContents.executeJavaScript(`
-        //     document.getElementsByClassName('button blue lg mr5')[1].click();
-        // `);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await new Promise(resolve => setTimeout(resolve, 2000));
-        // const blNo = await bookingWindow.webContents.executeJavaScript(`
-        //         document.querySelector('#srList')?.value || null
-        //     `);
-        // if (blNo) {
-        //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-        //     await new Promise(resolve => setTimeout(resolve, 2000));
-        //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-        // }
+        await bookingWindow.webContents.executeJavaScript(`
+            document.getElementsByClassName('button blue lg mr5')[1].click();
+        `);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const blNo = await bookingWindow.webContents.executeJavaScript(`
+                document.querySelector('#srList')?.value || null
+            `);
+        if (blNo) {
+            await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            await changeBlNo(order.ebNo, "KMTC" + blNo);
+        }
         bookingWindow.show();
         bookingWindow.focus();
         await showToast(bookingWindow, 'Booking done', 'success');
@@ -1303,9 +1303,11 @@ async function playAllActions(order) {
           }
         `);
         //check voyage
-        const currentMonth = moment().format('MM');
-        if (monthBooking > currentMonth) {
-            for (let i = 0; i < monthBooking - currentMonth; i++) {
+        const currentDate = moment().startOf('month');
+        const bookingDate = moment(`${monthBooking.year}-${monthBooking.month}-01`, 'YYYY-MM-DD');
+        const monthsDiff = bookingDate.diff(currentDate, 'months');
+        if (monthsDiff > 0) {
+            for (let i = 0; i < monthsDiff; i++) {
                 await bookingWindow.webContents.executeJavaScript(`
                 document.getElementsByClassName('next')[0].click();
               `);
@@ -1375,11 +1377,13 @@ async function playAllActions(order) {
                 sameRoute = await getSameRouteKMTC(order.startPort, order.endPort, order.routeCode, '');
             }
             console.log(sameRoute);
-            const monthOverload = sameRoute.etd.split('-')[1];
+            const overloadDate = moment(sameRoute.etd, 'YYYY-MM-DD').startOf('month');
+            const bookingDateForOverload = moment(`${monthBooking.year}-${monthBooking.month}-01`, 'YYYY-MM-DD');
+            const monthsDiffOverload = overloadDate.diff(bookingDateForOverload, 'months');
             //order.specialRemark !== null && order.specialRemark !== undefined && order.specialRemark.includes("爆仓")
             if (true) {
-                if (monthOverload > monthBooking) {
-                    for (let i = 0; i < monthOverload - monthBooking; i++) {
+                if (monthsDiffOverload > 0) {
+                    for (let i = 0; i < monthsDiffOverload; i++) {
                         await bookingWindow.webContents.executeJavaScript(`
                         document.getElementsByClassName('next')[0].click();
                       `);
@@ -1664,10 +1668,12 @@ async function changeOrder(blNo) {
                 if (monthBooking === null) {
                     return;
                 }
-                const currentMonth = moment().format('MM');
+                const currentDateChange = moment().startOf('month');
+                const bookingDateChange = moment(`${monthBooking.year}-${monthBooking.month}-01`, 'YYYY-MM-DD');
+                const monthsDiffChange = bookingDateChange.diff(currentDateChange, 'months');
 
-                if (monthBooking > currentMonth) {
-                    for (let i = 0; i < monthBooking - currentMonth; i++) {
+                if (monthsDiffChange > 0) {
+                    for (let i = 0; i < monthsDiffChange; i++) {
                         await changeWindow.webContents.executeJavaScript(`
                                 document.getElementsByClassName('next')[0].click();
                             `);
