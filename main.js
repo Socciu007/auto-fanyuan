@@ -106,6 +106,159 @@ app.on('window-all-closed', function () {
 //   await inputVGMs();
 // });
 
+let isBookingTaskRunning = false;
+
+// Hàm kiểm tra đơn hàng hợp lệ để đặt
+function isValidOrderForBooking(order) {
+  console.log("order", order);
+  if (!order.startPort || !order.endPort || !order.vessel || !order.voyage) {
+    return { valid: false, reason: 'Missing required data' };
+  }
+  if (order.specialRemark && order.specialRemark.some(item => item.includes("船公司系统显示爆仓"))) {
+    return { valid: false, reason: 'Full booking' };
+  }
+  const hasInvalidContainerType = order.containerInfo?.containers?.some(container =>
+    container.containerType !== "GP" && container.containerType !== "HQ"
+  );
+  if (hasInvalidContainerType) {
+    return { valid: false, reason: 'Invalid container type' };
+  }
+  return { valid: true };
+}
+
+// Hàm kiểm tra đơn hàng có dateBooking = ngày mai
+function isOrderForTomorrow(order) {
+  if (!order.dateBooking) return false;
+  const tomorrow = moment().add(1, 'day').startOf('day');
+  const dateBooking = moment(order.dateBooking, "M/D").year(moment().year());
+  return dateBooking.isSame(tomorrow, 'day');
+}
+
+// 6h chiều hằng ngày: Log ra đơn hàng sẽ được đặt vào ngày hôm sau
+cron.schedule('0 18 * * *', async () => {
+  try {
+    console.log(`\n${'='.repeat(60)}`);
+    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 📋 Checking orders for TOMORROW booking...`);
+    console.log(`${'='.repeat(60)}`);
+
+    const orders = await getBookingKMTC(1);
+
+    if (!orders || orders.length === 0) {
+      console.log('❌ No orders found');
+      return;
+    }
+
+    // Lọc đơn hàng có dateBooking = ngày mai
+    const tomorrowOrders = orders.filter(order => isOrderForTomorrow(order));
+
+    if (tomorrowOrders.length === 0) {
+      console.log('📭 No orders scheduled for tomorrow');
+      return;
+    }
+
+    console.log(`\n📦 Found ${tomorrowOrders.length} orders for tomorrow (${moment().add(1, 'day').format('DD/MM/YYYY')}):\n`);
+
+    tomorrowOrders.forEach((order, index) => {
+      const validation = isValidOrderForBooking(order);
+      console.log(`${index + 1}. EB No: ${order.ebNo}`);
+      console.log(`   - BL No: ${order.blNo || 'N/A'}`);
+      console.log(`   - Route: ${order.startPort} ${order.transPort || 'Direct'} ${order.endPort}`);
+      console.log(`   - Vessel/Voyage: ${order.vessel} / ${order.voyage}`);
+      console.log(`   - Date Booking: ${order.dateBooking}`);
+      console.log(`   - Containers: ${order.containerInfo?.summary || 'N/A'}`);
+      if (!validation.valid) {
+        console.log(`   - Warning: ${validation.reason}`);
+      }
+      console.log('');
+    });
+
+    const validOrders = tomorrowOrders.filter(order => isValidOrderForBooking(order).valid);
+    console.log(`${'='.repeat(60)}`);
+    console.log(` Summary: ${validOrders.length}/${tomorrowOrders.length} orders ready for booking at 8:00 AM tomorrow`);
+    console.log(`${'='.repeat(60)}\n`);
+
+  } catch (error) {
+    console.error('Error in 6PM preview cron job:', error);
+  }
+});
+
+// 8h sáng hằng ngày: Chạy đặt hàng
+cron.schedule('* * * * *', async () => {
+  if (isBookingTaskRunning) {
+    console.log('Booking task is already running, skipping...');
+    return;
+  }
+
+  try {
+    isBookingTaskRunning = true;
+    console.log(`\n${'='.repeat(60)}`);
+    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 🚀 Starting booking process...`);
+    console.log(`${'='.repeat(60)}`);
+
+    const orders = await getBookingKMTC(1);
+
+    if (!orders || orders.length === 0) {
+      console.log('❌ No orders found for booking');
+      return;
+    }
+    for (const order of orders) {
+      if(order.ebNo === 'FYEB085481-116470' || order.ebNo === 'FYEB086019-117068' || order.ebNo === 'FYEB086024-117076') {
+        order.status = true;
+      }
+    }
+
+    // Lọc đơn hàng đã đến ngày có thể đặt (status = true)
+    const readyOrders = orders.filter(order => order.status === true);
+
+    if (readyOrders.length === 0) {
+      console.log('📭 No orders ready for booking today');
+      return;
+    }
+
+    console.log(`📦 Found ${readyOrders.length} orders ready for booking\n`);
+
+    // Chạy đồng thời tất cả đơn hàng
+    const results = await Promise.all(readyOrders.map(async (order) => {
+      try {
+        console.log(`🔄 Processing order: ${order.ebNo}`);
+
+        const orderDetail = await getOrderKMTC(order.ebNo);
+
+        if (!orderDetail || orderDetail.length === 0) {
+          console.log(`   ⚠️ Skipped ${order.ebNo}: No order detail`);
+          return { success: false };
+        }
+
+        const validation = isValidOrderForBooking(orderDetail[0]);
+        if (!validation.valid) {
+          console.log(`   ⚠️ Skipped ${order.ebNo}: ${validation.reason}`);
+          return { success: false };
+        }
+
+        await playAllActions(orderDetail[0]);
+        console.log(`   ✅ Booking completed: ${order.ebNo}`);
+        return { success: true };
+
+      } catch (orderError) {
+        console.error(`   ❌ Error ${order.ebNo}: ${orderError.message}`);
+        return { success: false };
+      }
+    }));
+
+    const successCount = results.filter(r => r.success).length;
+    const failCount = results.filter(r => !r.success).length;
+
+    console.log(`\n${'='.repeat(60)}`);
+    console.log(`📊 Booking Summary: ✅ ${successCount} success, ❌ ${failCount} failed`);
+    console.log(`${'='.repeat(60)}\n`);
+
+  } catch (error) {
+    console.error('Error in 8AM booking cron job:', error);
+  } finally {
+    isBookingTaskRunning = false;
+  }
+});
+
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
     console.log("order-kmtc", ebNo);
