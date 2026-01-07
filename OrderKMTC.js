@@ -13,6 +13,22 @@ const { getMonthSchedule, getSameRouteKMTC, getSEQbyUnno } = require('./schedule
 // const wcf = new Wechatferry();
 // wcf.start()
 
+async function sendWechatNotification(ebNo, message) {
+    try {
+        await axios.post('http://fargo.io.vn/api/wechat/send', {
+            userId: 'wxid_t9fj27kwd04b22',
+            message: message || `${ebNo} 订舱完成`
+        }, {
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        console.log('WeChat notification sent successfully for:', ebNo);
+    } catch (error) {
+        console.error('Failed to send WeChat notification:', error.message);
+    }
+}
+
 function portMapping(port, endPortPier) {
     const portMapping = {
         "BANGKOK": "Bangkok, Thailand (BKK)",
@@ -1006,8 +1022,8 @@ async function actionBooking(order, bookingWindow, actionDelay) {
 
 async function confirmBooking(isWindowClosed, order, bookingWindow) {
     const now = moment();
-    if (now.hour() < 18) {
-        const target = moment().hour(17).minute(28).second(2);
+    if (now.hour() < 9) {
+        const target = moment().hour(9).minute(0).second(2);
         const msToWait = target.diff(now);
         console.log(`waiting for 9am... (${msToWait / 1000} seconds)`);
         const showCountdown = () => {
@@ -1129,6 +1145,7 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
             bookingWindow.show();
             bookingWindow.focus();
             await showToast(bookingWindow, 'Booking done', 'success');
+            await sendWechatNotification(order.ebNo);
             await new Promise(resolve => setTimeout(resolve, 5000));
             bookingWindow.webContents.removeAllListeners();
         } catch (error) {
@@ -1167,6 +1184,7 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
         bookingWindow.show();
         bookingWindow.focus();
         await showToast(bookingWindow, 'Booking done', 'success');
+        await sendWechatNotification(order.ebNo);
         await new Promise(resolve => setTimeout(resolve, 5000));
         bookingWindow.webContents.removeAllListeners();
         bookingWindow.close();

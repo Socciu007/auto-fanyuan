@@ -183,7 +183,7 @@ cron.schedule('0 18 * * *', async () => {
 });
 
 // 8h sáng hằng ngày: Chạy đặt hàng
-cron.schedule('* * * * *', async () => {
+cron.schedule('0 8 * * *', async () => {
   if (isBookingTaskRunning) {
     console.log('Booking task is already running, skipping...');
     return;
@@ -192,55 +192,48 @@ cron.schedule('* * * * *', async () => {
   try {
     isBookingTaskRunning = true;
     console.log(`\n${'='.repeat(60)}`);
-    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 🚀 Starting booking process...`);
+    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] Starting booking process...`);
     console.log(`${'='.repeat(60)}`);
 
     const orders = await getBookingKMTC(1);
 
     if (!orders || orders.length === 0) {
-      console.log('❌ No orders found for booking');
+      console.log('No orders found for booking');
       return;
     }
-    for (const order of orders) {
-      if(order.ebNo === 'FYEB085481-116470' || order.ebNo === 'FYEB086019-117068' || order.ebNo === 'FYEB086024-117076') {
-        order.status = true;
-      }
-    }
 
-    // Lọc đơn hàng đã đến ngày có thể đặt (status = true)
     const readyOrders = orders.filter(order => order.status === true);
 
     if (readyOrders.length === 0) {
-      console.log('📭 No orders ready for booking today');
+      console.log('No orders ready for booking today');
       return;
     }
 
-    console.log(`📦 Found ${readyOrders.length} orders ready for booking\n`);
+    console.log(`Found ${readyOrders.length} orders ready for booking\n`);
 
-    // Chạy đồng thời tất cả đơn hàng
     const results = await Promise.all(readyOrders.map(async (order) => {
       try {
-        console.log(`🔄 Processing order: ${order.ebNo}`);
+        console.log(`Processing order: ${order.ebNo}`);
 
         const orderDetail = await getOrderKMTC(order.ebNo);
 
         if (!orderDetail || orderDetail.length === 0) {
-          console.log(`   ⚠️ Skipped ${order.ebNo}: No order detail`);
+          console.log(`Skipped ${order.ebNo}: No order detail`);
           return { success: false };
         }
 
         const validation = isValidOrderForBooking(orderDetail[0]);
         if (!validation.valid) {
-          console.log(`   ⚠️ Skipped ${order.ebNo}: ${validation.reason}`);
+          console.log(`  Skipped ${order.ebNo}: ${validation.reason}`);
           return { success: false };
         }
 
         await playAllActions(orderDetail[0]);
-        console.log(`   ✅ Booking completed: ${order.ebNo}`);
+        console.log(`Booking completed: ${order.ebNo}`);
         return { success: true };
 
       } catch (orderError) {
-        console.error(`   ❌ Error ${order.ebNo}: ${orderError.message}`);
+        console.error(`Error ${order.ebNo}: ${orderError.message}`);
         return { success: false };
       }
     }));
@@ -249,7 +242,7 @@ cron.schedule('* * * * *', async () => {
     const failCount = results.filter(r => !r.success).length;
 
     console.log(`\n${'='.repeat(60)}`);
-    console.log(`📊 Booking Summary: ✅ ${successCount} success, ❌ ${failCount} failed`);
+    console.log(`Booking Summary: ${successCount} success, ${failCount} failed`);
     console.log(`${'='.repeat(60)}\n`);
 
   } catch (error) {
