@@ -139,6 +139,7 @@ async function getKmtcOrder() {
         }
         return false;
     });
+    
     return orders;
 }
 

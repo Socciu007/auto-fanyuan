@@ -339,7 +339,9 @@ async function inputSIData(blNo) {
     if (isWindowClose) {
       return;
     }
-    await autoLogin(window, 'MYLAN');
+    await autoLogin(window, 'JASMINE');
+    if (isWindowClosed) return;
+
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
@@ -728,7 +730,9 @@ async function inputSIDatas(window) {
       return;
     }
 
-    await autoLogin(window, 'MYLAN');
+    await autoLogin(window, 'JASMINE');
+    if (isWindowClosed) return;
+    
     for (let siData of siDatas) {
       await delay(3000);
       await searchBooking(window, siData.blNo);

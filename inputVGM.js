@@ -60,7 +60,7 @@ async function getVGMData(blNo, filePath) {
             containerNo: row['Container No.'],
             method: "SM2",
             overweight: row['Weight(Kg)'],
-            signature: "MYLAN"
+            signature: "ETHAN"
           }));
         }
         throw new Error('File not contain VGM data');
@@ -77,7 +77,7 @@ async function getVGMData(blNo, filePath) {
               containerNo: vgm.boxNub,
               method: "SM2",
               overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
-              signature: vgm.signature?.toUpperCase() || "MYLAN"
+              signature: vgm.signature?.toUpperCase() || "ETHAN"
             }
           } else {
             return null;
@@ -118,7 +118,7 @@ async function inputVGM(blNo, filePath) {
     if (isWindowClose) {
       return;
     }
-    await autoLogin(window, 'MYLAN');
+    await autoLogin(window, 'JASMINE');
     await delay(3000);
     await searchBooking(window, blNo);
     await delay(1000);
@@ -221,7 +221,7 @@ async function getVGMDatas() {
           containerNo: vgm.boxNub,
           method: "SM2",
           overweight: vgm.overweight ? parseFloat(vgm.overweight).toString() : "",
-          signature: vgm.signature?.toUpperCase() || "MYLAN"
+          signature: vgm.signature?.toUpperCase() || "ETHAN"
         }));
         vgmDatas.push(data);
       }
