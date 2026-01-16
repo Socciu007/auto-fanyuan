@@ -171,9 +171,9 @@ async function submitSI(blNo) {
   }
 }
 
-async function manifest(ebNo, ladingNub) {
+async function manifest(ebNo, ladingNub, type) {
   try {
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}', '${type}')"]`);
     if (button) {
       console.log(button.style.backgroundColor);
       const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
@@ -188,7 +188,7 @@ async function manifest(ebNo, ladingNub) {
       button.classList.add('loading');
       button.disabled = true;
 
-      await window.electronAPI.manifest(ebNo, ladingNub);
+      await window.electronAPI.manifest(ebNo, ladingNub, type);
       await renderManifest();
       console.log('manifest success');
 
@@ -197,7 +197,7 @@ async function manifest(ebNo, ladingNub) {
     }
   } catch (error) {
     alert('Error: ' + error.message);
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}', '${type}')"]`);
     if (button) {
       button.classList.remove('loading');
       button.disabled = false;
@@ -397,12 +397,13 @@ async function renderManifest() {
     table.innerHTML = '';
     for (const [ebNo, group] of Object.entries(grouped)) {
       group.forEach((order, index) => {
+        console.log("order", order);
         const row = document.createElement('tr');
         row.innerHTML = `
           ${index === 0 ? `<td rowspan="${group.length}">${ebNo}</td>` : ''}
           <td>${order.ladingNub}</td>
           <td>
-            <button onclick="manifest('${order.ebNo}', '${order.ladingNub}')">
+            <button onclick="manifest('${order.ebNo}', '${order.ladingNub}', '${order.type}')">
               提交
             </button>
           </td>

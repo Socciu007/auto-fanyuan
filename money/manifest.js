@@ -1,4 +1,4 @@
-const { executeAction, getCaptchacode, checkLogin, delay, replaceSpecialCharacters } = require('./utils');
+const { executeAction, getCaptchacode, checkLogin, delay, replaceSpecialCharacters } = require('../utils');
 const dotenv = require('dotenv');
 const { BrowserWindow } = require('electron');
 const path = require('path');
@@ -122,7 +122,50 @@ async function goToManifest(ebNo, ladingNub) {
     if (isWindowClose) {
       return;
     }
-    const manifestData = await getManifestData(ebNo, ladingNub);
+    //   const manifestData = await getManifestData(ebNo, ladingNub);
+    const manifestData = {
+        "shipperName": "Shipper Name", //发货人名称
+        "shipperAddress": "Shipper Address", //发货人地址
+        "country": "CHINA", // 所在国家
+        "phone": "1234567890", // 联系人电话
+        "consigneeName": "Consignee Name", // 收货人名称
+        "consigneeAddress": "Consignee Address", // 收货人地址
+        "shipName": "Shipping Line", // 船公司
+        "blHeader": "B/L Header", // 提单头
+        "blSerialNumber": "B/L Serial Number", // 提单序号
+        "blNumber": "B/L Number", // 提单号
+        "entrustNumber": "Entrust Number", // 委托编号
+        "notifyName": "Notify Party Name", // 通知人名称
+        "notifyAddress": "Notify Party Address", // 通知人地址
+        "voyage": "T2701", // 航次,
+        "loadPortData": {
+            "nameEn": "Shanghai", // 装货港
+            "nameCn": "上海", // 装货港
+        },
+        "aimPortData": {
+            "nameEn": "Shanghai", // 卸货港
+        },
+        "uploadPortData": {
+            "nameEn": "Shanghai", // 卸货港
+            "nameCn": "上海", // 卸货港
+        },
+        "cdgoods": [{
+            "name": "Goods Name", // 货物名称
+            "shantou": "Shantou", // 唛头
+            "amount": "100", // 数量
+            "weight": "100", // 重量
+            "volume": "100", // 体积
+            "unit": "COLLI", // 单位
+        }],
+        "cdCon": [{
+            "boxNub": "1234567890", // 箱号
+            "sealNUb": "1234567890", // 封号
+            "cType": "20GP", // 箱型
+            "amount": "100", // 数量
+            "weight": "100", // 重量
+            "volume": "100", // 体积
+        }]
+    }
     console.log('manifestData', manifestData);
     await delay(3000);
 
@@ -171,35 +214,35 @@ async function goToManifest(ebNo, ladingNub) {
     }
     await delay(2000);
     const shipperInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData.shContact?.master },
-        { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData.shContact?.address },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: manifestData.shContact?.countryData?.nameEn },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData.shContact?.phone },
+        { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData?.shipperName },
+        { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData?.shipperAddress },
+        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: manifestData?.country },
+        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData?.phone },
     ]
     for (const action of shipperInfoActions) {
         await executeAction(action, 1000, window);
     }
     const consigneeInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData.cneContact?.master },
-        { type: 'input-element-in-iframe', selector: '#consigneeEmcuAddress', content: manifestData.cneContact?.address },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_consignee"]', content: manifestData.cneContact?.countryData?.nameEn },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '收货人信息', content: manifestData.cneContact?.phone },
+        { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData?.consigneeName },
+        { type: 'input-element-in-iframe', selector: '#consigneeEmcuAddress', content: manifestData?.consigneeAddress },
+        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_consignee"]', content: manifestData?.country },
+        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '收货人信息', content: manifestData?.phone },
     ]
     for (const action of consigneeInfoActions) {
         await executeAction(action, 1000, window);
     }
     const notifyInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData.ntifContact?.master },
-        { type: 'input-element-in-iframe', selector: '#notifyEmcuAddress', content: manifestData.ntifContact?.address },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_notify"]', content: manifestData.ntifContact?.countryData?.nameEn },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '通知人信息', content: manifestData.ntifContact?.phone },
+        { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData?.notifyName },
+        { type: 'input-element-in-iframe', selector: '#notifyEmcuAddress', content: manifestData?.notifyAddress },
+        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_notify"]', content: manifestData?.country },
+        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '通知人信息', content: manifestData?.phone },
     ]
     for (const action of notifyInfoActions) {
         await executeAction(action, 1000, window);
     }
     const VesselInfoActions1 = [
         // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: manifestData.shipName },
-        { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData.voyage },
+        { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData?.voyage },
         // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfDepartureDate"]', content: manifestData.sailingDate },
     ]
     for (const action of VesselInfoActions1) {

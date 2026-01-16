@@ -6,12 +6,13 @@ const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
+const manifestData = require('./mockdata/manifest.json');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
-const { loginAgency, goToManifest } = require('./manifest');
+const { loginAgency, goToManifest } = require('./money/manifest');
 const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
@@ -378,9 +379,12 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, ebNo, ladingNub) => {
+ipcMain.handle('manifest', async (event, ebNo, ladingNub, type) => {
   try {
-    await goToManifest(ebNo, ladingNub);
+    console.log("manifest", ebNo, ladingNub, type);
+    if (type === '1') {
+      await goToManifest(ebNo, ladingNub, type);
+    }
   } catch (error) {
     console.error('Error in manifest:', error);
   }
@@ -435,7 +439,8 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
 
 ipcMain.handle('get-manifest-data-list', async (event) => {
   try {
-    const orders = await getManifestDataList();
+    // const orders = await getManifestDataList();
+    const orders = manifestData;
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);
