@@ -12,7 +12,7 @@ const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder,
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
-const { loginAgency, goToManifest } = require('./money/manifest');
+const { loginAgency, goToManifest, goToManifest2 } = require('./money/manifest');
 const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
@@ -384,6 +384,8 @@ ipcMain.handle('manifest', async (event, ebNo, ladingNub, type) => {
     console.log("manifest", ebNo, ladingNub, type);
     if (type === '1') {
       await goToManifest(ebNo, ladingNub, type);
+    } else if (type === '2') {
+      await goToManifest2(ebNo, ladingNub, type);
     }
   } catch (error) {
     console.error('Error in manifest:', error);
