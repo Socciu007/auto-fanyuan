@@ -131,6 +131,31 @@ async function getCaptchacode(base64img) {
   }
 }
 
+async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
+  return new Promise((resolve, reject) => {
+      const startTime = Date.now();
+      const checkInterval = setInterval(async () => {
+          try {
+              const loadingCount = await bookingWindow.webContents.executeJavaScript(`
+                  document.getElementsByClassName('stage').length;
+              `);
+
+              if (loadingCount === 0) {
+                  clearInterval(checkInterval);
+                  resolve();
+                  console.log("loading disappeared");
+              } else if (Date.now() - startTime > timeout) {
+                  clearInterval(checkInterval);
+                  reject(new Error('Timeout waiting for loading to disappear'));
+              }
+          } catch (error) {
+              clearInterval(checkInterval);
+              reject(error); // Lỗi khác
+          }
+      }, 500);
+  });
+}
+
 async function executeAction(action, delayTime, window = null) {
   switch (action.type) {
     case 'click':
@@ -2128,5 +2153,6 @@ module.exports = {
   addValueAllElement,
   changeStatus,
   replaceSpecialCharacters,
-  combineAddress
+  combineAddress,
+  waitForLoadingToDisappear
 }
