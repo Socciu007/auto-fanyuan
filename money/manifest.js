@@ -162,123 +162,121 @@ async function goToManifest(ebNo, blNo) {
     }
 
     const actionCreateNewManifest = [
-        { type: 'click-in-iframe', selector: '#ext-gen123' },
+      { type: 'click-in-iframe', selector: '#ext-gen123' },
     ]
     for (const action of actionCreateNewManifest) {
-        await executeAction(action, 1000, window);
-      }
+      await executeAction(action, 1000, window);
+    }
     
-      // Info number shipping order
+    // Info number shipping order
     const inputBlNoActions = [
-        { type: 'input-element-in-iframe', selector: '#emmfConsignNo', content: manifestData?.shippingOrderNumber || manifestData?.blNumber },
-        { type: 'input-element-in-iframe', selector: '#emmfBlNoPre', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.shipCode },
-        { type: 'input-element-in-iframe', selector: '#emmfBlNoLast', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.containerNo },
+      { type: 'input-element-in-iframe', selector: '#emmfConsignNo', content: manifestData?.shippingOrderNumber || manifestData?.blNumber },
+      { type: 'input-element-in-iframe', selector: '#emmfBlNoPre', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.shipCode },
+      { type: 'input-element-in-iframe', selector: '#emmfBlNoLast', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.containerNo },
     ]
     for (const action of inputBlNoActions) {
-        await executeAction(action, 1000, window);
+      await executeAction(action, 1000, window);
     }
-      await delay(2000);
+    await delay(2000);
       
-      // Info shipper
+    // Info shipper
     const shipperInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData?.shipper },
-        { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData?.shipperAddress },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: manifestData?.country },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData?.phone },
+      { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData?.shipper },
+      { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData?.shipperAddress },
+      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: manifestData?.country },
+      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData?.phone },
     ]
     for (const action of shipperInfoActions) {
-        await executeAction(action, 1000, window);
-      }
+      await executeAction(action, 1000, window);
+    }
       
-      // Info consignee
+    // Info consignee
     const consigneeInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData?.consignee },
-        { type: 'input-element-in-iframe', selector: '#consigneeEmcuAddress', content: manifestData?.consigneeAddress },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_consignee"]', content: manifestData?.consigneeCountry },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '收货人信息', content: manifestData?.consigneePhone },
+      { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData?.consignee },
+      { type: 'input-element-in-iframe', selector: '#consigneeEmcuAddress', content: manifestData?.consigneeAddress },
+      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_consignee"]', content: manifestData?.consigneeCountry },
+      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '收货人信息', content: manifestData?.consigneePhone },
     ]
     for (const action of consigneeInfoActions) {
       await executeAction(action, 1000, window);
     }
       
-      // Info notify
+    // Info notify
     const notifyInfoActions = [
-        { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData?.notifyName },
-        { type: 'input-element-in-iframe', selector: '#notifyEmcuAddress', content: manifestData?.notifyAddress },
-        { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_notify"]', content: manifestData?.notifyCountry },
-        { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '通知人信息', content: manifestData?.notifyPhone },
+      { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData?.notifyName },
+      { type: 'input-element-in-iframe', selector: '#notifyEmcuAddress', content: manifestData?.notifyAddress },
+      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_notify"]', content: manifestData?.notifyCountry },
+      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '通知人信息', content: manifestData?.notifyPhone },
     ]
     for (const action of notifyInfoActions) {
-        await executeAction(action, 1000, window);
-      }
-      
-      // Info vessel, voyage
-    const VesselInfoActions1 = [
-        // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData?.voyage },
-        // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: manifestData?.shipName },
-        { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
-      ]
-      for (const action of VesselInfoActions1) {
-          await executeAction(action, 1000, window);
-      }
-
-    await delay(2000);
-    const VesselInfoActions2 = [
-        { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
-        { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
-    ]
-    for (const action of VesselInfoActions2) {
-        await executeAction(action, 1000, window);
+      await executeAction(action, 1000, window);
     }
+      
+    // Info vessel, voyage
+    const VesselInfoActions1 = [
+      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData?.voyage },
+      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: manifestData?.shipName },
+      { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
+    ]
+    for (const action of VesselInfoActions1) {
+      await executeAction(action, 1000, window);
+    }
+    await delay(2000);
+    // const VesselInfoActions2 = [
+    //   { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
+    //   { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
+    // ]
+    // for (const action of VesselInfoActions2) {
+    //   await executeAction(action, 1000, window);
+    // }
     
-      // Info port
+    // Info port
     const portInfoActions = [
-        { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.transferPort },
-        { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: manifestData.transferPort },
-        { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: manifestData.uploadPort },
+      { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.transferPort },
+      { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: manifestData.transferPort },
+      { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: manifestData.uploadPort },
     ]
     for (const action of portInfoActions) {
-        await executeAction(action, 1000, window);
+      await executeAction(action, 1000, window);
     }
 
-      // Info goods
+    // Info goods
     const cargoInfoActions = [
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: manifestData.cdgoods[0].shantou },
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: manifestData.cdgoods[0].name },
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: manifestData.cdgoods[0].amount },
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: manifestData.cdgoods[0].weight },
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: manifestData.cdgoods[0].volume },
-        { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: manifestData.cdgoods[0].unit },
-        // { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: manifestData.cdgoods[0].unit },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: manifestData.cdgoods[0].shantou },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: manifestData.cdgoods[0].name },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: manifestData.cdgoods[0].amount },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: manifestData.cdgoods[0].weight },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: manifestData.cdgoods[0].volume },
+      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: manifestData.cdgoods[0].unit },
+      // { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: manifestData.cdgoods[0].unit },
     ]
     for (const action of cargoInfoActions) {
+      await executeAction(action, 1000, window);
+    }
+      
+    // Info container
+    for (let i = 0; i < manifestData.cdCon.length; i++) {
+      let containerInfoActions = [
+        { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].boxNub },
+        { type: 'click-in-iframe', selector: '#ext-gen985' },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].sealNUb },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].cType },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].amount },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].weight },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
+      ]
+      for (const action of containerInfoActions) {
         await executeAction(action, 1000, window);
       }
-      
-      // Info container
-    for (let i = 0; i < manifestData.cdCon.length; i++) {
-        let containerInfoActions = [
-            { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].boxNub },
-            { type: 'click-in-iframe', selector: '#ext-gen985' },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].sealNUb },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].cType },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].amount },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].weight },
-            { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
-        ]
-        for (const action of containerInfoActions) {
-            await executeAction(action, 1000, window);
-        }
-        await delay(1000);
-
-        await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
+      await delay(1000);
     }
-      console.log('Go to manifest successfully');
-      isWindowClose = true;
+    await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
+    console.log('Go to manifest successfully');
+    isWindowClose = true;
   } catch (error) {
-      console.error('Error going to manifest:', error);
-      window.close();
+    console.error('Error going to manifest:', error);
+    window.close();
   }
 }
 
