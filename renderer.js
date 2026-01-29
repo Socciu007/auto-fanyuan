@@ -171,14 +171,14 @@ async function submitSI(blNo) {
   }
 }
 
-async function manifest(ebNo, ladingNub) {
+async function manifest(ebNo, blNo, status) {
   try {
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
     if (button) {
       console.log(button.style.backgroundColor);
-      const status = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      const statusButton = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
       
-      if (status) {
+      if (statusButton) {
         const confirmResult = confirm('您确定要下订单吗？');
         if (!confirmResult) {
           return;
@@ -188,7 +188,7 @@ async function manifest(ebNo, ladingNub) {
       button.classList.add('loading');
       button.disabled = true;
 
-      await window.electronAPI.manifest(ebNo, ladingNub);
+      await window.electronAPI.manifest(ebNo, blNo, status);
       await renderManifest();
       console.log('manifest success');
 
@@ -197,7 +197,7 @@ async function manifest(ebNo, ladingNub) {
     }
   } catch (error) {
     alert('Error: ' + error.message);
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${ladingNub}')"]`);
+    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
     if (button) {
       button.classList.remove('loading');
       button.disabled = false;
@@ -387,29 +387,21 @@ async function renderManifest() {
       table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
       return;
     }
-    const grouped = {};
-    for (const order of orders) {
-      if (!grouped[order.ebNo]) {
-        grouped[order.ebNo] = [];
-      }
-      grouped[order.ebNo].push(order);
-    }
     table.innerHTML = '';
-    for (const [ebNo, group] of Object.entries(grouped)) {
-      group.forEach((order, index) => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          ${index === 0 ? `<td rowspan="${group.length}">${ebNo}</td>` : ''}
-          <td>${order.ladingNub}</td>
-          <td>
-            <button onclick="manifest('${order.ebNo}', '${order.ladingNub}')">
-              提交
-            </button>
-          </td>
-        `;
-        table.appendChild(row);
-      });
-    }
+    orders.forEach((order, index) => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${order.ebNo}</td>
+        <td>${order.blNo}</td>
+        <td>${order.status}</td>
+        <td>
+          <button onclick="manifest('${order.ebNo}', '${order.blNo}', '${order.status}')">
+            提交
+          </button>
+        </td>
+      `;
+      table.appendChild(row);
+    });
   } catch (error) {
     console.error('Error rendering Manifest:', error);
     const table = document.getElementById('manifestList');

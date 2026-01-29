@@ -869,6 +869,155 @@ async function executeAction(action, delayTime, window = null) {
       console.log('input-element-in-iframe', action.selector);
       await delay(delayTime);
       break;
+    case 'click-element-in-iframe-and-select-option':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      await window.webContents.executeJavaScript(`
+          new Promise(async (resolve) => {
+            async function delay(ms) {
+              return new Promise(resolve => setTimeout(resolve, ms));
+            }
+            function findElementInIframe(iframe, selector) {
+              try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                return iframeDoc.querySelector(selector);
+              } catch (err) {
+                console.error('Error accessing iframe:', err);
+                return null;
+              }
+            }
+
+            function findAllElementInIframe(iframe, selector) {
+              try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                return iframeDoc.querySelectorAll(selector);
+              } catch (err) {
+                console.error('Error accessing iframe:', err);
+                return null;
+              }
+            }
+      
+            function findElementInAllIframes(selector) {
+              // Tìm trong document chính trước
+              let element = document.querySelector(selector);
+              if (element) return { element, iframe: null };
+      
+              // Tìm trong các iframe cấp 1
+              const iframes = document.getElementsByTagName('iframe');
+              for (const iframe of iframes) {
+                const found = findElementInIframe(iframe, selector);
+                // console.log('found: ', found);
+                if (found) return { element: found, iframe };
+      
+                // Tìm trong các iframe lồng nhau (cấp 2)
+                try {
+                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
+                  for (const nestedIframe of nestedIframes) {
+                    const nestedFound = findElementInIframe(nestedIframe, selector);
+                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
+                  }
+                } catch (err) {
+                  console.error('Error accessing nested iframes:', err);
+                }
+              }
+              return { element: null, iframe: null };
+            }
+
+            try {
+              const { element, iframe } = findElementInAllIframes('${action.selector}');
+              
+              if (element) {
+                // Scroll element vào view và thực hiện thao tác
+                element.scrollIntoView({
+                  behavior: 'auto',
+                  block: 'center',
+                  inline: 'nearest'
+                });
+                console.log('click-element-in-iframe-and-select-option: ', element);
+                // Thực hiện các thao tác với element
+                await element.click();
+                await delay(2000);
+                const { element: searchOption, iframe: optionIframe } = findElementInAllIframes('table > tbody > tr > td > input.x-form-text.x-form-field');
+                // Thực hiện các thao tác với element
+                searchOption.value = ${JSON.stringify(action.content || '')};
+                searchOption.dispatchEvent(new Event('input', { bubbles: true }));
+                searchOption.dispatchEvent(new Event('blur', { bubbles: true }));
+                searchOption.dispatchEvent(new Event('change', { bubbles: true }));
+                const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
+                searchOption.dispatchEvent(inputEvent);
+                await delay(2000);
+                // Add enter Press Enter
+                ['keydown', 'keypress', 'keyup'].forEach(type => {
+                  searchOption.dispatchEvent(
+                    new KeyboardEvent(type, {
+                      key: 'Enter',
+                      code: 'Enter',
+                      keyCode: 13,
+                      which: 13,
+                      bubbles: true,
+                      cancelable: true,
+                      composed: true
+                    })
+                  );
+                });
+                await delay(2000);
+
+                const allSelectEle = document.querySelectorAll('tbody > tr > td.x-grid3-col.x-grid3-cell.x-grid3-td-1.x-selectable > div');
+                if (allSelectEle && allSelectEle.length > 0) {
+                  const result = allSelectEle.find(el =>
+                    el.textContent.toUpperCase().includes(${JSON.stringify(action.content1.trim() || '')}.toUpperCase())
+                  );
+                  if (result) await result.click();
+                } else {
+                  // Tìm trong các iframe cấp 1
+                  const iframes = document.getElementsByTagName('iframe');
+                  for (const iframe of iframes) {
+                    const found = findAllElementInIframe(iframe, 'tbody > tr > td.x-grid3-col.x-grid3-cell.x-grid3-td-1.x-selectable > div');
+                    console.log('found: ', found);
+                    if (found && found.length > 0) {
+                      for (const el of found) {
+                        if (el.textContent.toUpperCase().includes(${JSON.stringify(action.content1.trim() || '')}.toUpperCase())) {
+                          console.log('el: ', el);
+                          el.scrollIntoView({
+                            behavior: 'auto',
+                            block: 'center',
+                            inline: 'nearest'
+                          });
+                          el.focus();
+                          ['mousedown', 'mouseup', 'click',
+                          'mousedown', 'mouseup', 'click',
+                          'dblclick'
+                          ].forEach(type => {
+                            el.dispatchEvent(new MouseEvent(type, {
+                              bubbles: true,
+                              cancelable: true,
+                              view: window,
+                              detail: type === 'dblclick' ? 2 : 1
+                            }));
+                          });
+                          await delay(1000);
+                          break;
+                        }
+                      }
+                    }
+                  }
+                }
+                
+                resolve(true);
+              } else {
+                console.error('Element not found in any iframe');
+                resolve(false);
+              }
+            } catch (err) {
+              console.error('Script error:', err);
+              resolve(false);
+            }
+          });
+        `);
+      console.log('input-element-in-iframe', action.selector);
+      await delay(delayTime);
+      break;
     case 'click-in-iframe':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1792,6 +1941,20 @@ async function executeAction(action, delayTime, window = null) {
   await delay(delayTime);
 }
 
+// Hàm tách mã container từ mã shipper
+function splitShipCode(input, shipNameMap) {
+  for (const key of Object.keys(shipNameMap)) {
+    if (input.startsWith(key)) {
+      return {
+        shipCode: key,
+        containerNo: input.slice(key.length)
+      }
+    }
+  }
+  return null;
+}
+
+
 // function showToast
 async function showToast(window, message, type = 'error') {
   if (!window) {
@@ -2154,5 +2317,6 @@ module.exports = {
   changeStatus,
   replaceSpecialCharacters,
   combineAddress,
-  waitForLoadingToDisappear
+  waitForLoadingToDisappear,
+  splitShipCode
 }

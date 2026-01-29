@@ -16,7 +16,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
   onAutoStart: (callback) => ipcRenderer.on('auto-start', (_event) => callback()),
   sendVGM: (blNo) => ipcRenderer.invoke('send-vgm', blNo),
-  manifest: (blNo, ladingNub) => ipcRenderer.invoke('manifest', blNo, ladingNub),
+  manifest: (blNo, ladingNub, type) => ipcRenderer.invoke('manifest', blNo, ladingNub, type),
   submitSI: (blNo) => ipcRenderer.invoke('submit-si', blNo),
   cancelBooking: (blNo) => ipcRenderer.invoke('cancel-booking', blNo),
   checkingOrder: (blNo) => ipcRenderer.invoke('checking-order', blNo),
