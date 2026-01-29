@@ -379,13 +379,12 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, ebNo, ladingNub, type) => {
+ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
   try {
-    console.log("manifest", ebNo, ladingNub, type);
-    if (type === '1') {
-      await goToManifest(ebNo, ladingNub, type);
-    } else if (type === '2') {
-      await goToManifest2(ebNo, ladingNub, type);
+    if (!status || status === 'false') {
+      await goToManifest(ebNo, blNo);
+    } else {
+      await goToManifest2(ebNo, blNo);
     }
   } catch (error) {
     console.error('Error in manifest:', error);
@@ -441,8 +440,8 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
 
 ipcMain.handle('get-manifest-data-list', async (event) => {
   try {
-    // const orders = await getManifestDataList();
-    const orders = manifestData;
+    const orders = await getManifestDataList();
+    // const orders = manifestData;
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);
