@@ -131,6 +131,22 @@ async function getCaptchacode(base64img) {
   }
 }
 
+async function decodeCaptcha(user, pass, softid, codetype, base64img) {
+  try {
+  const formData = new FormData();
+  formData.append('user', user || 'nfwyst');
+  formData.append('pass', pass || 'daisikia');
+  formData.append('softid', softid || '898124');
+  formData.append('codetype', codetype || '4004');
+  formData.append('file_base64', base64img);
+    const response = await axios.post('https://upload.chaojiying.net/Upload/Processing.php', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error in decodeCaptcha:', error);
+    return null;
+  }
+}
+
 async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
   return new Promise((resolve, reject) => {
       const startTime = Date.now();
@@ -600,7 +616,9 @@ async function executeAction(action, delayTime, window = null) {
       const result = await window.webContents.executeJavaScript(`
           new Promise(resolve => {
             try {
+              console.log('get-attribute: ', '${action.selector}');
               const element = document.querySelector('${action.selector}');
+              console.log('element: ', element);
               if (element) {
                 element.scrollIntoView({ 
                   behavior: 'smooth', 
@@ -2318,5 +2336,6 @@ module.exports = {
   replaceSpecialCharacters,
   combineAddress,
   waitForLoadingToDisappear,
-  splitShipCode
+  splitShipCode,
+  decodeCaptcha
 }

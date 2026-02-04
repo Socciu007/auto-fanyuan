@@ -171,6 +171,7 @@ async function submitSI(blNo) {
   }
 }
 
+// Manifest
 async function manifest(ebNo, blNo, status) {
   try {
     const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
@@ -198,6 +199,41 @@ async function manifest(ebNo, blNo, status) {
   } catch (error) {
     alert('Error: ' + error.message);
     const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
+  }
+}
+
+// CIMC
+async function cimc(ebNo, blNo, status) {
+  try {
+    const button = document.querySelector(`button[onclick="cimc('${ebNo}', '${blNo}', '${status}')"]`);
+    if (button) {
+      console.log(button.style.backgroundColor);
+      const statusButton = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
+      
+      if (statusButton) {
+        const confirmResult = confirm('您确定要下订单吗？');
+        if (!confirmResult) {
+          return;
+        }
+      }
+      
+      button.classList.add('loading');  
+      button.disabled = true;
+
+      await window.electronAPI.cimc(ebNo, blNo, status);
+      await renderManifest();
+      console.log('cimc success');
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
+  } catch (error) {
+    alert('Error: ' + error.message);
+    const button = document.querySelector(`button[onclick="cimc('${ebNo}', '${blNo}', '${status}')"]`);
     if (button) {
       button.classList.remove('loading');
       button.disabled = false;
@@ -397,6 +433,11 @@ async function renderManifest() {
         <td>
           <button onclick="manifest('${order.ebNo}', '${order.blNo}', '${order.status}')">
             提交
+          </button>
+        </td>
+        <td>
+          <button onclick="cimc('${order.ebNo}', '${order.blNo}', '${order.status}')">
+            CIMC
           </button>
         </td>
       `;

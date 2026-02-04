@@ -1,4 +1,4 @@
-const { executeAction, getCaptchacode, checkLogin, delay, splitShipCode } = require('../utils');
+const { executeAction, getCaptchacode, decodeCaptcha, delay, splitShipCode } = require('../utils');
 const dotenv = require('dotenv');
 const { BrowserWindow } = require('electron');
 const path = require('path');
@@ -82,13 +82,13 @@ async function goToManifest(ebNo, blNo) {
     console.log('Window closed, stopping all processes');
   });
 
-    const ebData = await getOrderInfo(ebNo, blNo);
-    console.log("ebData", ebData);
-    if (!ebData) {
-        console.log("ebData not found");
-        window.close();
-      return;
-    }
+  const ebData = await getOrderInfo(ebNo, blNo);
+  console.log("ebData", ebData);
+  if (!ebData) {
+      console.log("ebData not found");
+      window.close();
+    return;
+  }
   try {
     if (isWindowClose) {
       return;
@@ -280,18 +280,48 @@ async function goToManifest(ebNo, blNo) {
   }
 }
 
+// Login CIMC
+async function loginCIMC(window) {
+  const base64img = await window.webContents.executeJavaScript(`
+    new Promise(resolve => {
+      try {
+        const element = document.querySelector('#verifyCanvas');
+        console.log('elementTest: ', element);
+        const captchaImg = element.toDataURL();
+        console.log('captchaImg: ', captchaImg);
+        resolve(captchaImg?.split(',')[1]);
+      } catch (error) {
+        console.error('Error in get captcha img:', error);
+        resolve(null);
+      }
+    })
+  `);
+  const captchaCode = await decodeCaptcha('nfwyst', 'daisikia', '898124', '1004', base64img);
+  const loginActions = [
+    { type: 'html-input', selector: '#name1', content: process.env.CIMC_ACCOUNT },
+    { type: 'html-input', selector: '#pwd1', content: process.env.CIMC_PASSWORD },
+    { type: 'html-input', selector: '#code_input', content: captchaCode?.pic_str },
+    { type: 'html-click', selector: '#my_button' },
+  ]
+  for (const action of loginActions) {
+    await executeAction(action, 1000, window);
+  }
+}
 
 // 
-async function goToManifest2(ebNo, ladingNub) {
-    let window = new BrowserWindow({
+async function goToCIMC(ebNo, blNo) {
+  let isWindowClose = false;
+  let window = new BrowserWindow({
     width: 1500,
     height: 800,
     webPreferences: {
-        preload: path.join(__dirname, 'preload.js'),
-        nodeIntegration: false,
-        contextIsolation: true
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      partition: 'persist:CIMC'
     },
   });
+
   const url = "http://61.181.252.146:12006/html/swpt/login";
   window.loadURL(url)
 
@@ -299,15 +329,46 @@ async function goToManifest2(ebNo, ladingNub) {
     isWindowClose = true;
     console.log('Window closed, stopping all processes');
   });
+
   try {
-    console.log("manifest", ebNo, ladingNub, type);
+    if (isWindowClose) return;
+    // Login CIMC
+    await delay(1000);
+    await loginCIMC(window);
+    await delay(2000);
+    const urlAccess = window.webContents.getURL().split('?')[0].split('#')[0];
+    if (urlAccess?.includes('12006/html/swpt/login')) {
+      await loginCIMC(window);
+    }
+
+    await delay(1000);
+    await window.webContents.executeJavaScript(`
+      (() => {
+        const el = document.querySelectorAll('div.header_menu.fl > ul > li:nth-child(2) > div > div:nth-child(1) > div.son_box11.fl > a.fl.menu_one.ng-binding.ng-scope')[4];
+        if (!el) return false;
+
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+        return true;
+      })();
+    `);
+
+    const windows = BrowserWindow.getAllWindows();
+    console.log(
+      windows.map((w, i) => ({
+        index: i,
+        id: w.id,
+        title: w.getTitle(),
+        url: w.webContents.getURL(),
+        visible: w.isVisible(),
+      }))
+    );
   } catch (error) {
     console.error('Error in manifest:', error);
   }
 }
 
 module.exports = {
-    loginAgency,
-    goToManifest,
-    goToManifest2,
+  loginAgency,
+  goToManifest,
+  goToCIMC,
 }

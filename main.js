@@ -6,13 +6,12 @@ const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
-const manifestData = require('./mockdata/manifest.json');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
-const { loginAgency, goToManifest, goToManifest2 } = require('./money/manifest');
+const { loginAgency, goToManifest, goToCIMC } = require('./money/manifest');
 const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
@@ -391,6 +390,15 @@ ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
   }
 });
 
+ipcMain.handle('cimc', async (event, ebNo, blNo, status) => {
+  try {
+    console.log("cimc", ebNo, blNo, status);
+    await goToCIMC(ebNo, blNo);
+  } catch (error) {
+    console.error('Error in cimc:', error);
+  }
+});
+
 ipcMain.handle('swb', async (event, blNo) => {
   try {
     await swb(blNo);
@@ -441,7 +449,6 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
 ipcMain.handle('get-manifest-data-list', async (event) => {
   try {
     const orders = await getManifestDataList();
-    // const orders = manifestData;
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);
