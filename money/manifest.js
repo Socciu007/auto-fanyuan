@@ -1,6 +1,6 @@
-const { executeAction, getCaptchacode, decodeCaptcha, delay, splitShipCode } = require('../utils');
+const { executeAction, getCaptchacode, decodeCaptcha, delay, splitShipCode, capitalizeFirst } = require('../utils');
 const dotenv = require('dotenv');
-const { BrowserWindow } = require('electron');
+const { BrowserWindow, dialog } = require('electron');
 const path = require('path');
 const { getOrderInfo } = require('./services');
 const countryMap = require('../mockdata/country.json');
@@ -83,10 +83,9 @@ async function goToManifest(ebNo, blNo) {
   });
 
   const ebData = await getOrderInfo(ebNo, blNo);
-  console.log("ebData", ebData);
   if (!ebData) {
-      console.log("ebData not found");
-      window.close();
+    console.log("ebData not found");
+    window.close();
     return;
   }
   try {
@@ -308,6 +307,24 @@ async function loginCIMC(window) {
   }
 }
 
+// Close dialog
+// Override showMessageBox
+const originalShowMessageBox = dialog.showMessageBox;
+dialog.showMessageBox = async (...args) => {
+  const options = args[1] || args[0];
+
+  // Bắt đúng dialog "保存成功"
+  if (options?.message?.includes("保存成功") || options?.message?.includes("定舱已截止") || options?.message?.includes("客户编号已存在")) {
+    console.log("Auto OK dialog:", options.message);
+
+    // giả lập click OK
+    return { response: 0, checkboxChecked: false };
+  }
+
+  // dialog khác thì để nguyên
+  return originalShowMessageBox(...args);
+};
+
 // 
 async function goToCIMC(ebNo, blNo) {
   let isWindowClose = false;
@@ -329,13 +346,61 @@ async function goToCIMC(ebNo, blNo) {
     isWindowClose = true;
     console.log('Window closed, stopping all processes');
   });
+  const ebData = await getOrderInfo(ebNo, blNo);
+  if (!ebData) {
+      console.log("ebData not found");
+      window.close();
+    return;
+  }
 
   try {
     if (isWindowClose) return;
+    const manifestData = {
+      "shipper": ebData?.cabContacts?.[2]?.master,
+      "shipperAddress": ebData?.cabContacts?.[2]?.address,
+      "country": capitalizeFirst(countryMap[ebData?.cabContacts?.[2]?.country]) || ebData?.cabContacts?.[2]?.country, // 所在国家
+      "phone": ebData?.cabContacts?.[2]?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
+      "consignee": ebData?.cabContacts?.[1]?.master, // 收货人名称
+      "consigneeAddress": ebData?.cabContacts?.[1]?.address, // 收货人地址
+      "consigneeCountry": capitalizeFirst(countryMap[ebData?.cabContacts?.[1]?.country]) || ebData?.cabContacts?.[1]?.country, // 收货人国家
+      "consigneePhone": ebData?.cabContacts?.[1]?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
+      "shipName": ebData?.shipName, // 船公司
+      "blNumber": ebData?.blNo || ebData?.subNumber, // 提单号
+      "shippingOrderNumber": ebData?.entrustNub || ebData?.entrustNub, // 委托编号
+      "notifyName": ebData?.cabContacts?.[0]?.master, // 通知人名称
+      "notifyAddress": ebData?.cabContacts?.[0]?.address, // 通知人地址
+      "notifyCountry": capitalizeFirst(countryMap[ebData?.cabContacts?.[0]?.country]) || ebData?.cabContacts?.[0]?.country, // 通知人国家
+      "notifyPhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
+      "voyage": ebData?.voyage?.trim(), // 航次,
+      "dischargePort": ebData?.loadPortData?.code || ebData?.loadPortData?.nameEn, // 卸货港
+      "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
+      "uploadPort": ebData?.uploadPortData?.code || ebData?.uploadPortData?.nameEn, // 装货港
+      "cdgoods": ebData?.cdgoods?.map((goods) => ({
+        "name": goods?.name, // 货物名称
+        "shantou": goods?.shantou, // 唛头
+        "amount": goods?.amount, // 数量
+        "weight": goods?.weight, // 重量
+        "volume": goods?.volume, // 体积
+        "unit": goods?.unit, // 单位
+        "cargoType": goods?.cargoType, // 货物类型
+        "sign": goods?.sign, // 危险品标志
+        "exigencyPhone": goods?.exigencyPhone, // 紧急联系人电话
+        "exigencyName": goods?.exigencyName, // 紧急联系人姓名
+      })),
+      "cdCon": ebData?.cdCon?.map((container) => ({
+        "boxNub": container?.boxNub, // 箱号
+        "sealNUb": container?.sealNUb, // 封号
+        "cType": containerTypeMap[container?.cType] || null, // 箱型
+        "amount": container?.amount, // 数量
+        "weight": container?.weight, // 重量
+        "volume": container?.volume, // 体积
+      }))
+    }
+    console.log('manifestData', manifestData);
     // Login CIMC
     await delay(1000);
     await loginCIMC(window);
-    await delay(2000);
+    await delay(1000);
     const urlAccess = window.webContents.getURL().split('?')[0].split('#')[0];
     if (urlAccess?.includes('12006/html/swpt/login')) {
       await loginCIMC(window);
@@ -351,17 +416,182 @@ async function goToCIMC(ebNo, blNo) {
         return true;
       })();
     `);
+    await delay(4000);
 
     const windows = BrowserWindow.getAllWindows();
-    console.log(
-      windows.map((w, i) => ({
-        index: i,
-        id: w.id,
-        title: w.getTitle(),
-        url: w.webContents.getURL(),
-        visible: w.isVisible(),
-      }))
-    );
+    const childWindow = windows.find((w) => w.webContents.getURL().includes('ShippingAgency/Booking/SABookingQuery'));
+    if (!childWindow) return;
+
+    // Go to manifest
+    const manifestActions = [
+      { type: 'click-in-iframe', selector: 'button.new_booking[onclick="BookOne();"]' },
+    ]
+    for (const action of manifestActions) {
+      await executeAction(action, 2200, childWindow);
+    }
+
+    // Info ebNo, blNo manifest
+    const manifestInfoActions = [
+      { type: 'input-element-in-iframe', selector: '#CustomerNo', content: blNo || manifestData?.blNumber },
+      { type: 'input-element-in-iframe', selector: '#CarrierBillNo', content: blNo || manifestData?.blNumber },
+    ]
+    for (const action of manifestInfoActions) {
+      await executeAction(action, 1000, childWindow);
+    }
+
+    // Info vessel, voyage, sailing date
+    const vesselInfoActions = [
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#VoyageName',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
+        content: manifestData?.voyage,
+        content1: manifestData?.shipName
+      },
+    ]
+    for (const action of vesselInfoActions) {
+      await executeAction(action, 2000, childWindow);
+    }
+
+    // Info port
+    const portInfoActions = [
+      // {
+      //   type: 'click-element-in-iframe-and-select-option-2',
+      //   selector: '#POLName_Ship',
+      //   selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+      //   content: manifestData?.dischargePort,
+      //   content1: manifestData?.dischargePort
+      // },
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#DestName_Ship',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        content: manifestData?.transferPort,
+        content1: manifestData?.transferPort
+      },
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#PODName_Ship',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        content: manifestData?.uploadPort,
+        content1: manifestData?.uploadPort
+      },
+      { type: 'input-element-in-iframe', selector: '#PaymentType', content: "PPD" }
+    ]
+    for (const action of portInfoActions) {
+      await executeAction(action, 1000, childWindow);
+    }
+    await executeAction({
+      type: 'click-element-in-iframe-and-select-option-2',
+      selector: '#PayAtName',
+      selector2: '#gridtable1 > tbody > tr > td:nth-child(2)',
+      content: "SHANGHAI,CHINA",
+      content1: "CNSHA"
+    }, 1000, childWindow);
+    if (blNo?.includes('KMTC')) {
+      await executeAction({ type: 'input-element-in-iframe', selector: '#BillReleaseType', content: '2' }, 1000, childWindow);
+    }
+
+    // Info shipper, consignee, notify
+    const shipperInfoActions = [
+      { type: 'input-element-in-iframe', selector: '#Shipper', content: manifestData?.shipper },
+      { type: 'input-element-in-iframe', selector: '#ShipperAddress', content: manifestData?.shipperAddress },
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#ShipperCountryCodeValue',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        content: manifestData?.country,
+        content1: manifestData?.country
+      },
+      { type: 'input-element-in-iframe', selector: '#ShipperTele', content: manifestData?.phone },
+      { type: 'input-element-in-iframe', selector: '#Consignee', content: manifestData?.consignee },
+      { type: 'input-element-in-iframe', selector: '#ConsigneeAddress', content: manifestData?.consigneeAddress },
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#ConsigneeCountryCodeValue',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        content: manifestData?.consigneeCountry,
+        content1: manifestData?.consigneeCountry
+      },
+      { type: 'input-element-in-iframe', selector: '#ConsigneeTele', content: manifestData?.consigneePhone },
+      { type: 'input-element-in-iframe', selector: '#Notifier', content: manifestData?.notifyName },
+      { type: 'input-element-in-iframe', selector: '#NotifierAddress', content: manifestData?.notifyAddress },
+      {
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#NotifierCountryCodeValue',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        content: manifestData?.notifyCountry,
+        content1: manifestData?.notifyCountry
+      },
+      { type: 'input-element-in-iframe', selector: '#NotifierTele', content: manifestData?.notifyPhone },
+    ]
+    for (const action of shipperInfoActions) {
+      await executeAction(action, 1000, childWindow);
+    }
+
+    // Info goods
+    if (manifestData.cdgoods[0].cargoType && manifestData.cdgoods[0].sign && manifestData.cdgoods[0].exigencyName && manifestData.cdgoods[0].exigencyPhone) {
+      await executeAction({ type: 'html-input', selector: '#IsDangerQd', content: '1' }, 1000, childWindow);
+      await executeAction({
+        type: 'click-element-in-iframe-and-select-option-2',
+        selector: '#DGCargoNoValue',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(2)',
+        content: manifestData.cdgoods[0].name.slice(-4) || '',
+        content1: manifestData.cdgoods[0].name.slice(-4),
+        blur: true
+      }, 1000, childWindow);
+      const dangerInfoActions = [
+        { type: 'input-element-in-iframe', selector: '#Cargos_0__DGCargoSort', content: manifestData.cdgoods[0].sign },
+        { type: 'input-element-in-iframe', selector: '#Cargos_0__DangerContactName', content: manifestData.cdgoods[0].exigencyName },
+        { type: 'input-element-in-iframe', selector: '#Cargos_0__ContratTel', content: manifestData.cdgoods[0].exigencyPhone },
+      ]
+      for (const action of dangerInfoActions) {
+        await executeAction(action, 1000, childWindow);
+      }
+    } else {
+      await executeAction({ type: 'html-input', selector: '#IsDangerQd', content: '0' }, 1000, childWindow);
+    }
+    const cargoInfoActions = [
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__Marks', content: manifestData.cdgoods[0].shantou },
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__CargoDesc', content: manifestData.cdgoods[0].name },
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__QTY', content: Number(manifestData.cdgoods[0].amount) },
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__QTYUnit', content: manifestData.cdgoods[0].unit },
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__Weight', content: manifestData.cdgoods[0].weight },
+      { type: 'input-element-in-iframe', selector: '#Cargos_0__Cube', content: manifestData.cdgoods[0].volume },
+    ]
+    for (const action of cargoInfoActions) {
+      await executeAction(action, 1000, childWindow);
+    }
+
+    // Info container
+    for (let i = 0; i < manifestData.cdCon.length; i++) {
+      let containerInfoActions = [
+        { type: 'html-click', selector: '.container_inf > div > button:nth-child(1)' },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(4) > select`, content: manifestData.cdCon[i].cType },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(5) > input[onblur="Trim(this);"]`, content: manifestData.cdCon[i].boxNub, index: i },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(6) > input[onblur="Trim(this);"]`, content: manifestData.cdCon[i].sealNUb, index: i + 1 },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(8) > input`, content: Number(manifestData.cdCon[i].amount) },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(9) > input`, content: Number(manifestData.cdCon[i].weight) },
+        { type: 'input-element-in-iframe', selector: `#cntStuffRows > tr:nth-child(1) > td:nth-child(10) > input`, content: Number(manifestData.cdCon[i].volume) },
+      ]
+      for (const action of containerInfoActions) {
+        await executeAction(action, 1000, childWindow);
+      }
+      await delay(1000);
+    }
+    const addContainerActions = [
+      { type: 'html-click', selector: '.reqcnt_inf > .col_btn > button:nth-child(1)' },
+      { type: 'input-element-in-iframe', selector: '#containerRows > tr:nth-child(1) >td:nth-child(4) > select', content: manifestData?.cdCon[0]?.cType },
+      { type: 'input-element-in-iframe', selector: '#containerRows > tr:nth-child(1) >td:nth-child(5) > input', content: manifestData?.cdCon?.length }
+    ]
+    for (const action of addContainerActions) {
+      await executeAction(action, 1000, childWindow);
+    }
+    await delay(1000);
+
+    // Save manifest
+    await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
+    await window.close();
   } catch (error) {
     console.error('Error in manifest:', error);
   }
