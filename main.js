@@ -251,6 +251,19 @@ cron.schedule('0 8 * * *', async () => {
     isBookingTaskRunning = false;
   }
 });
+// 2 tiếng 1 lần
+cron.schedule('0 */2 * * *', async () => {
+  console.log("Start run submit si every 2 hours");
+  const orders = await getKmtcOrder();
+  if (orders.length === 0) {
+    console.log("No orders to submit SI");
+    return;
+  }
+  for (const order of orders) {
+    console.log("blNo", order.sea_order.blNo.trim());
+    await inputSIData(order.sea_order.blNo.trim());
+  }
+});
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
