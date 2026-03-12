@@ -139,6 +139,7 @@ async function getKmtcOrder() {
         }
         return false;
     });
+    
     return orders;
 }
 
@@ -170,74 +171,19 @@ async function getVGMDataList() {
     return data;
 }
 
+// Get data to manifest
 async function getManifestDataList() {
-    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5`);
-    if (response.data.data.length === 0) {
+    const res = await axios.get('https://www.dadaex.cn/api/vn/insight/manifests');
+    if (res.data.data.length === 0 || res.data.status !== 1) {
         return null;
     }
     let data = [];
-    const bookings = response.data.data;
-    for (let booking of bookings) {
-        const order = booking.sea_order;
-        if (order.shipAgency !== '132210843') {
-            continue;
-        }
-        if (order.cdstatus === 1 || order.status === 1) {
-            continue;
-        }
-        if (!order.shipName || !order.voyage) {
-            continue;
-        }
-        if (!order.cabContacts || order.cabContacts.map(contact => {
-            if (!contact.master || !contact.address || !contact.phone) {
-                return false;
-            }
-            return true;
-        }).includes(false)) {
-            continue;
-        }
-        if (!order.cdgoods || order.cdgoods.map(good => {
-            if (!good.amount || !good.name || !good.weight || !good.unit || !good.volume) {
-                return false;
-            }
-            return true;
-        }).includes(false)) {
-            continue;
-        }
-        if (!order.loadPortData || !order.loadPortData.nameEn) {
-            continue;
-        }
-        if (!order.aimPortData || !order.aimPortData.nameEn) {
-            continue;
-        }
-        if (!order.uploadPortData || !order.uploadPortData.nameEn) {
-            continue;
-        }
-        if (!order.cdCon || order.cdCon.map(container => {
-            if (!container.boxNub || !container.sealNUb || !container.weight || container.weight === '0.000' || !container.amount || container.amount === 0 || !container.volume || container.volume === '0.000') {
-                return false;
-            }
-            return true;
-        }).includes(false)) {
-            continue;
-        }
-        if (order.blNo && order.blNo !== '') {
-            data.push({
-                ebNo: order.ebNo,
-                ladingNub: order.blNo
-            });
-        }
-        const ladingNubData = await axios.get(`https://www.dadaex.cn/api/vn/seaOrder/getLadingNub?ebNo=${order.ebNo}`);
-        const ladingNubs = ladingNubData.data.data.ladingNub;
-        if (ladingNubs) {
-            const ladingNubArray = JSON.parse(ladingNubs);
-            for (let ladingNub of ladingNubArray) {
-                data.push({
-                    ebNo: order.ebNo,
-                    ladingNub: ladingNub
-                });
-            }
-        }
+    for (let o of res.data.data) {
+        data.push({
+            ebNo: o.oid,
+            blNo: o.blNo,
+            status: o.status
+        });
     }
 
     return data;

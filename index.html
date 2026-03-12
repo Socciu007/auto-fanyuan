@@ -1,316 +1,368 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AUTO OPERATOR</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
 
-<head>
-  <meta charset="UTF-8">
-  <title>AUTO OPERATOR</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
-    }
+      .tabs {
+        display: flex;
+        cursor: pointer;
+        border-bottom: 2px solid #ccc;
+        margin-bottom: 10px;
+      }
 
-    .tabs {
-      display: flex;
-      cursor: pointer;
-      border-bottom: 2px solid #ccc;
-      margin-bottom: 10px;
-    }
+      .tab {
+        padding: 10px 20px;
+        /* border: 1px solid #ccc; */
+        border-bottom: none;
+        background: #f1f1f1;
+        margin-right: 5px;
+        border-radius: 5px 5px 0 0;
+      }
 
-    .tab {
-      padding: 10px 20px;
-      /* border: 1px solid #ccc; */
-      border-bottom: none;
-      background: #f1f1f1;
-      margin-right: 5px;
-      border-radius: 5px 5px 0 0;
-    }
+      .tab.active {
+        background: #fff;
+        font-weight: bold;
+        border: 1px solid #ccc;
+        border-bottom: none;
+      }
 
-    .tab.active {
-      background: #fff;
-      font-weight: bold;
-      border: 1px solid #ccc;
-      border-bottom: none;
-    }
+      .tab-content {
+        border: 1px solid #ccc;
+        padding: 15px;
+        display: none;
+        border-radius: 0 5px 5px 5px;
+      }
 
-    .tab-content {
-      border: 1px solid #ccc;
-      padding: 15px;
-      display: none;
-      border-radius: 0 5px 5px 5px;
-    }
+      .tab-content.active {
+        display: block;
+      }
 
-    .tab-content.active {
-      display: block;
-    }
+      .table {
+        width: 100%;
+        border-collapse: collapse;
+      }
 
-    .table {
-      width: 100%;
-      border-collapse: collapse;
-    }
+      .table th,
+      .table td {
+        border: 1px solid #ccc;
+        padding: 5px;
+        text-align: center;
+      }
 
-    .table th, .table td {      
-      border: 1px solid #ccc;
-      padding: 5px;
-      text-align: center;
-    }
+      .table-container {
+        max-height: 500px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
 
-    .table-container {
-      max-height: 500px;
-      overflow-y: auto;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
+      #headerTable {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: white;
+      }
 
-    #headerTable {
-      width: 100%;
-      border-collapse: collapse;
-      background-color: white;
-    }
+      #headerTable thead {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        z-index: 1;
+      }
 
-    #headerTable thead {
-      position: sticky;
-      top: 0;
-      background-color: #f8f9fa;
-      z-index: 1;
-    }
+      #headerTable th {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 2px solid #dee2e6;
+        font-weight: bold;
+        color: #495057;
+        text-align: center;
+      }
 
-    #headerTable th {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 2px solid #dee2e6;
-      font-weight: bold;
-      color: #495057;
-      text-align: center;
-    }
+      #headerTable td {
+        padding: 10px;
+        border: 1px solid #dee2e6;
+        width: 100px;
+        text-align: center;
+      }
 
-    #headerTable td {
-      padding: 10px;
-      border: 1px solid #dee2e6;
-      width: 100px;
-      text-align: center;
-    }
+      #headerTable tbody tr:hover {
+        background-color: #f5f5f5;
+      }
 
-    #headerTable tbody tr:hover {
-      background-color: #f5f5f5;
-    }
+      /* Thanh cuộn tùy chỉnh */
+      .table-container::-webkit-scrollbar {
+        width: 8px;
+      }
 
-    /* Thanh cuộn tùy chỉnh */
-    .table-container::-webkit-scrollbar {
-      width: 8px;
-    }
+      .table-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+      }
 
-    .table-container::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 4px;
-    }
+      .table-container::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+      }
 
-    .table-container::-webkit-scrollbar-thumb {
-      background: #888;
-      border-radius: 4px;
-    }
+      .table-container::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
 
-    .table-container::-webkit-scrollbar-thumb:hover {
-      background: #555;
-    }
+      /* Loading state */
+      .loading {
+        position: relative;
+        pointer-events: none;
+        opacity: 0.7;
+      }
 
-    /* Loading state */
-    .loading {
-      position: relative;
-      pointer-events: none;
-      opacity: 0.7;
-    }
+      .loading::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 20px;
+        height: 20px;
+        margin: -10px 0 0 -10px;
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
 
-    .loading::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 20px;
-      height: 20px;
-      margin: -10px 0 0 -10px;
-      border: 2px solid #f3f3f3;
-      border-top: 2px solid #3498db;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-    }
+      button {
+        padding: 8px 15px;
+        color: white;
+        border: none;
+        cursor: pointer;
+        border-radius: 8px;
+        margin: 2px;
+        background-color: #4caf50;
+      }
 
-    button {
-      padding: 8px 15px;
-      color: white;
-      border: none;
-      cursor: pointer;
-      border-radius: 8px;
-      margin: 2px;
-      background-color: #4CAF50;
-    }
+      button:hover {
+        background-color: #45a049;
+      }
 
-    button:hover {
-      background-color: #45a049;
-    }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
 
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-  </style>
-</head>
+  <body>
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('tab1')">Booking</div>
+      <div class="tab" onclick="showTab('tab2')">Submit SI</div>
+      <div class="tab" onclick="showTab('tab3')">VGM</div>
+      <div class="tab" onclick="showTab('tab4')">Manifest</div>
+      <!-- <div class="tab" onclick="showTab('tab5')">SWB</div> -->
+    </div>
 
-<body>
-  <div class="tabs">
-    <div class="tab active" onclick="showTab('tab1')">Booking</div>
-    <div class="tab" onclick="showTab('tab2')">Submit SI</div>
-    <!-- <div class="tab" onclick="showTab('tab3')">VGM</div>
-    <div class="tab" onclick="showTab('tab4')">舱单</div>
-    <div class="tab" onclick="showTab('tab5')">SWB</div> -->
-  </div>
-
-  <div id="tab1" class="tab-content active">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <h3>订单</h3>
-      <div>
-        <button id="reloadBookingBtn" onclick="reloadBookingKMTC()">刷新</button>
-        <span id="bookingLoadingIndicator" style="display: none; margin-left: 10px;">
-          Loading...
-        </span>
+    <div id="tab1" class="tab-content active">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>订单</h3>
+        <div>
+          <button id="reloadBookingBtn" onclick="reloadBookingKMTC()">
+            刷新
+          </button>
+          <span
+            id="bookingLoadingIndicator"
+            style="display: none; margin-left: 10px"
+          >
+            Loading...
+          </span>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="headerTable">
+          <thead>
+            <tr>
+              <th>ebNo</th>
+              <th>起运港</th>
+              <th>目的港</th>
+              <th>船名</th>
+              <th>航次</th>
+              <!-- <th>货物类型</th> -->
+              <th>订舱日期</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="bookingKMTC"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-container">
-      <table id="headerTable">
-        <thead>
-          <tr>
-            <th>ebNo</th>
-            <th>起运港</th>
-            <th>目的港</th>
-            <th>船名</th>
-            <th>航次</th>
-            <!-- <th>货物类型</th> -->
-            <th>订舱日期</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="bookingKMTC"></tbody>
-      </table>
-    </div>
-  </div>
 
-  <div id="tab2" class="tab-content">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <h3>提单确认</h3>
-      <div>
-        <button id="reloadSubmitSIBtn" onclick="renderSubmitSI()">刷新</button>
+    <div id="tab2" class="tab-content">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>提单确认</h3>
+        <div>
+          <button id="reloadSubmitSIBtn" onclick="renderSubmitSI()">
+            刷新
+          </button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="headerTable">
+          <thead>
+            <tr>
+              <th>ebNo</th>
+              <th>blNo</th>
+              <th>提交</th>
+            </tr>
+          </thead>
+          <tbody id="submitSIList"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-container">
-      <table id="headerTable">
-        <thead>
-          <tr>
-            <th>ebNo</th>
-            <th>blNo</th>
-            <th>提交</th>
-          </tr>
-        </thead>
-        <tbody id="submitSIList"></tbody>
-      </table>
-    </div>
-  </div>
 
-  <div id="tab3" class="tab-content">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <h3>VGM</h3>
-      <div>
-        <button id="reloadVGMBtn" onclick="renderVGM()">刷新</button>
+    <div id="tab3" class="tab-content">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>VGM</h3>
+        <div>
+          <button id="reloadVGMBtn" onclick="renderVGM()">刷新</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="headerTable">
+          <thead>
+            <tr>
+              <th>ebNo</th>
+              <th>blNo</th>
+              <th>发送</th>
+            </tr>
+          </thead>
+          <tbody id="vgmList"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-container">
-      <table id="headerTable">
-        <thead>
-          <tr>
-            <th>ebNo</th>
-            <th>blNo</th>
-            <th>发送</th>
-          </tr>
-        </thead>
-        <tbody id="vgmList"></tbody>
-      </table>
-    </div>
-  </div>
 
-  <div id="tab4" class="tab-content">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <h3>舱单</h3>
-      <div>
-        <button id="reloadManifestBtn" onclick="renderManifest()">刷新</button>
+    <div id="tab4" class="tab-content">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>舱单</h3>
+        <div>
+          <button id="reloadManifestBtn" onclick="renderManifest()">
+            刷新
+          </button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="headerTable">
+          <thead>
+            <tr>
+              <th>ebNo</th>
+              <th>blNo</th>
+              <th>状态</th>
+              <th>发送</th>
+              <th>CIMC</th>
+            </tr>
+          </thead>
+          <tbody id="manifestList"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-container">
-      <table id="headerTable">
-        <thead>
-          <tr>
-            <th>ebNo</th>
-            <th>舱单号</th>
-            <th>发送</th>
-          </tr>
-        </thead>
-        <tbody id="manifestList"></tbody>
-      </table>
-    </div>
-  </div>
 
-  <div id="tab5" class="tab-content">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <h3>SWB</h3>
-      <div>
-        <button id="reloadSWBBtn" onclick="renderSWB()">刷新</button>
+    <div id="tab5" class="tab-content">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>SWB</h3>
+        <div>
+          <button id="reloadSWBBtn" onclick="renderSWB()">刷新</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="headerTable">
+          <thead>
+            <tr>
+              <th>ebNo</th>
+              <th>blNo</th>
+              <th>发送</th>
+            </tr>
+          </thead>
+          <tbody id="swbList"></tbody>
+        </table>
       </div>
     </div>
-    <div class="table-container">
-      <table id="headerTable">
-        <thead>
-          <tr>
-            <th>ebNo</th>
-            <th>blNo</th>
-            <th>发送</th>
-          </tr>
-        </thead>
-        <tbody id="swbList"></tbody>
-      </table>
-    </div>
-  </div>
 
-  <script>
-    function showTab(tabId) {
-      // hide all content
-      document.querySelectorAll('.tab-content').forEach(content => {
-        content.classList.remove('active');
+    <script>
+      function showTab(tabId) {
+        // hide all content
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.remove("active");
+        });
+
+        // remove active class from all tabs
+        document.querySelectorAll(".tab").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+
+        // show selected tab
+        document.getElementById(tabId).classList.add("active");
+        event.target.classList.add("active");
+      }
+
+      function reloadBookingKMTC() {
+        const loadingIndicator = document.getElementById(
+          "bookingLoadingIndicator"
+        );
+        loadingIndicator.style.display = "inline";
+        renderBookingKMTC();
+        loadingIndicator.style.display = "none";
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        renderBookingKMTC();
+        renderSubmitSI();
+        renderVGM();
+        renderManifest();
+        renderSWB();
       });
-
-      // remove active class from all tabs
-      document.querySelectorAll('.tab').forEach(tab => {
-        tab.classList.remove('active');
-      });
-
-      // show selected tab
-      document.getElementById(tabId).classList.add('active');
-      event.target.classList.add('active');
-    }
-
-    function reloadBookingKMTC() {
-      const loadingIndicator = document.getElementById('bookingLoadingIndicator');
-      loadingIndicator.style.display = 'inline';
-      renderBookingKMTC();
-      loadingIndicator.style.display = 'none';
-    }
-
-    document.addEventListener('DOMContentLoaded', function() {
-      renderBookingKMTC();
-      renderSubmitSI();
-      renderVGM();
-      renderManifest();
-      renderSWB();
-    });
-  </script>
-  <script src="renderer.js"></script>
-</body>
+    </script>
+    <script src="renderer.js"></script>
+  </body>
 </html>

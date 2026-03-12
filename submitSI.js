@@ -1,4 +1,4 @@
-const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters } = require('./utils');
+const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters, waitForLoadingToDisappear } = require('./utils');
 const XLSX = require('xlsx');
 const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
@@ -339,10 +339,16 @@ async function inputSIData(blNo) {
     if (isWindowClose) {
       return;
     }
-    await autoLogin(window, 'MYLAN');
-    await delay(3000);
+    await waitForLoadingToDisappear(60000, window);
+
+    await autoLogin(window, 'JASMINE');
+    if (isWindowClose) {
+      return;
+    }
+    
+    await waitForLoadingToDisappear(60000, window);
     await searchBooking(window, blNo);
-    await delay(1000);
+    await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
     if (!isInConfirm) {
       await changeStatus({
@@ -368,8 +374,8 @@ async function inputSIData(blNo) {
     for (const action of gotoSIInterface) {
       await executeAction(action, 500, window);
     }
+    await waitForLoadingToDisappear(60000, window);
 
-    await delay(1000);
     await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input'}, 1000, window);
     await delay(1000);
     const inputPorts = [
@@ -728,7 +734,9 @@ async function inputSIDatas(window) {
       return;
     }
 
-    await autoLogin(window, 'MYLAN');
+    await autoLogin(window, 'JASMINE');
+    if (isWindowClosed) return;
+    
     for (let siData of siDatas) {
       await delay(3000);
       await searchBooking(window, siData.blNo);

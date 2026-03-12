@@ -11,7 +11,7 @@ const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder,
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
-const { loginAgency, goToManifest } = require('./manifest');
+const { loginAgency, goToManifest, goToCIMC } = require('./money/manifest');
 const { getJsondata1, getKMTCNotice, autoDowloadExcel, readExcelFile } = require('./imageToText');
 const { getListVessel, writeMailContentforPrice } = require('./sendMailPrice');
 const { mailEquipmentFullContainer } = require('./mailEquipManagement');
@@ -264,6 +264,19 @@ cron.schedule('45 8 * * *', async () => {
     isBookingTaskRunning = false;
   }
 });
+// 2 tiếng 1 lần
+cron.schedule('0 */2 * * *', async () => {
+  console.log("Start run submit si every 2 hours");
+  const orders = await getKmtcOrder();
+  if (orders.length === 0) {
+    console.log("No orders to submit SI");
+    return;
+  }
+  for (const order of orders) {
+    console.log("blNo", order.sea_order.blNo.trim());
+    await inputSIData(order.sea_order.blNo.trim());
+  }
+});
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
@@ -391,11 +404,24 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, ebNo, ladingNub) => {
+ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
   try {
-    await goToManifest(ebNo, ladingNub);
+    if (!status || status === 'false') {
+      await goToManifest(ebNo, blNo);
+    } else {
+      await goToManifest2(ebNo, blNo);
+    }
   } catch (error) {
     console.error('Error in manifest:', error);
+  }
+});
+
+ipcMain.handle('cimc', async (event, ebNo, blNo, status) => {
+  try {
+    console.log("cimc", ebNo, blNo, status);
+    await goToCIMC(ebNo, blNo);
+  } catch (error) {
+    console.error('Error in cimc:', error);
   }
 });
 
