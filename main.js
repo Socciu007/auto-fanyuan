@@ -135,7 +135,7 @@ function isOrderForTomorrow(order) {
 }
 
 // 6h chiều hằng ngày: Log ra đơn hàng sẽ được đặt vào ngày hôm sau
-cron.schedule('30 17 * * *', async () => {
+cron.schedule('30 16 * * *', async () => {
   try {
     console.log(`\n${'='.repeat(60)}`);
     console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 📋 Checking orders for TOMORROW booking...`);
@@ -190,7 +190,7 @@ cron.schedule('30 17 * * *', async () => {
 });
 
 // 8h sáng hằng ngày: Chạy đặt hàng
-cron.schedule('45 8 * * *', async () => {
+cron.schedule('30 7 * * *', async () => {
   if (isBookingTaskRunning) {
     console.log('Booking task is already running, skipping...');
     return;
@@ -213,6 +213,7 @@ cron.schedule('45 8 * * *', async () => {
 
     if (readyOrders.length === 0) {
       console.log('No orders ready for booking today');
+      await sendWechatNotification("No orders ready for booking today");
       return;
     }
 

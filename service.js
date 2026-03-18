@@ -76,7 +76,7 @@ async function getBookingKMTC(status) {
                 }
             }
 
-            const today = moment("2026-01-27");
+            const today = moment();
             const datemoment = dateBooking ? moment(dateBooking, "M/D") : null;
             let status = false;
             if (datemoment && today.format("M/D") === datemoment.format("M/D")) {
