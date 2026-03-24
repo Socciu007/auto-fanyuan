@@ -66,8 +66,8 @@ function extractPhoneNumber(text) {
 async function goToManifest(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1500,
-    height: 800,
+    width: 1000,
+    height: 600,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -96,18 +96,18 @@ async function goToManifest(ebNo, blNo) {
       "shipper": ebData?.cabContacts?.[2]?.master,
       "shipperAddress": ebData?.cabContacts?.[2]?.address,
       "country": countryMap[ebData?.cabContacts?.[2]?.country] || ebData?.cabContacts?.[2]?.country, // 所在国家
-      "phone": ebData?.cabContacts?.[2]?.phone, // 联系人电话
+      "phone": ebData?.cabContacts?.[2]?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
       "consignee": ebData?.cabContacts?.[1]?.master, // 收货人名称
       "consigneeAddress": ebData?.cabContacts?.[1]?.address, // 收货人地址
       "consigneeCountry": countryMap[ebData?.cabContacts?.[1]?.country] || ebData?.cabContacts?.[1]?.country, // 收货人国家
-      "consigneePhone": ebData?.cabContacts?.[1]?.phone, // 收货人电话
+      "consigneePhone": ebData?.cabContacts?.[1]?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
       "shipName": ebData?.shipName, // 船公司
       "blNumber": ebData?.blNo || ebData?.subNumber, // 提单号
       "shippingOrderNumber": ebData?.entrustNub || ebData?.entrustNub, // 委托编号
       "notifyName": ebData?.cabContacts?.[0]?.master, // 通知人名称
       "notifyAddress": ebData?.cabContacts?.[0]?.address, // 通知人地址
       "notifyCountry": countryMap[ebData?.cabContacts?.[0]?.country] || ebData?.cabContacts?.[0]?.country, // 通知人国家
-      "notifyPhone": ebData?.cabContacts?.[0]?.phone, // 通知人电话
+      "notifyPhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
       "voyage": ebData?.voyage?.trim(), // 航次,
       "dischargePort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 卸货港
       "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
@@ -273,6 +273,7 @@ async function goToManifest(ebNo, blNo) {
     await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
     console.log('Go to manifest successfully');
     isWindowClose = true;
+    await window.close();
   } catch (error) {
     console.error('Error going to manifest:', error);
     window.close();
@@ -329,8 +330,8 @@ dialog.showMessageBox = async (...args) => {
 async function goToCIMC(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1500,
-    height: 800,
+    width: 1000,
+    height: 600,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -455,13 +456,6 @@ async function goToCIMC(ebNo, blNo) {
 
     // Info port
     const portInfoActions = [
-      // {
-      //   type: 'click-element-in-iframe-and-select-option-2',
-      //   selector: '#POLName_Ship',
-      //   selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
-      //   content: manifestData?.dischargePort,
-      //   content1: manifestData?.dischargePort
-      // },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#DestName_Ship',
@@ -591,7 +585,7 @@ async function goToCIMC(ebNo, blNo) {
 
     // Save manifest
     await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
-    await window.close();
+    // await window.close();
   } catch (error) {
     console.error('Error in manifest:', error);
   }
