@@ -71,7 +71,7 @@ async function getBookingKMTC(status) {
                 });
                 const validItem = matchingItems.find(item => item.dateNormal !== null && item.dateNormal !== undefined);
                 dateBooking = validItem?.dateNormal || null;
-                if(cargoType === 2) {
+                if (cargoType === 2) {
                     dateBooking = validItem?.dateDanger || null;
                 }
             }
@@ -79,7 +79,7 @@ async function getBookingKMTC(status) {
             const today = moment();
             const datemoment = dateBooking ? moment(dateBooking, "M/D") : null;
             let status = false;
-            if (datemoment && today.isAfter(datemoment)) {
+            if (datemoment && today.format("M/D") === datemoment.format("M/D")) {
                 status = true;
             }
 
@@ -116,26 +116,26 @@ async function getKmtcOrder() {
     }
     const orders = response.data.data.filter(item => {
         if (item.sea_order.userId) {
-        let goods = item.sea_order.goods
-        for (let good of goods) {
-            if (good.cargoType === 2) {
-            return false;
+            let goods = item.sea_order.goods
+            for (let good of goods) {
+                if (good.cargoType === 2) {
+                    return false;
+                }
             }
-        }
-        let vgms = item.sea_order.containner_vgms
-        for (let vgm of vgms) {
-            if (!vgm.boxNub || !vgm.sealNUb || !vgm.weight || vgm.weight === '0.000' || !vgm.amount || vgm.amount === 0 || !vgm.volume || vgm.volume === '0.000') {
-            return false;
+            let vgms = item.sea_order.containner_vgms
+            for (let vgm of vgms) {
+                if (!vgm.boxNub || !vgm.sealNUb || !vgm.weight || vgm.weight === '0.000' || !vgm.amount || vgm.amount === 0 || !vgm.volume || vgm.volume === '0.000') {
+                    return false;
+                }
             }
-        }
-        let startPort = item.sea_order.startPortData
-        if (!startPort.nameEn.toUpperCase().includes('SHANGHAI')) {
-            return false;
-        }
-        if (item.sea_order.tdstatus === 1) {
-            return false;
-        }
-        return true;
+            let startPort = item.sea_order.startPortData
+            if (!startPort.nameEn.toUpperCase().includes('SHANGHAI')) {
+                return false;
+            }
+            if (item.sea_order.tdstatus === 1) {
+                return false;
+            }
+            return true;
         }
         return false;
     });

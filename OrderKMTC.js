@@ -13,17 +13,17 @@ const { getMonthSchedule, getSameRouteKMTC, getSEQbyUnno } = require('./schedule
 // const wcf = new Wechatferry();
 // wcf.start()
 
-async function sendWechatNotification(ebNo, message) {
+async function sendWechatNotification(message) {
     try {
         await axios.post('http://fargo.io.vn/api/wechat/send', {
             userId: 'wxid_t9fj27kwd04b22',
-            message: message || `${ebNo} 订舱完成`
+            message: message
         }, {
             headers: {
                 'Content-Type': 'application/json'
             }
         });
-        console.log('WeChat notification sent successfully for:', ebNo);
+        console.log('WeChat notification sent successfully for:', message);
     } catch (error) {
         console.error('Failed to send WeChat notification:', error.message);
     }
@@ -32,7 +32,7 @@ async function sendWechatNotification(ebNo, message) {
 function portMapping(port, endPortPier) {
     const portMapping = {
         "BANGKOK": "Bangkok, Thailand (BKK)",
-        "BOMBAY": "Mumbai, India (BOM)",
+        "BOMBAY": "Mumbai, India (BOM)",    
         "CALCUTTA": "Kolkata, India (CCU)",
         "INCHON": "Incheon, Korea",
         "LAT KRABANG": "Latkrabang, Thailand (LKB)",
@@ -103,7 +103,7 @@ function unitCode(unit) {
 
 function parseTransportTerms(value) {
     const transportTermsMap = {
-        '1': { origin: '01', destination: '01' },
+        '1': { origin: 'CY', destination: 'CY' },
         '2': { origin: '01', destination: '02' },
         '3': { origin: '02', destination: '01' },
         '4': { origin: '02', destination: '02' },
@@ -908,7 +908,7 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     //type cnee fax
     await executeAction({ type: 'html-input-blur', selector: '#cnePicFaxNo', content: "1" }, 100, bookingWindow);
     //type cnee email
-    await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "JASMINE@SFYF.CN" }, 100, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "NORA@SFYF.CN" }, 100, bookingWindow);
     //select type chemical or not
     if (order.cargoType === true || (order.cargoType === 2 && (order.dangerType === 1 || order.dangerType === 2))) {
         await bookingWindow.webContents.executeJavaScript(`
@@ -1125,29 +1125,35 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
               }
           `);
             console.log("It's 9 AM, starting booking process..." + order.ebNo);
-            // await bookingWindow.webContents.executeJavaScript(`
-            //     document.getElementsByClassName('button blue lg mr5')[1].click();
-            // `);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-            // await waitForLoadingToDisappear(60000, bookingWindow);
-            // await new Promise(resolve => setTimeout(resolve, 2000));
-            // const blNo = await bookingWindow.webContents.executeJavaScript(`
-            //     document.querySelector('#srList')?.value || null
-            // `);
-            // if (blNo) {
-            //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-            //     await new Promise(resolve => setTimeout(resolve, 2000));
-            //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-            // }
+            await bookingWindow.webContents.executeJavaScript(`
+                document.getElementsByClassName('button blue lg mr5')[1].click();
+            `);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+            await waitForLoadingToDisappear(60000, bookingWindow);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const blNo = await bookingWindow.webContents.executeJavaScript(`
+                document.querySelector('#srList')?.value || null
+            `);
+            if (blNo) {
+                await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                await changeBlNo(order.ebNo, "KMTC" + blNo);
+            } else {
+                await sendWechatNotification(order.ebNo + " 订舱失败");
+                return;
+            }
             bookingWindow.show();
             bookingWindow.focus();
             await showToast(bookingWindow, 'Booking done', 'success');
-            await sendWechatNotification(order.ebNo);
+            await sendWechatNotification(order.ebNo + " 订舱完成");
             await new Promise(resolve => setTimeout(resolve, 5000));
             bookingWindow.webContents.removeAllListeners();
+            bookingWindow.close();
         } catch (error) {
             if (!isWindowClosed) {
                 clearInterval(countdownInterval);
@@ -1164,30 +1170,32 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
     } else {
         if (isWindowClosed) return;
         console.log("starting booking process...");
-        // await bookingWindow.webContents.executeJavaScript(`
-        //     document.getElementsByClassName('button blue lg mr5')[1].click();
-        // `);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
-        // await waitForLoadingToDisappear(60000, bookingWindow);
-        // await new Promise(resolve => setTimeout(resolve, 2000));
-        // const blNo = await bookingWindow.webContents.executeJavaScript(`
-        //         document.querySelector('#srList')?.value || null
-        //     `);
-        // if (blNo) {
-        //     await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
-        //     await new Promise(resolve => setTimeout(resolve, 2000));
-        //     await changeBlNo(order.ebNo, "KMTC" + blNo);
-        // }
+        await bookingWindow.webContents.executeJavaScript(`
+            document.getElementsByClassName('button blue lg mr5')[1].click();
+        `);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 1000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 1000, bookingWindow);
+        await waitForLoadingToDisappear(60000, bookingWindow);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const blNo = await bookingWindow.webContents.executeJavaScript(`
+                document.querySelector('#srList')?.value || null
+            `);
+        if (blNo) {
+            await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            await changeBlNo(order.ebNo, "KMTC" + blNo);
+        }
         bookingWindow.show();
         bookingWindow.focus();
         await showToast(bookingWindow, 'Booking done', 'success');
-        await sendWechatNotification(order.ebNo);
+        await sendWechatNotification(order.ebNo + " 订舱完成");
         await new Promise(resolve => setTimeout(resolve, 5000));
         bookingWindow.webContents.removeAllListeners();
-        bookingWindow.close();
+        // bookingWindow.close();
     }
 }
 
@@ -2239,5 +2247,6 @@ module.exports = {
     processContainerTypes,
     getOrderKMTCbyBLNo,
     sendMailOverload,
-    getFilesKMTC
+    getFilesKMTC,
+    sendWechatNotification
 }

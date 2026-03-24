@@ -7,7 +7,7 @@ const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
 
-const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC } = require('./OrderKMTC');
+const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC, sendWechatNotification } = require('./OrderKMTC');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -135,7 +135,7 @@ function isOrderForTomorrow(order) {
 }
 
 // 6h chiều hằng ngày: Log ra đơn hàng sẽ được đặt vào ngày hôm sau
-cron.schedule('0 18 * * *', async () => {
+cron.schedule('30 16 * * *', async () => {
   try {
     console.log(`\n${'='.repeat(60)}`);
     console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 📋 Checking orders for TOMORROW booking...`);
@@ -157,7 +157,12 @@ cron.schedule('0 18 * * *', async () => {
     }
 
     console.log(`\n📦 Found ${tomorrowOrders.length} orders for tomorrow (${moment().add(1, 'day').format('DD/MM/YYYY')}):\n`);
-
+    let ebNo = '';
+    tomorrowOrders.forEach((order, index) => {
+      ebNo += order.ebNo + ',';
+    });
+    ebNo = ebNo.slice(0, -1);
+    await sendWechatNotification("Order KMTC ready to book tomorrow: " + ebNo);
     tomorrowOrders.forEach((order, index) => {
       const validation = isValidOrderForBooking(order);
       console.log(`${index + 1}. EB No: ${order.ebNo}`);
@@ -168,7 +173,9 @@ cron.schedule('0 18 * * *', async () => {
       console.log(`   - Containers: ${order.containerInfo?.summary || 'N/A'}`);
       if (!validation.valid) {
         console.log(`   - Warning: ${validation.reason}`);
+        sendWechatNotification(order.ebNo + " 订舱失败: " + validation.reason);
       }
+      
       console.log('');
     });
 
@@ -183,7 +190,7 @@ cron.schedule('0 18 * * *', async () => {
 });
 
 // 8h sáng hằng ngày: Chạy đặt hàng
-cron.schedule('0 8 * * *', async () => {
+cron.schedule('30 7 * * *', async () => {
   if (isBookingTaskRunning) {
     console.log('Booking task is already running, skipping...');
     return;
@@ -206,10 +213,17 @@ cron.schedule('0 8 * * *', async () => {
 
     if (readyOrders.length === 0) {
       console.log('No orders ready for booking today');
+      await sendWechatNotification("No orders ready for booking today");
       return;
     }
 
     console.log(`Found ${readyOrders.length} orders ready for booking\n`);
+    let ebNo = '';
+    for (const order of readyOrders) {
+      ebNo += order.ebNo + ',';
+    }
+    ebNo = ebNo.slice(0, -1);
+    await sendWechatNotification("Order KMTC ready to book: " + ebNo);
 
     const results = await Promise.all(readyOrders.map(async (order) => {
       try {
@@ -249,6 +263,19 @@ cron.schedule('0 8 * * *', async () => {
     console.error('Error in 8AM booking cron job:', error);
   } finally {
     isBookingTaskRunning = false;
+  }
+});
+// 2 tiếng 1 lần
+cron.schedule('0 */2 * * *', async () => {
+  console.log("Start run submit si every 2 hours");
+  const orders = await getKmtcOrder();
+  if (orders.length === 0) {
+    console.log("No orders to submit SI");
+    return;
+  }
+  for (const order of orders) {
+    console.log("blNo", order.sea_order.blNo.trim());
+    await inputSIData(order.sea_order.blNo.trim());
   }
 });
 
