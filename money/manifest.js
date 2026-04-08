@@ -66,8 +66,8 @@ function extractPhoneNumber(text) {
 async function goToManifest(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1000,
-    height: 600,
+    width: 1200,
+    height: 800,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
