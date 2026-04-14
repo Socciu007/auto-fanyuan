@@ -34,28 +34,28 @@ const shipNameMap = {
 };
 
 async function loginAgency(window) {
-    // const isLogin = await checkLogin(window);
-    // if (isLogin) {
-    //     console.log('Already logged in');
-    //     return;
-    // }
-    const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
-    const base64img = captchaImg.split(',')[1];
-    // console.log('captchaImg', captchaImg);
-    await delay(2000);
-    const captchaCode = await getCaptchacode(base64img);
-    console.log('captchaCode', captchaCode);
-    await delay(1000);
-    const loginActions = [
-        { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: process.env.AGENCY_ID },
-        { type: 'html-input', selector: '#password', content: process.env.AGENCY_PASSWORD },
-        { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
-        { type: 'html-click', selector: '.login-button' },
-    ];
-    for (const action of loginActions) {
-        await executeAction(action, 1000, window);
-    }
-    console.log('Login website agency successfully');
+  // const isLogin = await checkLogin(window);
+  // if (isLogin) {
+  //     console.log('Already logged in');
+  //     return;
+  // }
+  const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
+  const base64img = captchaImg.split(',')[1];
+  // console.log('captchaImg', captchaImg);
+  await delay(2000);
+  const captchaCode = await getCaptchacode(base64img);
+  console.log('captchaCode', captchaCode);
+  await delay(1000);
+  const loginActions = [
+      { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: 'SHCD_泛远操作' },
+      { type: 'html-input', selector: '#password', content: 'Di2qSo&#' },
+      { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
+      { type: 'html-click', selector: '.login-button' },
+  ];
+  for (const action of loginActions) {
+      await executeAction(action, 1000, window);
+  }
+  console.log('Login website agency successfully');
 }
 
 function extractPhoneNumber(text) {
@@ -153,11 +153,11 @@ async function goToManifest(ebNo, blNo) {
         await executeAction(action, 1000, window);
     }
     await delay(2000);
-    const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: 'test' || blNo }, 1000, window);
-    console.log('checkSuccess', checkSuccess);
-      if (checkSuccess) {
-        window.close();
-        return;
+    const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: blNo }, 1000, window);
+    if (checkSuccess) {
+      console.log('Manifest already exists');
+      window.close();
+      return;
     }
 
     const actionCreateNewManifest = [
@@ -213,8 +213,6 @@ async function goToManifest(ebNo, blNo) {
       
     // Info vessel, voyage
     const VesselInfoActions1 = [
-      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData?.voyage },
-      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: manifestData?.shipName },
       { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
     ]
     for (const action of VesselInfoActions1) {
@@ -273,10 +271,10 @@ async function goToManifest(ebNo, blNo) {
     await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
     console.log('Go to manifest successfully');
     isWindowClose = true;
-    await window.close();
+    // await window.close();
   } catch (error) {
     console.error('Error going to manifest:', error);
-    window.close();
+    // window.close();
   }
 }
 
@@ -298,8 +296,8 @@ async function loginCIMC(window) {
   `);
   const captchaCode = await decodeCaptcha('nfwyst', 'daisikia', '898124', '1004', base64img);
   const loginActions = [
-    { type: 'html-input', selector: '#name1', content: process.env.CIMC_ACCOUNT },
-    { type: 'html-input', selector: '#pwd1', content: process.env.CIMC_PASSWORD },
+    { type: 'html-input', selector: '#name1', content: 'FANYUAN2023' },
+    { type: 'html-input', selector: '#pwd1', content: 'SHfy2023*' },
     { type: 'html-input', selector: '#code_input', content: captchaCode?.pic_str },
     { type: 'html-click', selector: '#my_button' },
   ]
