@@ -1178,7 +1178,6 @@ async function executeAction(action, delayTime, window = null) {
               return false;
             }
             inputEl.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-            console.log('inputEl: ', inputEl, ${JSON.stringify(action.content)});
 
             // 2) set value + trigger events
             inputEl.value = ${JSON.stringify(action.content || "")};
@@ -1208,12 +1207,13 @@ async function executeAction(action, delayTime, window = null) {
             const selector2 = ${JSON.stringify(action.selector2)};
             const needle = (${JSON.stringify((action.content1 || "").trim())}).toUpperCase();
             let option = null;
-
+            console.log('inputDoc............: ', inputDoc);
             // ưu tiên tìm trong doc chứa input
             if (inputDoc) {
               const local = Array.from(inputDoc.querySelectorAll(selector2));
               option = local.find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
             }
+            console.log('local............: ', option);
 
             // fallback: tìm mọi doc (khi dropdown render ở top doc)
             if (!option) {
@@ -1227,6 +1227,7 @@ async function executeAction(action, delayTime, window = null) {
               console.error('Option not found:', selector2, needle);
               return false;
             }
+            console.log('option............: ', option);
 
             option.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
             option.click();

@@ -159,6 +159,7 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./styles.css">
   </head>
 
   <body>
@@ -269,6 +270,7 @@
       </div>
     </div>
 
+    <!-- Manifest -->
     <div id="tab4" class="tab-content">
       <div
         style="
@@ -280,7 +282,7 @@
       >
         <h3>舱单</h3>
         <div>
-          <button id="reloadManifestBtn" onclick="renderManifest()">
+          <button id="reloadManifestBtn" onclick="updateManifest()">
             刷新
           </button>
         </div>
@@ -299,6 +301,7 @@
           <tbody id="manifestList"></tbody>
         </table>
       </div>
+      <div id="paginationManifest" class="pagination"></div>
     </div>
 
     <div id="tab5" class="tab-content">
@@ -359,7 +362,7 @@
         renderBookingKMTC();
         renderSubmitSI();
         renderVGM();
-        renderManifest();
+        updateManifest();
         renderSWB();
       });
     </script>

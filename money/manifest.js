@@ -346,6 +346,7 @@ async function goToCIMC(ebNo, blNo) {
     console.log('Window closed, stopping all processes');
   });
   const ebData = await getOrderInfo(ebNo, blNo);
+  console.log('manifestData', ebData);
   if (!ebData) {
       console.log("ebData not found");
       window.close();
@@ -395,7 +396,6 @@ async function goToCIMC(ebNo, blNo) {
         "volume": container?.volume, // 体积
       }))
     }
-    console.log('manifestData', manifestData);
     // Login CIMC
     await delay(1000);
     await loginCIMC(window);
