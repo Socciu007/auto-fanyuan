@@ -457,14 +457,14 @@ async function goToCIMC(ebNo, blNo) {
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#DestName_Ship',
-        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(3)',
         content: manifestData?.transferPort,
         content1: manifestData?.transferPort
       },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#PODName_Ship',
-        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(3)',
         content: manifestData?.uploadPort,
         content1: manifestData?.uploadPort
       },

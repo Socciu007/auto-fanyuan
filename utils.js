@@ -1154,7 +1154,7 @@ async function executeAction(action, delayTime, window = null) {
             return docs;
           };
 
-          const findFirst = (selector) => {
+          const findFirst = async (selector) => {
             for (const d of getAllDocs()) {
               const el = d.querySelector(selector);
               if (el) return { el, doc: d };
@@ -1162,7 +1162,7 @@ async function executeAction(action, delayTime, window = null) {
             return { el: null, doc: null };
           };
 
-          const findAll = (selector) => {
+          const findAll = async (selector) => {
             for (const d of getAllDocs()) {
               const els = d.querySelectorAll(selector);
               if (els && els.length) return { els, doc: d };
@@ -1172,7 +1172,7 @@ async function executeAction(action, delayTime, window = null) {
 
           try {
             // 1) tìm input
-            const { el: inputEl, doc: inputDoc } = findFirst(${JSON.stringify(action.selector)});
+            const { el: inputEl, doc: inputDoc } = await findFirst(${JSON.stringify(action.selector)});
             if (!inputEl) {
               console.error('Input not found:', ${JSON.stringify(action.selector)});
               return false;
@@ -1180,12 +1180,8 @@ async function executeAction(action, delayTime, window = null) {
             inputEl.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
 
             // 2) set value + trigger events
+            inputEl.focus();
             inputEl.value = ${JSON.stringify(action.content || "")};
-            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-            const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
-            inputEl.dispatchEvent(inputEvent);
-            await delay(1000);
 
             // 3) press Enter
             ['keydown', 'keypress', 'keyup'].forEach(type => {
@@ -1201,11 +1197,12 @@ async function executeAction(action, delayTime, window = null) {
                 })
               );
             });
-            await delay(5000);
+            await delay(3000);
 
             // 4) tìm options list - ưu tiên cùng doc với input trước
             const selector2 = ${JSON.stringify(action.selector2)};
             const needle = (${JSON.stringify((action.content1 || "").trim())}).toUpperCase();
+            console.log('needle............: ', needle);
             let option = null;
             console.log('inputDoc............: ', inputDoc);
             // ưu tiên tìm trong doc chứa input
@@ -1213,11 +1210,11 @@ async function executeAction(action, delayTime, window = null) {
               const local = Array.from(inputDoc.querySelectorAll(selector2));
               option = local.find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
             }
-            console.log('local............: ', option);
 
             // fallback: tìm mọi doc (khi dropdown render ở top doc)
             if (!option) {
-              const { els } = findAll(selector2);
+              const { els } = await findAll(selector2);
+              console.log('els............: ', els);
               if (els) {
                 option = Array.from(els).find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
               }
@@ -1229,7 +1226,7 @@ async function executeAction(action, delayTime, window = null) {
             }
             console.log('option............: ', option);
 
-            option.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+            option.click();
             option.click();
             await delay(300);
             return true;
