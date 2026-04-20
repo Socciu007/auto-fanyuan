@@ -372,9 +372,9 @@ async function goToCIMC(ebNo, blNo) {
       "notifyCountry": capitalizeFirst(countryMap[ebData?.cabContacts?.[0]?.country]) || ebData?.cabContacts?.[0]?.country, // 通知人国家
       "notifyPhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
       "voyage": ebData?.voyage?.trim(), // 航次,
-      "dischargePort": ebData?.loadPortData?.code || ebData?.loadPortData?.nameEn, // 卸货港
-      "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
-      "uploadPort": ebData?.uploadPortData?.code || ebData?.uploadPortData?.nameEn, // 装货港
+      "dischargePort": ebData?.loadCode || ebData?.loadPortData?.nameEn, // 卸货港
+      "transferPort": ebData?.aimPortCode || ebData?.aimPortData?.nameEn, // 中转港
+      "uploadPort": ebData?.uploadCode || ebData?.uploadPortData?.nameEn, // 装货港
       "cdgoods": ebData?.cdgoods?.map((goods) => ({
         "name": goods?.name, // 货物名称
         "shantou": goods?.shantou, // 唛头
@@ -457,21 +457,21 @@ async function goToCIMC(ebNo, blNo) {
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#DestName_Ship',
-        selector2: '#updateLkpList table > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
         content: manifestData?.transferPort,
         content1: manifestData?.transferPort
       },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#PODName_Ship',
-        selector2: '#updateLkpList table > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
         content: manifestData?.uploadPort,
         content1: manifestData?.uploadPort
       },
       { type: 'input-element-in-iframe', selector: '#PaymentType', content: "PPD" }
     ]
     for (const action of portInfoActions) {
-      await executeAction(action, 1000, childWindow);
+      await executeAction(action, 2000, childWindow);
     }
     await executeAction({
       type: 'click-element-in-iframe-and-select-option-2',

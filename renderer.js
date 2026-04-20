@@ -190,7 +190,7 @@ async function manifest(ebNo, blNo, status) {
       button.disabled = true;
 
       await window.electronAPI.manifest(ebNo, blNo, status);
-      await renderManifest();
+      await updateManifest(1);
       console.log('manifest success');
 
       button.classList.remove('loading');
@@ -225,7 +225,7 @@ async function cimc(ebNo, blNo, status) {
       button.disabled = true;
 
       await window.electronAPI.cimc(ebNo, blNo, status);
-      await renderManifest();
+      await updateManifest(1);
       console.log('cimc success');
 
       button.classList.remove('loading');

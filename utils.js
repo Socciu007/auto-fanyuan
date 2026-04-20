@@ -1216,7 +1216,7 @@ async function executeAction(action, delayTime, window = null) {
               const { els } = await findAll(selector2);
               console.log('els............: ', els);
               if (els) {
-                option = Array.from(els).find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
+                option = Array.from(els).find(x => (x.textContent).trim().toUpperCase().includes(needle)) || null;
               }
             }
 
