@@ -134,150 +134,150 @@ function isOrderForTomorrow(order) {
   return dateBooking.isSame(tomorrow, 'day');
 }
 
-// 6h chiều hằng ngày: Log ra đơn hàng sẽ được đặt vào ngày hôm sau
-cron.schedule('30 16 * * *', async () => {
-  try {
-    console.log(`\n${'='.repeat(60)}`);
-    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 📋 Checking orders for TOMORROW booking...`);
-    console.log(`${'='.repeat(60)}`);
+// // 6h chiều hằng ngày: Log ra đơn hàng sẽ được đặt vào ngày hôm sau
+// cron.schedule('30 16 * * *', async () => {
+//   try {
+//     console.log(`\n${'='.repeat(60)}`);
+//     console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] 📋 Checking orders for TOMORROW booking...`);
+//     console.log(`${'='.repeat(60)}`);
 
-    const orders = await getBookingKMTC(1);
+//     const orders = await getBookingKMTC(1);
 
-    if (!orders || orders.length === 0) {
-      console.log('❌ No orders found');
-      return;
-    }
+//     if (!orders || orders.length === 0) {
+//       console.log('❌ No orders found');
+//       return;
+//     }
 
-    // Lọc đơn hàng có dateBooking = ngày mai
-    const tomorrowOrders = orders.filter(order => isOrderForTomorrow(order));
+//     // Lọc đơn hàng có dateBooking = ngày mai
+//     const tomorrowOrders = orders.filter(order => isOrderForTomorrow(order));
 
-    if (tomorrowOrders.length === 0) {
-      console.log('📭 No orders scheduled for tomorrow');
-      return;
-    }
+//     if (tomorrowOrders.length === 0) {
+//       console.log('📭 No orders scheduled for tomorrow');
+//       return;
+//     }
 
-    console.log(`\n📦 Found ${tomorrowOrders.length} orders for tomorrow (${moment().add(1, 'day').format('DD/MM/YYYY')}):\n`);
-    let ebNo = '';
-    tomorrowOrders.forEach((order, index) => {
-      ebNo += order.ebNo + ',';
-    });
-    ebNo = ebNo.slice(0, -1);
-    await sendWechatNotification("Order KMTC ready to book tomorrow: " + ebNo);
-    tomorrowOrders.forEach((order, index) => {
-      const validation = isValidOrderForBooking(order);
-      console.log(`${index + 1}. EB No: ${order.ebNo}`);
-      console.log(`   - BL No: ${order.blNo || 'N/A'}`);
-      console.log(`   - Route: ${order.startPort} ${order.transPort || 'Direct'} ${order.endPort}`);
-      console.log(`   - Vessel/Voyage: ${order.vessel} / ${order.voyage}`);
-      console.log(`   - Date Booking: ${order.dateBooking}`);
-      console.log(`   - Containers: ${order.containerInfo?.summary || 'N/A'}`);
-      if (!validation.valid) {
-        console.log(`   - Warning: ${validation.reason}`);
-        sendWechatNotification(order.ebNo + " 订舱失败: " + validation.reason);
-      }
+//     console.log(`\n📦 Found ${tomorrowOrders.length} orders for tomorrow (${moment().add(1, 'day').format('DD/MM/YYYY')}):\n`);
+//     let ebNo = '';
+//     tomorrowOrders.forEach((order, index) => {
+//       ebNo += order.ebNo + ',';
+//     });
+//     ebNo = ebNo.slice(0, -1);
+//     await sendWechatNotification("Order KMTC ready to book tomorrow: " + ebNo);
+//     tomorrowOrders.forEach((order, index) => {
+//       const validation = isValidOrderForBooking(order);
+//       console.log(`${index + 1}. EB No: ${order.ebNo}`);
+//       console.log(`   - BL No: ${order.blNo || 'N/A'}`);
+//       console.log(`   - Route: ${order.startPort} ${order.transPort || 'Direct'} ${order.endPort}`);
+//       console.log(`   - Vessel/Voyage: ${order.vessel} / ${order.voyage}`);
+//       console.log(`   - Date Booking: ${order.dateBooking}`);
+//       console.log(`   - Containers: ${order.containerInfo?.summary || 'N/A'}`);
+//       if (!validation.valid) {
+//         console.log(`   - Warning: ${validation.reason}`);
+//         sendWechatNotification(order.ebNo + " 订舱失败: " + validation.reason);
+//       }
       
-      console.log('');
-    });
+//       console.log('');
+//     });
 
-    const validOrders = tomorrowOrders.filter(order => isValidOrderForBooking(order).valid);
-    console.log(`${'='.repeat(60)}`);
-    console.log(` Summary: ${validOrders.length}/${tomorrowOrders.length} orders ready for booking at 8:00 AM tomorrow`);
-    console.log(`${'='.repeat(60)}\n`);
+//     const validOrders = tomorrowOrders.filter(order => isValidOrderForBooking(order).valid);
+//     console.log(`${'='.repeat(60)}`);
+//     console.log(` Summary: ${validOrders.length}/${tomorrowOrders.length} orders ready for booking at 8:00 AM tomorrow`);
+//     console.log(`${'='.repeat(60)}\n`);
 
-  } catch (error) {
-    console.error('Error in 6PM preview cron job:', error);
-  }
-});
+//   } catch (error) {
+//     console.error('Error in 6PM preview cron job:', error);
+//   }
+// });
 
-// 8h sáng hằng ngày: Chạy đặt hàng
-cron.schedule('30 7 * * *', async () => {
-  if (isBookingTaskRunning) {
-    console.log('Booking task is already running, skipping...');
-    return;
-  }
+// // 8h sáng hằng ngày: Chạy đặt hàng
+// cron.schedule('30 7 * * *', async () => {
+//   if (isBookingTaskRunning) {
+//     console.log('Booking task is already running, skipping...');
+//     return;
+//   }
 
-  try {
-    isBookingTaskRunning = true;
-    console.log(`\n${'='.repeat(60)}`);
-    console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] Starting booking process...`);
-    console.log(`${'='.repeat(60)}`);
+//   try {
+//     isBookingTaskRunning = true;
+//     console.log(`\n${'='.repeat(60)}`);
+//     console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] Starting booking process...`);
+//     console.log(`${'='.repeat(60)}`);
 
-    const orders = await getBookingKMTC(1);
+//     const orders = await getBookingKMTC(1);
 
-    if (!orders || orders.length === 0) {
-      console.log('No orders found for booking');
-      return;
-    }
+//     if (!orders || orders.length === 0) {
+//       console.log('No orders found for booking');
+//       return;
+//     }
 
-    const readyOrders = orders.filter(order => order.status === true);
+//     const readyOrders = orders.filter(order => order.status === true);
 
-    if (readyOrders.length === 0) {
-      console.log('No orders ready for booking today');
-      await sendWechatNotification("No orders ready for booking today");
-      return;
-    }
+//     if (readyOrders.length === 0) {
+//       console.log('No orders ready for booking today');
+//       await sendWechatNotification("No orders ready for booking today");
+//       return;
+//     }
 
-    console.log(`Found ${readyOrders.length} orders ready for booking\n`);
-    let ebNo = '';
-    for (const order of readyOrders) {
-      ebNo += order.ebNo + ',';
-    }
-    ebNo = ebNo.slice(0, -1);
-    await sendWechatNotification("Order KMTC ready to book: " + ebNo);
+//     console.log(`Found ${readyOrders.length} orders ready for booking\n`);
+//     let ebNo = '';
+//     for (const order of readyOrders) {
+//       ebNo += order.ebNo + ',';
+//     }
+//     ebNo = ebNo.slice(0, -1);
+//     await sendWechatNotification("Order KMTC ready to book: " + ebNo);
 
-    const results = await Promise.all(readyOrders.map(async (order) => {
-      try {
-        console.log(`Processing order: ${order.ebNo}`);
+//     const results = await Promise.all(readyOrders.map(async (order) => {
+//       try {
+//         console.log(`Processing order: ${order.ebNo}`);
 
-        const orderDetail = await getOrderKMTC(order.ebNo);
+//         const orderDetail = await getOrderKMTC(order.ebNo);
 
-        if (!orderDetail || orderDetail.length === 0) {
-          console.log(`Skipped ${order.ebNo}: No order detail`);
-          return { success: false };
-        }
+//         if (!orderDetail || orderDetail.length === 0) {
+//           console.log(`Skipped ${order.ebNo}: No order detail`);
+//           return { success: false };
+//         }
 
-        const validation = isValidOrderForBooking(orderDetail[0]);
-        if (!validation.valid) {
-          console.log(`  Skipped ${order.ebNo}: ${validation.reason}`);
-          return { success: false };
-        }
+//         const validation = isValidOrderForBooking(orderDetail[0]);
+//         if (!validation.valid) {
+//           console.log(`  Skipped ${order.ebNo}: ${validation.reason}`);
+//           return { success: false };
+//         }
 
-        await playAllActions(orderDetail[0]);
-        console.log(`Booking completed: ${order.ebNo}`);
-        return { success: true };
+//         await playAllActions(orderDetail[0]);
+//         console.log(`Booking completed: ${order.ebNo}`);
+//         return { success: true };
 
-      } catch (orderError) {
-        console.error(`Error ${order.ebNo}: ${orderError.message}`);
-        return { success: false };
-      }
-    }));
+//       } catch (orderError) {
+//         console.error(`Error ${order.ebNo}: ${orderError.message}`);
+//         return { success: false };
+//       }
+//     }));
 
-    const successCount = results.filter(r => r.success).length;
-    const failCount = results.filter(r => !r.success).length;
+//     const successCount = results.filter(r => r.success).length;
+//     const failCount = results.filter(r => !r.success).length;
 
-    console.log(`\n${'='.repeat(60)}`);
-    console.log(`Booking Summary: ${successCount} success, ${failCount} failed`);
-    console.log(`${'='.repeat(60)}\n`);
+//     console.log(`\n${'='.repeat(60)}`);
+//     console.log(`Booking Summary: ${successCount} success, ${failCount} failed`);
+//     console.log(`${'='.repeat(60)}\n`);
 
-  } catch (error) {
-    console.error('Error in 8AM booking cron job:', error);
-  } finally {
-    isBookingTaskRunning = false;
-  }
-});
-// 2 tiếng 1 lần
-cron.schedule('0 */2 * * *', async () => {
-  console.log("Start run submit si every 2 hours");
-  const orders = await getKmtcOrder();
-  if (orders.length === 0) {
-    console.log("No orders to submit SI");
-    return;
-  }
-  for (const order of orders) {
-    console.log("blNo", order.sea_order.blNo.trim());
-    await inputSIData(order.sea_order.blNo.trim());
-  }
-});
+//   } catch (error) {
+//     console.error('Error in 8AM booking cron job:', error);
+//   } finally {
+//     isBookingTaskRunning = false;
+//   }
+// });
+// // 2 tiếng 1 lần
+// cron.schedule('0 */2 * * *', async () => {
+//   console.log("Start run submit si every 2 hours");
+//   const orders = await getKmtcOrder();
+//   if (orders.length === 0) {
+//     console.log("No orders to submit SI");
+//     return;
+//   }
+//   for (const order of orders) {
+//     console.log("blNo", order.sea_order.blNo.trim());
+//     await inputSIData(order.sea_order.blNo.trim());
+//   }
+// });
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {

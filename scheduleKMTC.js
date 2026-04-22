@@ -266,13 +266,13 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
             }
         }
         console.log('Can not find schedule');
-        // dialog.showErrorBox('Error', 'Can not find schedule');
+        dialog.showErrorBox('Error', 'Can not find schedule');
         const { sendWechatNotification } = require('./OrderKMTC');
         await sendWechatNotification('Can not find schedule for ' + startPort + ' to ' + destPort + ' on ' + vessel + ' / ' + voyage);
         return null;
     } catch (error) {
         console.error('Error when get month schedule:', error.message);
-        // dialog.showErrorBox('Error', `Error when get month schedule: ${error.message}`);
+        dialog.showErrorBox('Error', `Error when get month schedule: ${error.message}`);
         const { sendWechatNotification } = require('./OrderKMTC');
         await sendWechatNotification('Error when get month schedule: ' + startPort + ' to ' + destPort + ' on ' + vessel + ' / ' + voyage + ' - ' + error.message);
         return null;
