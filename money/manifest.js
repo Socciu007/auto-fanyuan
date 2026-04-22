@@ -34,28 +34,28 @@ const shipNameMap = {
 };
 
 async function loginAgency(window) {
-    // const isLogin = await checkLogin(window);
-    // if (isLogin) {
-    //     console.log('Already logged in');
-    //     return;
-    // }
-    const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
-    const base64img = captchaImg.split(',')[1];
-    // console.log('captchaImg', captchaImg);
-    await delay(2000);
-    const captchaCode = await getCaptchacode(base64img);
-    console.log('captchaCode', captchaCode);
-    await delay(1000);
-    const loginActions = [
-        { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: process.env.AGENCY_ID },
-        { type: 'html-input', selector: '#password', content: process.env.AGENCY_PASSWORD },
-        { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
-        { type: 'html-click', selector: '.login-button' },
-    ];
-    for (const action of loginActions) {
-        await executeAction(action, 1000, window);
-    }
-    console.log('Login website agency successfully');
+  // const isLogin = await checkLogin(window);
+  // if (isLogin) {
+  //     console.log('Already logged in');
+  //     return;
+  // }
+  const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
+  const base64img = captchaImg.split(',')[1];
+  // console.log('captchaImg', captchaImg);
+  await delay(2000);
+  const captchaCode = await getCaptchacode(base64img);
+  console.log('captchaCode', captchaCode);
+  await delay(1000);
+  const loginActions = [
+      { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: 'SHCD_泛远操作' },
+      { type: 'html-input', selector: '#password', content: 'Di2qSo&#' },
+      { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
+      { type: 'html-click', selector: '.login-button' },
+  ];
+  for (const action of loginActions) {
+      await executeAction(action, 1000, window);
+  }
+  console.log('Login website agency successfully');
 }
 
 function extractPhoneNumber(text) {
@@ -66,7 +66,7 @@ function extractPhoneNumber(text) {
 async function goToManifest(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1500,
+    width: 1200,
     height: 800,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -96,18 +96,18 @@ async function goToManifest(ebNo, blNo) {
       "shipper": ebData?.cabContacts?.[2]?.master,
       "shipperAddress": ebData?.cabContacts?.[2]?.address,
       "country": countryMap[ebData?.cabContacts?.[2]?.country] || ebData?.cabContacts?.[2]?.country, // 所在国家
-      "phone": ebData?.cabContacts?.[2]?.phone, // 联系人电话
+      "phone": ebData?.cabContacts?.[2]?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
       "consignee": ebData?.cabContacts?.[1]?.master, // 收货人名称
       "consigneeAddress": ebData?.cabContacts?.[1]?.address, // 收货人地址
       "consigneeCountry": countryMap[ebData?.cabContacts?.[1]?.country] || ebData?.cabContacts?.[1]?.country, // 收货人国家
-      "consigneePhone": ebData?.cabContacts?.[1]?.phone, // 收货人电话
+      "consigneePhone": ebData?.cabContacts?.[1]?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
       "shipName": ebData?.shipName, // 船公司
       "blNumber": ebData?.blNo || ebData?.subNumber, // 提单号
       "shippingOrderNumber": ebData?.entrustNub || ebData?.entrustNub, // 委托编号
       "notifyName": ebData?.cabContacts?.[0]?.master, // 通知人名称
       "notifyAddress": ebData?.cabContacts?.[0]?.address, // 通知人地址
       "notifyCountry": countryMap[ebData?.cabContacts?.[0]?.country] || ebData?.cabContacts?.[0]?.country, // 通知人国家
-      "notifyPhone": ebData?.cabContacts?.[0]?.phone, // 通知人电话
+      "notifyPhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
       "voyage": ebData?.voyage?.trim(), // 航次,
       "dischargePort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 卸货港
       "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
@@ -153,11 +153,11 @@ async function goToManifest(ebNo, blNo) {
         await executeAction(action, 1000, window);
     }
     await delay(2000);
-    const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: 'test' || blNo }, 1000, window);
-    console.log('checkSuccess', checkSuccess);
-      if (checkSuccess) {
-        window.close();
-        return;
+    const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: blNo }, 1000, window);
+    if (checkSuccess) {
+      console.log('Manifest already exists');
+      window.close();
+      return;
     }
 
     const actionCreateNewManifest = [
@@ -213,8 +213,6 @@ async function goToManifest(ebNo, blNo) {
       
     // Info vessel, voyage
     const VesselInfoActions1 = [
-      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVoyageEn"]', content: manifestData?.voyage },
-      // { type: 'input-element-in-iframe', selector: 'input[name="Manifest.emmfVesselEn"]', content: manifestData?.shipName },
       { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
     ]
     for (const action of VesselInfoActions1) {
@@ -273,9 +271,10 @@ async function goToManifest(ebNo, blNo) {
     await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
     console.log('Go to manifest successfully');
     isWindowClose = true;
+    // await window.close();
   } catch (error) {
     console.error('Error going to manifest:', error);
-    window.close();
+    // window.close();
   }
 }
 
@@ -297,8 +296,8 @@ async function loginCIMC(window) {
   `);
   const captchaCode = await decodeCaptcha('nfwyst', 'daisikia', '898124', '1004', base64img);
   const loginActions = [
-    { type: 'html-input', selector: '#name1', content: process.env.CIMC_ACCOUNT },
-    { type: 'html-input', selector: '#pwd1', content: process.env.CIMC_PASSWORD },
+    { type: 'html-input', selector: '#name1', content: 'FANYUAN2023' },
+    { type: 'html-input', selector: '#pwd1', content: 'SHfy2023*' },
     { type: 'html-input', selector: '#code_input', content: captchaCode?.pic_str },
     { type: 'html-click', selector: '#my_button' },
   ]
@@ -329,8 +328,8 @@ dialog.showMessageBox = async (...args) => {
 async function goToCIMC(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1500,
-    height: 800,
+    width: 1000,
+    height: 600,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -347,6 +346,7 @@ async function goToCIMC(ebNo, blNo) {
     console.log('Window closed, stopping all processes');
   });
   const ebData = await getOrderInfo(ebNo, blNo);
+  console.log('manifestData', ebData);
   if (!ebData) {
       console.log("ebData not found");
       window.close();
@@ -372,9 +372,9 @@ async function goToCIMC(ebNo, blNo) {
       "notifyCountry": capitalizeFirst(countryMap[ebData?.cabContacts?.[0]?.country]) || ebData?.cabContacts?.[0]?.country, // 通知人国家
       "notifyPhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
       "voyage": ebData?.voyage?.trim(), // 航次,
-      "dischargePort": ebData?.loadPortData?.code || ebData?.loadPortData?.nameEn, // 卸货港
-      "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
-      "uploadPort": ebData?.uploadPortData?.code || ebData?.uploadPortData?.nameEn, // 装货港
+      "dischargePort": ebData?.loadCode || ebData?.loadPortData?.nameEn, // 卸货港
+      "transferPort": ebData?.aimPortCode || ebData?.aimPortData?.nameEn, // 中转港
+      "uploadPort": ebData?.uploadCode || ebData?.uploadPortData?.nameEn, // 装货港
       "cdgoods": ebData?.cdgoods?.map((goods) => ({
         "name": goods?.name, // 货物名称
         "shantou": goods?.shantou, // 唛头
@@ -396,7 +396,6 @@ async function goToCIMC(ebNo, blNo) {
         "volume": container?.volume, // 体积
       }))
     }
-    console.log('manifestData', manifestData);
     // Login CIMC
     await delay(1000);
     await loginCIMC(window);
@@ -455,31 +454,24 @@ async function goToCIMC(ebNo, blNo) {
 
     // Info port
     const portInfoActions = [
-      // {
-      //   type: 'click-element-in-iframe-and-select-option-2',
-      //   selector: '#POLName_Ship',
-      //   selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
-      //   content: manifestData?.dischargePort,
-      //   content1: manifestData?.dischargePort
-      // },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#DestName_Ship',
-        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
         content: manifestData?.transferPort,
         content1: manifestData?.transferPort
       },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#PODName_Ship',
-        selector2: '#gridtable1 > tbody > tr > td:nth-child(3)',
+        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
         content: manifestData?.uploadPort,
         content1: manifestData?.uploadPort
       },
       { type: 'input-element-in-iframe', selector: '#PaymentType', content: "PPD" }
     ]
     for (const action of portInfoActions) {
-      await executeAction(action, 1000, childWindow);
+      await executeAction(action, 2000, childWindow);
     }
     await executeAction({
       type: 'click-element-in-iframe-and-select-option-2',
@@ -591,7 +583,7 @@ async function goToCIMC(ebNo, blNo) {
 
     // Save manifest
     await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
-    await window.close();
+    // await window.close();
   } catch (error) {
     console.error('Error in manifest:', error);
   }

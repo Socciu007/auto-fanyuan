@@ -35,7 +35,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getBookingKMTC: (status) => ipcRenderer.invoke('get-booking-kmtc', status),
   getKmtcOrder: () => ipcRenderer.invoke('get-kmtc-order'),
   getVGMDataList: () => ipcRenderer.invoke('get-vgm-data-list'),
-  getManifestDataList: () => ipcRenderer.invoke('get-manifest-data-list'),
+  getManifestDataList: (page, limit) => ipcRenderer.invoke('get-manifest-data-list', page, limit),
   getSWBDataList: () => ipcRenderer.invoke('get-swb-data-list'),
   clickBtn: (channel, data) => ipcRenderer.send(channel, data)
 });

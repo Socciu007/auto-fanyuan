@@ -190,7 +190,7 @@ async function manifest(ebNo, blNo, status) {
       button.disabled = true;
 
       await window.electronAPI.manifest(ebNo, blNo, status);
-      await renderManifest();
+      await updateManifest(1);
       console.log('manifest success');
 
       button.classList.remove('loading');
@@ -225,7 +225,7 @@ async function cimc(ebNo, blNo, status) {
       button.disabled = true;
 
       await window.electronAPI.cimc(ebNo, blNo, status);
-      await renderManifest();
+      await updateManifest(1);
       console.log('cimc success');
 
       button.classList.remove('loading');
@@ -414,11 +414,11 @@ async function renderVGM() {
   }
 }
 
-async function renderManifest() {
+async function renderManifest(page = 1, limit = 10) {
   try {
     const table = document.getElementById('manifestList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
-    const orders = await window.electronAPI.getManifestDataList();
+    const orders = await window.electronAPI.getManifestDataList(page, limit);
     if (!orders || orders?.length === 0) {
       table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
       return;
@@ -429,7 +429,9 @@ async function renderManifest() {
       row.innerHTML = `
         <td>${order.ebNo}</td>
         <td>${order.blNo}</td>
-        <td>${order.status}</td>
+        <td>${order.status === 3 ? '发送失败' : 
+        order.status === 1 ? '已发送' : 
+        order.status === 2 ? '发送成功' : '未发送'}</td>
         <td>
           <button onclick="manifest('${order.ebNo}', '${order.blNo}', '${order.status}')">
             提交
@@ -448,6 +450,51 @@ async function renderManifest() {
     const table = document.getElementById('manifestList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
   }
+}
+
+const renderPaginationManifest = async (currentPage = 1) => {
+  const totalPages = 10
+  const container = document.getElementById("paginationManifest")
+  container.innerHTML = ""
+
+  // Prev
+  const prev = document.createElement("button")
+  prev.innerText = "←"
+  prev.disabled = currentPage === 1
+  prev.onclick = () => {
+    currentPage--
+    updateManifest(currentPage)
+  }
+  container.appendChild(prev)
+
+  // Pages
+  for (let i = 1; i <= totalPages; i++) {
+    const btn = document.createElement("button")
+    btn.innerText = i
+    if (i === currentPage) btn.classList.add("active")
+
+    btn.onclick = () => {
+      currentPage = i
+      updateManifest(currentPage)
+    }
+
+    container.appendChild(btn)
+  }
+
+  // Next
+  const next = document.createElement("button")
+  next.innerText = "→"
+  next.disabled = currentPage === totalPages
+  next.onclick = () => {
+    currentPage++
+    updateManifest(currentPage)
+  }
+  container.appendChild(next)
+}
+
+async function updateManifest(currentPage = 1) {
+  await renderManifest(currentPage, 10);
+  await renderPaginationManifest(currentPage);
 }
 
 async function searchEbNo() {
@@ -534,5 +581,5 @@ async function renderSWB() {
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
 window.renderVGM = renderVGM;
-window.renderManifest = renderManifest;
+window.updateManifest = updateManifest;
 window.renderSWB = renderSWB;

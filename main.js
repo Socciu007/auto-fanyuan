@@ -407,11 +407,7 @@ ipcMain.handle('submit-si', async (event, blNo) => {
 
 ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
   try {
-    if (!status || status === 'false') {
-      await goToManifest(ebNo, blNo);
-    } else {
-      await goToManifest2(ebNo, blNo);
-    }
+    await goToManifest(ebNo, blNo)
   } catch (error) {
     console.error('Error in manifest:', error);
   }
@@ -473,9 +469,9 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
   }
 });
 
-ipcMain.handle('get-manifest-data-list', async (event) => {
+ipcMain.handle('get-manifest-data-list', async (event, page, limit) => {
   try {
-    const orders = await getManifestDataList();
+    const orders = await getManifestDataList(page, limit);
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);

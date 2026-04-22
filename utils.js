@@ -987,148 +987,135 @@ async function executeAction(action, delayTime, window = null) {
         throw new Error('WebWindow is not created');
       }
       await window.webContents.executeJavaScript(`
-          new Promise(async (resolve) => {
-            async function delay(ms) {
-              return new Promise(resolve => setTimeout(resolve, ms));
-            }
-            function findElementInIframe(iframe, selector) {
-              try {
-                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                return iframeDoc.querySelector(selector);
-              } catch (err) {
-                console.error('Error accessing iframe:', err);
-                return null;
-              }
-            }
-
-            function findAllElementInIframe(iframe, selector) {
-              try {
-                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                return iframeDoc.querySelectorAll(selector);
-              } catch (err) {
-                console.error('Error accessing iframe:', err);
-                return null;
-              }
-            }
-      
-            function findElementInAllIframes(selector) {
-              // Tìm trong document chính trước
-              let element = document.querySelector(selector);
-              if (element) return { element, iframe: null };
-      
-              // Tìm trong các iframe cấp 1
-              const iframes = document.getElementsByTagName('iframe');
-              for (const iframe of iframes) {
-                const found = findElementInIframe(iframe, selector);
-                // console.log('found: ', found);
-                if (found) return { element: found, iframe };
-      
-                // Tìm trong các iframe lồng nhau (cấp 2)
-                try {
-                  const nestedIframes = iframe.contentDocument.getElementsByTagName('iframe');
-                  for (const nestedIframe of nestedIframes) {
-                    const nestedFound = findElementInIframe(nestedIframe, selector);
-                    if (nestedFound) return { element: nestedFound, iframe: nestedIframe };
-                  }
-                } catch (err) {
-                  console.error('Error accessing nested iframes:', err);
+        new Promise(async (resolve) => {
+          async function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+          }
+          const waitFor = (
+            selector,
+            root = document,
+            timeout = 10000
+          ) => {
+            return new Promise((resolve, reject) => {
+              const start = Date.now();
+              const timer = setInterval(() => {
+                const el = root.querySelector(selector);
+                if (el) {
+                  clearInterval(timer);
+                  resolve(el);
+                } else if (Date.now() - start > timeout) {
+                  clearInterval(timer);
+                  reject(new Error('Timeout'));
                 }
-              }
-              return { element: null, iframe: null };
-            }
+              }, 200);
+            });
+          }
 
-            try {
-              const { element, iframe } = findElementInAllIframes('${action.selector}');
-              
-              if (element) {
-                // Scroll element vào view và thực hiện thao tác
-                element.scrollIntoView({
-                  behavior: 'auto',
-                  block: 'center',
-                  inline: 'nearest'
-                });
-                console.log('click-element-in-iframe-and-select-option: ', element);
-                // Thực hiện các thao tác với element
-                await element.click();
-                await delay(2000);
-                const { element: searchOption, iframe: optionIframe } = findElementInAllIframes('table > tbody > tr > td > input.x-form-text.x-form-field');
-                // Thực hiện các thao tác với element
-                searchOption.value = ${JSON.stringify(action.content || '')};
-                searchOption.dispatchEvent(new Event('input', { bubbles: true }));
-                searchOption.dispatchEvent(new Event('blur', { bubbles: true }));
-                searchOption.dispatchEvent(new Event('change', { bubbles: true }));
-                const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
-                searchOption.dispatchEvent(inputEvent);
-                await delay(2000);
-                // Add enter Press Enter
-                ['keydown', 'keypress', 'keyup'].forEach(type => {
-                  searchOption.dispatchEvent(
-                    new KeyboardEvent(type, {
-                      key: 'Enter',
-                      code: 'Enter',
-                      keyCode: 13,
-                      which: 13,
-                      bubbles: true,
-                      cancelable: true,
-                      composed: true
-                    })
-                  );
-                });
-                await delay(2000);
+          const waitForAll = (selector, root = document, timeout = 10000) => {
+            return new Promise((resolve, reject) => {
+              const start = Date.now()
+              const timer = setInterval(() => {
+                const els = root.querySelectorAll(selector)
+                if (els.length > 0) {
+                  clearInterval(timer)
+                  resolve(Array.from(els))
+                } else if (Date.now() - start > timeout) {
+                  clearInterval(timer)
+                  reject(new Error('Timeout'))
+                }
+              }, 200)
+            })
+          }
 
-                const allSelectEle = document.querySelectorAll('tbody > tr > td.x-grid3-col.x-grid3-cell.x-grid3-td-1.x-selectable > div');
-                if (allSelectEle && allSelectEle.length > 0) {
-                  const result = allSelectEle.find(el =>
-                    el.textContent.toUpperCase().includes(${JSON.stringify(action.content1.trim() || '')}.toUpperCase())
-                  );
-                  if (result) await result.click();
-                } else {
-                  // Tìm trong các iframe cấp 1
-                  const iframes = document.getElementsByTagName('iframe');
-                  for (const iframe of iframes) {
-                    const found = findAllElementInIframe(iframe, 'tbody > tr > td.x-grid3-col.x-grid3-cell.x-grid3-td-1.x-selectable > div');
-                    console.log('found: ', found);
-                    if (found && found.length > 0) {
-                      for (const el of found) {
-                        if (el.textContent.toUpperCase().includes(${JSON.stringify(action.content1.trim() || '')}.toUpperCase())) {
-                          console.log('el: ', el);
-                          el.scrollIntoView({
-                            behavior: 'auto',
-                            block: 'center',
-                            inline: 'nearest'
-                          });
-                          el.focus();
-                          ['mousedown', 'mouseup', 'click',
-                          'mousedown', 'mouseup', 'click',
-                          'dblclick'
-                          ].forEach(type => {
-                            el.dispatchEvent(new MouseEvent(type, {
-                              bubbles: true,
-                              cancelable: true,
-                              view: window,
-                              detail: type === 'dblclick' ? 2 : 1
-                            }));
-                          });
-                          await delay(1000);
-                          break;
-                        }
-                      }
-                    }
+          try {
+            const iframeMain = await waitFor('body > div > div > section > section > main > div.frame-common-page > div > iframe:nth-child(2)');
+            const docMain = await iframeMain.contentDocument || await iframeMain.contentWindow.document;
+            const iframeSub = await docMain.querySelector('iframe#shipping_manifest_frame');
+            const docSub = await iframeSub.contentDocument || await iframeSub.contentWindow.document;
+            const element = await waitFor('${action.selector}', docSub);
+            
+            if (element) {
+              element.scrollIntoView({
+                behavior: 'auto',
+                block: 'center',
+                inline: 'nearest'
+              })
+              await element.click();
+              await delay(2000);
+              const searchOption = await waitFor('table > tbody > tr > td > input.x-form-text.x-form-field', docMain);
+              console.log('searchOption: ', searchOption);
+              // Thực hiện các thao tác với element
+              searchOption.value = ${JSON.stringify(action.content || '')};
+              searchOption.dispatchEvent(new Event('input', { bubbles: true }));
+              searchOption.dispatchEvent(new Event('blur', { bubbles: true }));
+              searchOption.dispatchEvent(new Event('change', { bubbles: true }));
+              await delay(2000);
+              // Add enter Press Enter
+              ['keydown', 'keypress', 'keyup'].forEach(type => {
+                searchOption.dispatchEvent(
+                  new KeyboardEvent(type, {
+                    key: 'Enter',
+                    code: 'Enter',
+                    keyCode: 13,
+                    which: 13,
+                    bubbles: true,
+                    cancelable: true,
+                    composed: true
+                  })
+                );
+              });
+              await delay(2000);
+
+              const found = await waitForAll('tbody > tr > td.x-grid3-col.x-grid3-cell.x-grid3-td-1.x-selectable > div', docMain);
+              console.log('found: ', found);
+              if (found && found.length > 1) {
+                for (const el of found) {
+                  if (el.textContent.toUpperCase().includes(${JSON.stringify(action.content1.trim() || '')}.toUpperCase())) {
+                    ['mousedown', 'mouseup', 'click',
+                    'mousedown', 'mouseup', 'click',
+                    'dblclick'
+                    ].forEach(type => {
+                      el.dispatchEvent(new MouseEvent(type, {
+                        bubbles: true,
+                        cancelable: true,
+                        view: window,
+                        detail: type === 'dblclick' ? 2 : 1
+                      }));
+                    });
+                    await delay(1000);
+                    el.click();
+                    el.click();
+                    break;
                   }
                 }
-                
-                resolve(true);
               } else {
-                console.error('Element not found in any iframe');
-                resolve(false);
+               ['mousedown', 'mouseup', 'click',
+                'mousedown', 'mouseup', 'click',
+                'dblclick'
+                ].forEach(type => {
+                  found[0].dispatchEvent(new MouseEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window,
+                    detail: type === 'dblclick' ? 2 : 1
+                  }));
+                });
+                found[0].click();
+                found[0].click();
+                await delay(1000);
               }
-            } catch (err) {
-              console.error('Script error:', err);
+              resolve(true);
+            } else {
+              console.error('Element not found in any iframe');
               resolve(false);
             }
-          });
-        `);
-      console.log('input-element-in-iframe', action.selector);
+          } catch (err) {
+            console.error('Script error:', err);
+            resolve(false);
+          }
+        });
+      `);
+      console.log('click-element-in-iframe-and-select-option', action.selector);
       await delay(delayTime);
       break;
     case 'click-element-in-iframe-and-select-option-2':
@@ -1167,7 +1154,7 @@ async function executeAction(action, delayTime, window = null) {
             return docs;
           };
 
-          const findFirst = (selector) => {
+          const findFirst = async (selector) => {
             for (const d of getAllDocs()) {
               const el = d.querySelector(selector);
               if (el) return { el, doc: d };
@@ -1175,7 +1162,7 @@ async function executeAction(action, delayTime, window = null) {
             return { el: null, doc: null };
           };
 
-          const findAll = (selector) => {
+          const findAll = async (selector) => {
             for (const d of getAllDocs()) {
               const els = d.querySelectorAll(selector);
               if (els && els.length) return { els, doc: d };
@@ -1185,21 +1172,16 @@ async function executeAction(action, delayTime, window = null) {
 
           try {
             // 1) tìm input
-            const { el: inputEl, doc: inputDoc } = findFirst(${JSON.stringify(action.selector)});
+            const { el: inputEl, doc: inputDoc } = await findFirst(${JSON.stringify(action.selector)});
             if (!inputEl) {
               console.error('Input not found:', ${JSON.stringify(action.selector)});
               return false;
             }
             inputEl.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-            console.log('inputEl: ', inputEl, ${JSON.stringify(action.content)});
 
             // 2) set value + trigger events
+            inputEl.focus();
             inputEl.value = ${JSON.stringify(action.content || "")};
-            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-            const inputEvent = new InputEvent('input', { bubbles: true, cancelable: true });
-            inputEl.dispatchEvent(inputEvent);
-            await delay(1000);
 
             // 3) press Enter
             ['keydown', 'keypress', 'keyup'].forEach(type => {
@@ -1215,13 +1197,14 @@ async function executeAction(action, delayTime, window = null) {
                 })
               );
             });
-            await delay(5000);
+            await delay(3000);
 
             // 4) tìm options list - ưu tiên cùng doc với input trước
             const selector2 = ${JSON.stringify(action.selector2)};
             const needle = (${JSON.stringify((action.content1 || "").trim())}).toUpperCase();
+            console.log('needle............: ', needle);
             let option = null;
-
+            console.log('inputDoc............: ', inputDoc);
             // ưu tiên tìm trong doc chứa input
             if (inputDoc) {
               const local = Array.from(inputDoc.querySelectorAll(selector2));
@@ -1230,9 +1213,10 @@ async function executeAction(action, delayTime, window = null) {
 
             // fallback: tìm mọi doc (khi dropdown render ở top doc)
             if (!option) {
-              const { els } = findAll(selector2);
+              const { els } = await findAll(selector2);
+              console.log('els............: ', els);
               if (els) {
-                option = Array.from(els).find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
+                option = Array.from(els).find(x => (x.textContent).trim().toUpperCase().includes(needle)) || null;
               }
             }
 
@@ -1240,8 +1224,9 @@ async function executeAction(action, delayTime, window = null) {
               console.error('Option not found:', selector2, needle);
               return false;
             }
+            console.log('option............: ', option);
 
-            option.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+            option.click();
             option.click();
             await delay(300);
             return true;

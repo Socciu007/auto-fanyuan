@@ -172,8 +172,8 @@ async function getVGMDataList() {
 }
 
 // Get data to manifest
-async function getManifestDataList() {
-    const res = await axios.get('https://www.dadaex.cn/api/vn/insight/manifests');
+async function getManifestDataList(page = 1, limit = 10) {
+    const res = await axios.get(`https://www.dadaex.cn/api/vn/insight/manifests?page=${page}&limit=${limit}`);
     if (res.data.data.length === 0 || res.data.status !== 1) {
         return null;
     }
@@ -182,7 +182,7 @@ async function getManifestDataList() {
         data.push({
             ebNo: o.oid,
             blNo: o.blNo,
-            status: o.status
+            status: o.cdstatus
         });
     }
 
