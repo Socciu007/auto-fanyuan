@@ -30,7 +30,7 @@ async function sendWechatNotification(message) {
           try {
             await mailTransporter.sendMail({
               from: 'Fanyuan<fanyuan@email1.sfyf.cn>',
-              to: ['ptbinh203@gmail.com'],
+              to: ['[EMAIL_ADDRESS]'],
               subject: `"TEST: " KMTC 自动化订舱`,
               text: message,
             })
@@ -1158,7 +1158,7 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 await changeBlNo(order.ebNo, "KMTC" + blNo);
             } else {
-                await sendWechatNotification(order.ebNo + " 订舱失败");
+                // await sendWechatNotification(order.ebNo + " 订舱失败");
                 return;
             }
             bookingWindow.show();

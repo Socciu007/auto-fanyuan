@@ -340,7 +340,7 @@ function parseTransportTerms(value) {
 
 async function getBookingIal() {
     try {
-        const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getIalOrder?status=3');
+        const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getIalOrder?status=1');
         // const response = await axios.get('http://localhost:3001/seaOrder/getKmtcOrder?status=1');
         console.log('response:', response.data);
         if (!response.data.data || response.data.data.length === 0) {
