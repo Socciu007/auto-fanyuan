@@ -37,5 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getVGMDataList: () => ipcRenderer.invoke('get-vgm-data-list'),
   getManifestDataList: (page, limit) => ipcRenderer.invoke('get-manifest-data-list', page, limit),
   getSWBDataList: () => ipcRenderer.invoke('get-swb-data-list'),
-  clickBtn: (channel, data) => ipcRenderer.send(channel, data)
+  clickBtn: (channel, data) => ipcRenderer.send(channel, data),
+  orderIAL: (ebNo) => ipcRenderer.invoke('order-ial', ebNo),
+  getBookingIAL: (status) => ipcRenderer.invoke('get-booking-ial', status),
 });

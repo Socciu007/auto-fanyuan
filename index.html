@@ -150,13 +150,10 @@
         background-color: #45a049;
       }
 
-      @keyframes spin {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(360deg);
-        }
+      .sub-tab.active {
+        border-bottom: 2px solid #4CAF50 !important;
+        color: #4CAF50;
+        font-weight: bold;
       }
     </style>
     <link rel="stylesheet" href="./styles.css">
@@ -172,43 +169,88 @@
     </div>
 
     <div id="tab1" class="tab-content active">
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 10px;
-        "
-      >
-        <h3>订单</h3>
-        <div>
-          <button id="reloadBookingBtn" onclick="reloadBookingKMTC()">
-            刷新
-          </button>
-          <span
-            id="bookingLoadingIndicator"
-            style="display: none; margin-left: 10px"
-          >
-            Loading...
-          </span>
+      <div class="sub-tabs" style="display: flex; margin-bottom: 15px; border-bottom: 1px solid #ddd;">
+        <div id="subtab-kmtc" class="sub-tab active" onclick="showSubTab('kmtc')" style="padding: 8px 15px; cursor: pointer; border-bottom: 2px solid transparent;">KMTC</div>
+        <div id="subtab-ial" class="sub-tab" onclick="showSubTab('ial')" style="padding: 8px 15px; cursor: pointer; border-bottom: 2px solid transparent;">IAL</div>
+      </div>
+
+      <div id="kmtc-content" class="sub-content active">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <h3>KMTC 订单</h3>
+          <div>
+            <button id="reloadBookingBtn" onclick="reloadBookingKMTC()">
+              刷新
+            </button>
+            <span
+              id="bookingLoadingIndicator"
+              style="display: none; margin-left: 10px"
+            >
+              Loading...
+            </span>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="headerTable">
+            <thead>
+              <tr>
+                <th>ebNo</th>
+                <th>起运港</th>
+                <th>目的港</th>
+                <th>船名</th>
+                <th>航次</th>
+                <th>订舱日期</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="bookingKMTC"></tbody>
+          </table>
         </div>
       </div>
-      <div class="table-container">
-        <table id="headerTable">
-          <thead>
-            <tr>
-              <th>ebNo</th>
-              <th>起运港</th>
-              <th>目的港</th>
-              <th>船名</th>
-              <th>航次</th>
-              <!-- <th>货物类型</th> -->
-              <th>订舱日期</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="bookingKMTC"></tbody>
-        </table>
+
+      <div id="ial-content" class="sub-content" style="display: none;">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <h3>IAL 订单</h3>
+          <div>
+            <button id="reloadBookingIALBtn" onclick="reloadBookingIAL()">
+              刷新
+            </button>
+            <span
+              id="bookingIALLoadingIndicator"
+              style="display: none; margin-left: 10px"
+            >
+              Loading...
+            </span>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="headerTable">
+            <thead>
+              <tr>
+                <th>ebNo</th>
+                <th>起运港</th>
+                <th>目的港</th>
+                <th>船名</th>
+                <th>航次</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="bookingIAL"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -349,12 +391,35 @@
         event.target.classList.add("active");
       }
 
+      function showSubTab(carrier) {
+        document.querySelectorAll('.sub-tab').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.sub-content').forEach(content => content.style.display = 'none');
+        
+        document.getElementById(`subtab-${carrier}`).classList.add('active');
+        document.getElementById(`${carrier}-content`).style.display = 'block';
+        
+        if (carrier === 'ial') {
+          renderBookingIAL();
+        } else {
+          renderBookingKMTC();
+        }
+      }
+
       function reloadBookingKMTC() {
         const loadingIndicator = document.getElementById(
           "bookingLoadingIndicator"
         );
         loadingIndicator.style.display = "inline";
         renderBookingKMTC();
+        loadingIndicator.style.display = "none";
+      }
+
+      function reloadBookingIAL() {
+        const loadingIndicator = document.getElementById(
+          "bookingIALLoadingIndicator"
+        );
+        loadingIndicator.style.display = "inline";
+        renderBookingIAL();
         loadingIndicator.style.display = "none";
       }
 

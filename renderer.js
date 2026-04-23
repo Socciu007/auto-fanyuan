@@ -578,8 +578,82 @@ async function renderSWB() {
   }
 }
 
+async function orderIAL(ebNo) {
+  if (!ebNo) {
+    alert('EB No. is required');
+    return;
+  }
+  try {
+    const button = document.querySelector(`button[onclick="orderIAL('${ebNo}')"]`);
+    if (button) {
+      button.classList.add('loading');
+      button.disabled = true;
+
+      await window.electronAPI.orderIAL(ebNo);
+
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
+  } catch (error) {
+    alert('Error: ' + error.message);
+    const button = document.querySelector(`button[onclick="orderIAL('${ebNo}')"]`);
+    if (button) {
+      button.classList.remove('loading');
+      button.disabled = false;
+    }
+  }
+}
+
+async function renderBookingIAL() {
+  try {
+    const table = document.getElementById('bookingIAL');
+    table.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
+    
+    const orders = await window.electronAPI.getBookingIAL(1);
+    
+    if (!orders || orders.length === 0) {
+        table.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">No data</td></tr>';
+        return;
+    }
+    
+    table.innerHTML = '';
+    orders.forEach(order => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${order.ebNo}</td>
+            <td>${order.startPort}</td>
+            <td>${order.endPort}</td>
+            <td>${order.vessel}</td>
+            <td>${order.voyage}</td>
+            <td>
+              <button onclick="orderIAL('${order.ebNo}')" style="
+                background-color: #4CAF50;
+                border: none;
+                color: white;
+                padding: 8px 16px;
+                text-align: center;
+                text-decoration: none;
+                display: inline-block;
+                font-size: 14px;
+                margin: 4px 2px;
+                cursor: pointer;
+                border-radius: 4px;
+              ">订单</button>
+            </td>
+        `;
+        table.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Error when render IAL data:', error);
+    const table = document.getElementById('bookingIAL');
+    table.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: red;">Error when render data</td></tr>';
+  }
+}
+
 window.renderBookingKMTC = renderBookingKMTC;
 window.renderSubmitSI = renderSubmitSI;
 window.renderVGM = renderVGM;
 window.updateManifest = updateManifest;
 window.renderSWB = renderSWB;
+window.renderBookingIAL = renderBookingIAL;
+window.orderIAL = orderIAL;

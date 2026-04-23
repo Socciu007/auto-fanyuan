@@ -489,6 +489,26 @@ ipcMain.handle('get-swb-data-list', async (event) => {
   }
 });
 
+ipcMain.handle('order-ial', async (event, ebNo) => {
+  try {
+    const { bookingOrder } = require('./orderIAL');
+    await bookingOrder(ebNo);
+  } catch (error) {
+    console.error('Error in order-ial:', error);
+  }
+});
+
+ipcMain.handle('get-booking-ial', async (event, status) => {
+  try {
+    const { getBookingIal } = require('./service');
+    const orders = await getBookingIal(status);
+    return orders;
+  } catch (error) {
+    console.error('Error getting booking IAL:', error);
+    throw error;
+  }
+});
+
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
 });
