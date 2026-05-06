@@ -103,3 +103,25 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.manifest-container {
+  padding: 10px;
+}
+
+.manifest-input {
+  display: flex;
+  gap: 5px;
+  flex-direction: column;
+  margin-bottom: 10px;
+  width: 380px;
+}
+
+.manifest-input-item {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+}
+
+.manifest-button {
+  display: flex;
+  gap: 10px;
+}

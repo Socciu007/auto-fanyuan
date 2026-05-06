@@ -36,8 +36,11 @@ function createWindow() {
   })
   // and load the index.html of the app.
   mainWindow.loadFile('index.html')
-  // Open the DevTools.
-  // mainWindow.webContents.openDevTools()
+
+  // Open devtools when press CommandOrControl+Shift+I
+  globalShortcut.register('CommandOrControl+Shift+I', () => {
+    mainWindow.webContents.openDevTools();
+  });
 }
 
 async function createWebWindow(url) {
@@ -405,7 +408,8 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
+ipcMain.handle('manifest', async (event, ebNo, blNo) => {
+  console.log("manifest", ebNo, blNo);
   try {
     await goToManifest(ebNo, blNo)
   } catch (error) {
@@ -413,9 +417,9 @@ ipcMain.handle('manifest', async (event, ebNo, blNo, status) => {
   }
 });
 
-ipcMain.handle('cimc', async (event, ebNo, blNo, status) => {
+ipcMain.handle('cimc', async (event, ebNo, blNo) => {
+  console.log("cimc", ebNo, blNo);
   try {
-    console.log("cimc", ebNo, blNo, status);
     await goToCIMC(ebNo, blNo);
   } catch (error) {
     console.error('Error in cimc:', error);
@@ -472,6 +476,7 @@ ipcMain.handle('get-vgm-data-list', async (event) => {
 ipcMain.handle('get-manifest-data-list', async (event, page, limit) => {
   try {
     const orders = await getManifestDataList(page, limit);
+    console.log('orders', orders);
     return orders;
   } catch (error) {
     console.error('Error getting manifest data:', error);

@@ -172,9 +172,15 @@ async function submitSI(blNo) {
 }
 
 // Manifest
-async function manifest(ebNo, blNo, status) {
+async function manifest() {
   try {
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
+    const button = document.querySelector(`button[onclick="manifest()"]`);
+    const ebNo = document.getElementById('ebNo').value;
+    const blNo = document.getElementById('blNo').value;
+    if (!ebNo || !blNo) {
+      alert('EB No. and BL No. are required');
+      return;
+    }
     if (button) {
       console.log(button.style.backgroundColor);
       const statusButton = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
@@ -189,8 +195,7 @@ async function manifest(ebNo, blNo, status) {
       button.classList.add('loading');
       button.disabled = true;
 
-      await window.electronAPI.manifest(ebNo, blNo, status);
-      await updateManifest(1);
+      await window.electronAPI.manifest(ebNo, blNo);
       console.log('manifest success');
 
       button.classList.remove('loading');
@@ -198,7 +203,7 @@ async function manifest(ebNo, blNo, status) {
     }
   } catch (error) {
     alert('Error: ' + error.message);
-    const button = document.querySelector(`button[onclick="manifest('${ebNo}', '${blNo}', '${status}')"]`);
+    const button = document.querySelector(`button[onclick="manifest()"]`);
     if (button) {
       button.classList.remove('loading');
       button.disabled = false;
@@ -207,9 +212,15 @@ async function manifest(ebNo, blNo, status) {
 }
 
 // CIMC
-async function cimc(ebNo, blNo, status) {
+async function cimc() {
   try {
-    const button = document.querySelector(`button[onclick="cimc('${ebNo}', '${blNo}', '${status}')"]`);
+    const button = document.querySelector(`button[onclick="cimc()"]`);
+    const ebNo = document.getElementById('ebNo').value;
+    const blNo = document.getElementById('blNo').value;
+    if (!ebNo || !blNo) {
+      alert('EB No. and BL No. are required');
+      return;
+    }
     if (button) {
       console.log(button.style.backgroundColor);
       const statusButton = button.style.backgroundColor === 'rgb(244, 67, 54)'; 
@@ -224,8 +235,8 @@ async function cimc(ebNo, blNo, status) {
       button.classList.add('loading');  
       button.disabled = true;
 
-      await window.electronAPI.cimc(ebNo, blNo, status);
-      await updateManifest(1);
+      await window.electronAPI.cimc(ebNo, blNo);
+      // await updateManifest(1);
       console.log('cimc success');
 
       button.classList.remove('loading');
@@ -233,7 +244,7 @@ async function cimc(ebNo, blNo, status) {
     }
   } catch (error) {
     alert('Error: ' + error.message);
-    const button = document.querySelector(`button[onclick="cimc('${ebNo}', '${blNo}', '${status}')"]`);
+    const button = document.querySelector(`button[onclick="cimc()"]`);
     if (button) {
       button.classList.remove('loading');
       button.disabled = false;
@@ -433,12 +444,12 @@ async function renderManifest(page = 1, limit = 10) {
         order.status === 1 ? '已发送' : 
         order.status === 2 ? '发送成功' : '未发送'}</td>
         <td>
-          <button onclick="manifest('${order.ebNo}', '${order.blNo}', '${order.status}')">
+          <button onclick="manifest('${order.ebNo}', '${order.blNo}', '${order.sobid}')">
             提交
           </button>
         </td>
         <td>
-          <button onclick="cimc('${order.ebNo}', '${order.blNo}', '${order.status}')">
+          <button onclick="cimc('${order.ebNo}', '${order.blNo}', '${order.sobid}')">
             CIMC
           </button>
         </td>
@@ -452,49 +463,49 @@ async function renderManifest(page = 1, limit = 10) {
   }
 }
 
-const renderPaginationManifest = async (currentPage = 1) => {
-  const totalPages = 10
-  const container = document.getElementById("paginationManifest")
-  container.innerHTML = ""
+// const renderPaginationManifest = async (currentPage = 1) => {
+//   const totalPages = 10
+//   const container = document.getElementById("paginationManifest")
+//   container.innerHTML = ""
 
-  // Prev
-  const prev = document.createElement("button")
-  prev.innerText = "←"
-  prev.disabled = currentPage === 1
-  prev.onclick = () => {
-    currentPage--
-    updateManifest(currentPage)
-  }
-  container.appendChild(prev)
+//   // Prev
+//   const prev = document.createElement("button")
+//   prev.innerText = "←"
+//   prev.disabled = currentPage === 1
+//   prev.onclick = () => {
+//     currentPage--
+//     updateManifest(currentPage)
+//   }
+//   container.appendChild(prev)
 
-  // Pages
-  for (let i = 1; i <= totalPages; i++) {
-    const btn = document.createElement("button")
-    btn.innerText = i
-    if (i === currentPage) btn.classList.add("active")
+//   // Pages
+//   for (let i = 1; i <= totalPages; i++) {
+//     const btn = document.createElement("button")
+//     btn.innerText = i
+//     if (i === currentPage) btn.classList.add("active")
 
-    btn.onclick = () => {
-      currentPage = i
-      updateManifest(currentPage)
-    }
+//     btn.onclick = () => {
+//       currentPage = i
+//       updateManifest(currentPage)
+//     }
 
-    container.appendChild(btn)
-  }
+//     container.appendChild(btn)
+//   }
 
-  // Next
-  const next = document.createElement("button")
-  next.innerText = "→"
-  next.disabled = currentPage === totalPages
-  next.onclick = () => {
-    currentPage++
-    updateManifest(currentPage)
-  }
-  container.appendChild(next)
-}
+//   // Next
+//   const next = document.createElement("button")
+//   next.innerText = "→"
+//   next.disabled = currentPage === totalPages
+//   next.onclick = () => {
+//     currentPage++
+//     updateManifest(currentPage)
+//   }
+//   container.appendChild(next)
+// }
 
 async function updateManifest(currentPage = 1) {
   await renderManifest(currentPage, 10);
-  await renderPaginationManifest(currentPage);
+  // await renderPaginationManifest(currentPage);
 }
 
 async function searchEbNo() {

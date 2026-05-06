@@ -182,7 +182,8 @@ async function getManifestDataList(page = 1, limit = 10) {
         data.push({
             ebNo: o.oid,
             blNo: o.blNo,
-            status: o.cdstatus
+            status: o.cdstatus,
+            sobid: o?.sea_order?.sea_order_bind?.id || null,
         });
     }
 

@@ -82,7 +82,8 @@ async function goToManifest(ebNo, blNo) {
     console.log('Window closed, stopping all processes');
   });
 
-  const ebData = await getOrderInfo(ebNo, blNo);
+  const ebData = await getOrderInfo(ebNo?.includes('-') ? ebNo?.split('-')[1] : ebNo, blNo);
+  console.log('ebData', ebData);
   if (!ebData) {
     console.log("ebData not found");
     window.close();
@@ -129,7 +130,6 @@ async function goToManifest(ebNo, blNo) {
         "volume": container?.volume, // 体积
       }))
     }
-    console.log('manifestData', manifestData);
     await delay(3000);
 
     await loginAgency(window);
@@ -268,7 +268,32 @@ async function goToManifest(ebNo, blNo) {
       }
       await delay(1000);
     }
-    await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
+    // await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
+    // Override showMessageBox
+    const originalShowMessageBox = dialog.showMessageBox;
+    dialog.showMessageBox = async (...args) => {
+      const options = args[1] || args[0];
+
+      // Bắt đúng dialog "保存成功"
+      // options?.message?.includes("定舱已截止") || options?.message?.includes("客户编号已存在")
+      if (options?.message?.includes("保存成功") || options?.message?.includes("数据保存成功")) {
+        console.log("Auto OK dialog:", options.message);
+        const url = 'https://www.dadaex.cn/api/vn/yitong/submitManifest'
+        await axios.post(url, {
+          soid: ebNo || ebData?.oid,
+          sobid,
+          blNo: blNo || ebData?.blNo,
+          mainBlNo: blNo || ebData?.blNo,
+        });
+
+        // giả lập click OK
+        // return { response: 0, checkboxChecked: false };
+        return originalShowMessageBox(...args);
+      }
+
+      // dialog khác thì để nguyên
+      return originalShowMessageBox(...args);
+    };
     console.log('Go to manifest successfully');
     isWindowClose = true;
     // await window.close();
@@ -306,30 +331,13 @@ async function loginCIMC(window) {
   }
 }
 
-// Close dialog
-// Override showMessageBox
-const originalShowMessageBox = dialog.showMessageBox;
-dialog.showMessageBox = async (...args) => {
-  const options = args[1] || args[0];
-
-  // Bắt đúng dialog "保存成功"
-  if (options?.message?.includes("保存成功") || options?.message?.includes("定舱已截止") || options?.message?.includes("客户编号已存在")) {
-    console.log("Auto OK dialog:", options.message);
-
-    // giả lập click OK
-    return { response: 0, checkboxChecked: false };
-  }
-
-  // dialog khác thì để nguyên
-  return originalShowMessageBox(...args);
-};
-
-// 
 async function goToCIMC(ebNo, blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
-    width: 1000,
-    height: 600,
+    x: 0,
+    y: 0,
+    width: 1200,
+    height: 800,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -345,7 +353,7 @@ async function goToCIMC(ebNo, blNo) {
     isWindowClose = true;
     console.log('Window closed, stopping all processes');
   });
-  const ebData = await getOrderInfo(ebNo, blNo);
+  const ebData = await getOrderInfo(ebNo?.includes('-') ? ebNo?.split('-')[1] : ebNo, blNo);
   console.log('manifestData', ebData);
   if (!ebData) {
       console.log("ebData not found");
@@ -400,9 +408,13 @@ async function goToCIMC(ebNo, blNo) {
     await delay(1000);
     await loginCIMC(window);
     await delay(1000);
-    const urlAccess = window.webContents.getURL().split('?')[0].split('#')[0];
+    let urlAccess = window.webContents.getURL().split('?')[0].split('#')[0];
     if (urlAccess?.includes('12006/html/swpt/login')) {
       await loginCIMC(window);
+      if (urlAccess?.includes('12006/html/swpt/login')) {
+        await window.close();
+        return;
+      }
     }
 
     await delay(1000);
@@ -457,14 +469,14 @@ async function goToCIMC(ebNo, blNo) {
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#DestName_Ship',
-        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(2)',
         content: manifestData?.transferPort,
         content1: manifestData?.transferPort
       },
       {
         type: 'click-element-in-iframe-and-select-option-2',
         selector: '#PODName_Ship',
-        selector2: '#updateLkpList table > tbody > tr > td:nth-child(2)',
+        selector2: '#gridtable1 > tbody > tr > td:nth-child(2)',
         content: manifestData?.uploadPort,
         content1: manifestData?.uploadPort
       },
@@ -582,8 +594,33 @@ async function goToCIMC(ebNo, blNo) {
     await delay(1000);
 
     // Save manifest
-    await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
-    // await window.close();
+    const saveManifest = await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
+    console.log('saveManifest', saveManifest);
+    // Override showMessageBox
+    const originalShowMessageBox = dialog.showMessageBox;
+    dialog.showMessageBox = async (...args) => {
+      const options = args[1] || args[0];
+
+      // Bắt đúng dialog "保存成功"
+      // options?.message?.includes("定舱已截止") || options?.message?.includes("客户编号已存在")
+      if (options?.message?.includes("保存成功") || options?.message?.includes("数据保存成功")) {
+        console.log("Auto OK dialog:", options.message);
+        const url = 'https://www.dadaex.cn/api/vn/yitong/submitManifest'
+        await axios.post(url, {
+          soid: ebNo || ebData?.oid,
+          sobid,
+          blNo: blNo || ebData?.blNo,
+          mainBlNo: blNo || ebData?.blNo,
+        });
+
+        // giả lập click OK
+        // return { response: 0, checkboxChecked: false };
+        return originalShowMessageBox(...args);
+      }
+
+      // dialog khác thì để nguyên
+      return originalShowMessageBox(...args);
+    };
   } catch (error) {
     console.error('Error in manifest:', error);
   }

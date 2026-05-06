@@ -524,7 +524,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const resultClick = await window.webContents.executeJavaScript(`
         new Promise((resolve) => {
           try {
             console.log('action: ', '${action.selector}');
@@ -554,7 +554,7 @@ async function executeAction(action, delayTime, window = null) {
       `);
       console.log('html-click', action.selector);
       await delay(delayTime);
-      break;
+      return resultClick;
     // search and click with text
     case 'html-click-2':
       if (!window) {
@@ -1214,9 +1214,9 @@ async function executeAction(action, delayTime, window = null) {
             // fallback: tìm mọi doc (khi dropdown render ở top doc)
             if (!option) {
               const { els } = await findAll(selector2);
-              console.log('els............: ', els);
+              console.log('els............: ', els[0].textContent);
               if (els) {
-                option = Array.from(els).find(x => (x.textContent).trim().toUpperCase().includes(needle)) || null;
+                option = Array.from(els).find(x => (x.textContent).trim().toUpperCase().includes(needle)) || els[0];
               }
             }
 
@@ -1229,6 +1229,18 @@ async function executeAction(action, delayTime, window = null) {
             option.click();
             option.click();
             await delay(300);
+            const options = {
+              bubbles: true,
+              cancelable: true,
+              view: window,
+              button: 2,
+              buttons: 2,
+            };
+
+            option.dispatchEvent(new MouseEvent('pointerdown', options));
+            option.dispatchEvent(new MouseEvent('mousedown', options));
+            option.dispatchEvent(new MouseEvent('mouseup', options));
+            option.dispatchEvent(new MouseEvent('contextmenu', options));
             return true;
           } catch (err) {
             console.error('Script error:', err);

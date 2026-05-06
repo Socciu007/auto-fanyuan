@@ -314,24 +314,9 @@
 
     <!-- Manifest -->
     <div id="tab4" class="tab-content">
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 10px;
-        "
-      >
-        <h3>舱单</h3>
-        <div>
-          <button id="reloadManifestBtn" onclick="updateManifest()">
-            刷新
-          </button>
-        </div>
-      </div>
       <div class="table-container">
-        <table id="headerTable">
-          <thead>
+        <!-- <table id="headerTable"> -->
+          <!-- <thead>
             <tr>
               <th>ebNo</th>
               <th>blNo</th>
@@ -340,10 +325,23 @@
               <th>CIMC</th>
             </tr>
           </thead>
-          <tbody id="manifestList"></tbody>
-        </table>
+          <tbody id="manifestList"></tbody> -->
+        <div class="manifest-container">
+          <div class="manifest-input">
+            <div class="manifest-input-item"><span>ebNo:</span> <input type="text" id="ebNo" /></div>
+            <div class="manifest-input-item"><span>blNo:</span> <input type="text" id="blNo" /></div>
+          </div>
+          <div class="manifest-button">
+            <button onclick="manifest()">
+              Sinotrans
+            </button>
+            <button onclick="cimc()">
+              CIMC
+            </button>
+          </div>
+        </div>
+        <!-- </table> -->
       </div>
-      <div id="paginationManifest" class="pagination"></div>
     </div>
 
     <div id="tab5" class="tab-content">
