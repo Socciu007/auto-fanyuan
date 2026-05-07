@@ -408,19 +408,19 @@ ipcMain.handle('submit-si', async (event, blNo) => {
   }
 });
 
-ipcMain.handle('manifest', async (event, ebNo, blNo) => {
-  console.log("manifest", ebNo, blNo);
+ipcMain.handle('manifest', async (event, blNo) => {
+  console.log("manifest", blNo);
   try {
-    await goToManifest(ebNo, blNo)
+    await goToManifest(blNo)
   } catch (error) {
     console.error('Error in manifest:', error);
   }
 });
 
-ipcMain.handle('cimc', async (event, ebNo, blNo) => {
-  console.log("cimc", ebNo, blNo);
+ipcMain.handle('cimc', async (event, blNo) => {
+  console.log("cimc", blNo);
   try {
-    await goToCIMC(ebNo, blNo);
+    await goToCIMC(blNo);
   } catch (error) {
     console.error('Error in cimc:', error);
   }

@@ -1,9 +1,9 @@
 const axios = require('axios');
 
 // Get information of order for manifest feature
-const getOrderInfo = async (oid, blNo) => {
+const getOrderInfo = async (blNo) => {
   try {
-    const res = await axios.get(`https://www.dadaex.cn/api/vn/insight/manifest?id=${oid}&blNo=${blNo}`);
+    const res = await axios.get(`https://www.dadaex.cn/api/vn/insight/manifest?blNo=${blNo}`);
     if (res.data.status !== 1) {
       return null;
     }

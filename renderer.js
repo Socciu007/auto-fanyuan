@@ -175,10 +175,9 @@ async function submitSI(blNo) {
 async function manifest() {
   try {
     const button = document.querySelector(`button[onclick="manifest()"]`);
-    const ebNo = document.getElementById('ebNo').value;
-    const blNo = document.getElementById('blNo').value;
-    if (!ebNo || !blNo) {
-      alert('EB No. and BL No. are required');
+    const blNo = document.getElementById('blmNo').value;
+    if (!blNo) {
+      alert('B/L No. is required');
       return;
     }
     if (button) {
@@ -195,7 +194,7 @@ async function manifest() {
       button.classList.add('loading');
       button.disabled = true;
 
-      await window.electronAPI.manifest(ebNo, blNo);
+      await window.electronAPI.manifest(blNo);
       console.log('manifest success');
 
       button.classList.remove('loading');
@@ -215,10 +214,9 @@ async function manifest() {
 async function cimc() {
   try {
     const button = document.querySelector(`button[onclick="cimc()"]`);
-    const ebNo = document.getElementById('ebNo').value;
-    const blNo = document.getElementById('blNo').value;
-    if (!ebNo || !blNo) {
-      alert('EB No. and BL No. are required');
+    const blNo = document.getElementById('blmNo').value;
+    if (!blNo) {
+      alert('BL No. is required');
       return;
     }
     if (button) {
@@ -235,7 +233,7 @@ async function cimc() {
       button.classList.add('loading');  
       button.disabled = true;
 
-      await window.electronAPI.cimc(ebNo, blNo);
+      await window.electronAPI.cimc(blNo);
       // await updateManifest(1);
       console.log('cimc success');
 

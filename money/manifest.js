@@ -42,7 +42,6 @@ async function loginAgency(window) {
   const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
   const base64img = captchaImg.split(',')[1];
   // console.log('captchaImg', captchaImg);
-  await delay(2000);
   const captchaCode = await getCaptchacode(base64img);
   console.log('captchaCode', captchaCode);
   await delay(1000);
@@ -63,7 +62,7 @@ function extractPhoneNumber(text) {
     return match ? match[1].trim() : null
 }
 
-async function goToManifest(ebNo, blNo) {
+async function goToManifest(blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
     width: 1200,
@@ -82,7 +81,7 @@ async function goToManifest(ebNo, blNo) {
     console.log('Window closed, stopping all processes');
   });
 
-  const ebData = await getOrderInfo(ebNo?.includes('-') ? ebNo?.split('-')[1] : ebNo, blNo);
+  const ebData = await getOrderInfo(blNo);
   console.log('ebData', ebData);
   if (!ebData) {
     console.log("ebData not found");
@@ -130,10 +129,10 @@ async function goToManifest(ebNo, blNo) {
         "volume": container?.volume, // 体积
       }))
     }
-    await delay(3000);
+    await delay(2500);
 
     await loginAgency(window);
-    await delay(2000);
+    await delay(2500);
     const actions = [
       { type: 'html-click-3', selector: 'i.el-dialog__close.el-icon.el-icon-close', index: 1 },
       { type: 'html-click-2', selector: 'span.aside-title', text: '舱单管理' },
@@ -142,8 +141,7 @@ async function goToManifest(ebNo, blNo) {
     for (const action of actions) {
       await executeAction(action, 1000, window);
     }
-    // return;
-    await delay(3000);
+    await delay(2000);
 
     const actions2 = [
         { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: blNo },
@@ -152,10 +150,10 @@ async function goToManifest(ebNo, blNo) {
     for (const action of actions2) {
         await executeAction(action, 1000, window);
     }
-    await delay(2000);
+    await delay(1000);
     const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: blNo }, 1000, window);
     if (checkSuccess) {
-      console.log('Manifest already exists');
+      alert('Manifest already exists');
       window.close();
       return;
     }
@@ -164,7 +162,7 @@ async function goToManifest(ebNo, blNo) {
       { type: 'click-in-iframe', selector: '#ext-gen123' },
     ]
     for (const action of actionCreateNewManifest) {
-      await executeAction(action, 1000, window);
+      await executeAction(action, 500, window);
     }
     
     // Info number shipping order
@@ -174,9 +172,9 @@ async function goToManifest(ebNo, blNo) {
       { type: 'input-element-in-iframe', selector: '#emmfBlNoLast', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.containerNo },
     ]
     for (const action of inputBlNoActions) {
-      await executeAction(action, 1000, window);
+      await executeAction(action, 500, window);
     }
-    await delay(2000);
+    await delay(1000);
       
     // Info shipper
     const shipperInfoActions = [
@@ -218,7 +216,7 @@ async function goToManifest(ebNo, blNo) {
     for (const action of VesselInfoActions1) {
       await executeAction(action, 1000, window);
     }
-    await delay(2000);
+    
     // const VesselInfoActions2 = [
     //   { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
     //   { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
@@ -248,7 +246,7 @@ async function goToManifest(ebNo, blNo) {
       // { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: manifestData.cdgoods[0].unit },
     ]
     for (const action of cargoInfoActions) {
-      await executeAction(action, 1000, window);
+      await executeAction(action, 500, window);
     }
       
     // Info container
@@ -264,11 +262,14 @@ async function goToManifest(ebNo, blNo) {
         { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
       ]
       for (const action of containerInfoActions) {
-        await executeAction(action, 1000, window);
+        await executeAction(action, 500, window);
       }
       await delay(1000);
     }
-    // await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
+
+    // Submit manifest
+    await executeAction({ type: 'click-in-iframe', selector: '#firstDiv > table > tbody > tr:nth-child(6) > td > table > tbody > tr:nth-child(2) > td:nth-child(1) > input[type=radio]' }, 500, window);
+    await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
     // Override showMessageBox
     const originalShowMessageBox = dialog.showMessageBox;
     dialog.showMessageBox = async (...args) => {
@@ -279,12 +280,13 @@ async function goToManifest(ebNo, blNo) {
       if (options?.message?.includes("保存成功") || options?.message?.includes("数据保存成功")) {
         console.log("Auto OK dialog:", options.message);
         const url = 'https://www.dadaex.cn/api/vn/yitong/submitManifest'
-        await axios.post(url, {
-          soid: ebNo || ebData?.oid,
-          sobid,
+        const res = await axios.post(url, {
+          soid: ebData?.oid,
+          sobid: ebData?.sea_order?.sea_order_bind?.id,
           blNo: blNo || ebData?.blNo,
           mainBlNo: blNo || ebData?.blNo,
         });
+        console.log('res: ', res);
 
         // giả lập click OK
         // return { response: 0, checkboxChecked: false };
@@ -294,6 +296,51 @@ async function goToManifest(ebNo, blNo) {
       // dialog khác thì để nguyên
       return originalShowMessageBox(...args);
     };
+    const notiSaveSuccess = await window.webContents.executeJavaScript(`
+      new Promise(async (resolve) => {
+        const waitFor = (
+          selector,
+          root = document,
+          timeout = 10000
+        ) => {
+          return new Promise((resolve, reject) => {
+            const start = Date.now();
+            const timer = setInterval(() => {
+              const el = root.querySelector(selector);
+              if (el) {
+                clearInterval(timer);
+                resolve(el);
+              } else if (Date.now() - start > timeout) {
+                clearInterval(timer);
+                reject(new Error('Timeout'));
+              }
+            }, 200);
+          });
+        }
+        try {
+          const doc = document.querySelector('body > div > div > section > section > main > div.frame-common-page > div > iframe:nth-child(2)')
+          const docSub = doc.contentDocument || doc.contentWindow.document;
+          if (!docSub) resolve(false);
+          const el = await waitFor('.x-window.x-window-plain.x-window-dlg', docSub);
+          console.log('el: ', el);
+          if (!el) resolve(false);
+          resolve(true);
+        } catch (error) {
+          console.error('Error in notiSaveSuccess:', error);
+          resolve(false);
+        }
+      });
+    `);
+    if (notiSaveSuccess) {
+      const url = 'https://www.dadaex.cn/api/vn/yitong/submitManifest'
+      const res = await axios.post(url, {
+        soid: ebData?.oid,
+        sobid: ebData?.sea_order?.sea_order_bind?.id,
+        blNo: blNo || ebData?.blNo,
+        mainBlNo: blNo || ebData?.blNo,
+      });
+      console.log('res: ', res);
+    }
     console.log('Go to manifest successfully');
     isWindowClose = true;
     // await window.close();
@@ -331,7 +378,7 @@ async function loginCIMC(window) {
   }
 }
 
-async function goToCIMC(ebNo, blNo) {
+async function goToCIMC(blNo) {
   let isWindowClose = false;
   let window = new BrowserWindow({
     x: 0,
@@ -353,7 +400,7 @@ async function goToCIMC(ebNo, blNo) {
     isWindowClose = true;
     console.log('Window closed, stopping all processes');
   });
-  const ebData = await getOrderInfo(ebNo?.includes('-') ? ebNo?.split('-')[1] : ebNo, blNo);
+  const ebData = await getOrderInfo(blNo);
   console.log('manifestData', ebData);
   if (!ebData) {
       console.log("ebData not found");
@@ -441,7 +488,7 @@ async function goToCIMC(ebNo, blNo) {
       await executeAction(action, 2200, childWindow);
     }
 
-    // Info ebNo, blNo manifest
+    // Info blNo manifest
     const manifestInfoActions = [
       { type: 'input-element-in-iframe', selector: '#CustomerNo', content: blNo || manifestData?.blNumber },
       { type: 'input-element-in-iframe', selector: '#CarrierBillNo', content: blNo || manifestData?.blNumber },
@@ -607,8 +654,8 @@ async function goToCIMC(ebNo, blNo) {
         console.log("Auto OK dialog:", options.message);
         const url = 'https://www.dadaex.cn/api/vn/yitong/submitManifest'
         await axios.post(url, {
-          soid: ebNo || ebData?.oid,
-          sobid,
+          soid: ebData?.oid,
+          sobid: ebData?.sea_order?.sea_order_bind?.id,
           blNo: blNo || ebData?.blNo,
           mainBlNo: blNo || ebData?.blNo,
         });
