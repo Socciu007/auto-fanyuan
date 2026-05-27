@@ -255,7 +255,7 @@ async function bookingOrder(ebNo) {
         await bookingWindow.webContents.executeJavaScript(`
                   document.getElementById('CusomerId').value = '185741';
                   document.getElementById('Account').value = 'FANYUAN2002';
-                  document.getElementById('Password').value = 'Fy1234123456@@!';
+                  document.getElementById('Password').value = 'Fy12341234567@@!';
                   document.getElementById('Captcha').value = '${captchaCode}';
               `);
         await new Promise(resolve => setTimeout(resolve, 1000));
