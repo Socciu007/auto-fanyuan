@@ -666,3 +666,111 @@ window.updateManifest = updateManifest;
 window.renderSWB = renderSWB;
 window.renderBookingIAL = renderBookingIAL;
 window.orderIAL = orderIAL;
+
+// === File Upload Tab ===
+const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_FILES_PER_BATCH = 20;
+const fileHistory = [];
+
+function fmtSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function fmtTime(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+function statusBadgeHtml(status) {
+  const map = { uploading: '#3498db', success: '#27ae60', error: '#e74c3c' };
+  const label = { uploading: 'Đang upload', success: 'Thành công', error: 'Lỗi' }[status] || status;
+  return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${map[status] || '#999'};color:white;font-size:12px;">${label}</span>`;
+}
+
+function renderFileHistory() {
+  const tbody = document.getElementById('fileHistoryBody');
+  if (!tbody) return;
+  if (fileHistory.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#888;padding:20px;">Chưa có file nào được upload</td></tr>';
+    const ind = document.getElementById('fileLoadingIndicator');
+    if (ind) ind.style.display = 'none';
+    return;
+  }
+  tbody.innerHTML = fileHistory.map((row, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td style="text-align:left;">${row.name}</td>
+      <td>${fmtSize(row.sizeBytes)}</td>
+      <td>${row.time}</td>
+      <td>${statusBadgeHtml(row.status)}</td>
+      <td style="text-align:left;color:#c0392b;">${row.message || ''}</td>
+      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" onclick="removeFileRow('${row.id}')">xóa</button>`}</td>
+    </tr>
+  `).join('');
+  const ind = document.getElementById('fileLoadingIndicator');
+  if (ind) ind.style.display = fileHistory.some(r => r.status === 'uploading') ? 'inline' : 'none';
+}
+
+function removeFileRow(id) {
+  const idx = fileHistory.findIndex(r => r.id === id);
+  if (idx >= 0) fileHistory.splice(idx, 1);
+  renderFileHistory();
+}
+
+async function chooseAndUploadFiles() {
+  const result = await window.electronAPI.chooseFiles();
+  if (!result || !result.files || result.files.length === 0) return;
+
+  const files = result.files.slice(0, MAX_FILES_PER_BATCH);
+  if (result.files.length > MAX_FILES_PER_BATCH) {
+    alert(`Chỉ lấy ${MAX_FILES_PER_BATCH} file đầu tiên.`);
+  }
+
+  // Pre-validate locally so we don't even call IPC for bad files
+  const validForUpload = [];
+  for (const f of files) {
+    const row = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      name: f.name,
+      sizeBytes: f.size,
+      time: fmtTime(new Date()),
+      status: 'uploading',
+      message: '',
+    };
+    if (f.size > MAX_FILE_BYTES) {
+      row.status = 'error';
+      row.message = 'File vượt quá 50MB';
+    } else if (!f.mime || ![
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+    ].includes(f.mime)) {
+      row.status = 'error';
+      row.message = 'Sai định dạng';
+    } else {
+      validForUpload.push(f);
+    }
+    fileHistory.push(row);
+  }
+  renderFileHistory();
+
+  if (validForUpload.length === 0) return;
+
+  const ipcResults = await window.electronAPI.uploadFiles(
+    validForUpload.map(f => ({ path: f.path, name: f.name, size: f.size, mime: f.mime }))
+  );
+
+  for (const r of ipcResults) {
+    const row = fileHistory.find(x => x.name === r.fileName && x.status === 'uploading');
+    if (!row) continue;
+    row.status = r.ok ? 'success' : 'error';
+    row.message = r.message || '';
+  }
+  renderFileHistory();
+}
+
+document.addEventListener('DOMContentLoaded', renderFileHistory);
