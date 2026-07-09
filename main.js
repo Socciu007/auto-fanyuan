@@ -551,14 +551,14 @@ function buildMultipart(fieldName, filename, mime, content) {
 
 async function uploadOneFile(file) {
   if (!file.mime || !ALLOWED_MIME.has(file.mime)) {
-    return { fileName: file.name, ok: false, status: 0, message: 'Sai định dạng' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Sai định dạng' };
   }
   let buffer;
   try {
     buffer = await fs.promises.readFile(file.path);
   } catch (err) {
-    if (err.code === 'EACCES') return { fileName: file.name, ok: false, status: 0, message: 'Không đọc được file' };
-    return { fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi đọc file' };
+    if (err.code === 'EACCES') return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Không đọc được file' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi đọc file' };
   }
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
   try {
@@ -571,15 +571,15 @@ async function uploadOneFile(file) {
       transformRequest: [(data) => data],
     });
     if (res.status >= 200 && res.status < 300) {
-      return { fileName: file.name, ok: true, status: res.status, message: 'OK' };
+      return { rowId: file.rowId, fileName: file.name, ok: true, status: res.status, message: 'OK' };
     }
     const bodyText = typeof res.data === 'string' ? res.data.slice(0, 200) : JSON.stringify(res.data).slice(0, 200);
-    return { fileName: file.name, ok: false, status: res.status, message: `status ${res.status}: ${bodyText}` };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: res.status, message: `status ${res.status}: ${bodyText}` };
   } catch (err) {
     if (err.code === 'ENOTFOUND' || err.code === 'ECONNABORTED' || err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
-      return { fileName: file.name, ok: false, status: 0, message: 'Lỗi mạng' };
+      return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Lỗi mạng' };
     }
-    return { fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi không xác định' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi không xác định' };
   }
 }
 
@@ -594,7 +594,7 @@ ipcMain.handle('upload-files', async (event, files) => {
       });
       uploadFilesMissingUrlWarned = true;
     }
-    return files.map(f => ({ fileName: f.name, ok: false, status: 0, message: 'Chưa cấu hình FILE_UPLOAD_URL' }));
+    return files.map(f => ({ rowId: f.rowId, fileName: f.name, ok: false, status: 0, message: 'Chưa cấu hình FILE_UPLOAD_URL' }));
   }
   const tasks = files.map(f => () => uploadOneFile(f));
   return runWithConcurrency(tasks, 2);
