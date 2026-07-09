@@ -672,6 +672,25 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_FILES_PER_BATCH = 20;
 const fileHistory = [];
 
+let allowedMime = null;
+async function loadAllowedMime() {
+  if (!allowedMime) {
+    try {
+      allowedMime = await window.electronAPI.getAllowedMime();
+    } catch (err) {
+      // Fallback: use the historical list to avoid breaking on a transient preload error.
+      allowedMime = [
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-excel',
+        'application/pdf',
+        'image/png',
+        'image/jpeg',
+      ];
+    }
+  }
+  return allowedMime;
+}
+
 function escapeHtml(s) {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -744,6 +763,7 @@ async function chooseAndUploadFiles() {
   }
 
   // Pre-validate locally so we don't even call IPC for bad files
+  const allowedMimeList = await loadAllowedMime();
   const validForUpload = [];
   for (const f of files) {
     const row = {
@@ -757,13 +777,7 @@ async function chooseAndUploadFiles() {
     if (f.size > MAX_FILE_BYTES) {
       row.status = 'error';
       row.message = 'File vượt quá 50MB';
-    } else if (!f.mime || ![
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-excel',
-      'application/pdf',
-      'image/png',
-      'image/jpeg',
-    ].includes(f.mime)) {
+    } else if (!f.mime || !allowedMimeList.includes(f.mime)) {
       row.status = 'error';
       row.message = 'Sai định dạng';
     } else {
@@ -813,4 +827,7 @@ document.addEventListener('click', (ev) => {
   }
 });
 
-document.addEventListener('DOMContentLoaded', renderFileHistory);
+document.addEventListener('DOMContentLoaded', () => {
+  renderFileHistory();
+  loadAllowedMime();  // pre-warm; ignored if it fails
+});
