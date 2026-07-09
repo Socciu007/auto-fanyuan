@@ -40,5 +40,17 @@ async function taskFactory(durations, results) {
     assert.deepEqual(out, []);
   }
 
+  // Case 4: cap <= 0 throws RangeError
+  {
+    await assert.rejects(
+      runWithConcurrency([() => Promise.resolve(1)], 0),
+      /cap must be a positive integer/
+    );
+    await assert.rejects(
+      runWithConcurrency([() => Promise.resolve(1)], -3),
+      /cap must be a positive integer/
+    );
+  }
+
   console.log('runWithConcurrency.test.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,6 +4,9 @@
 // tasks: Array<() => Promise<T>>
 // cap:   positive integer, max concurrent workers
 async function runWithConcurrency(tasks, cap) {
+  if (!Number.isInteger(cap) || cap < 1) {
+    throw new RangeError(`cap must be a positive integer, got ${cap}`);
+  }
   const results = new Array(tasks.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(cap, tasks.length) }, async () => {
