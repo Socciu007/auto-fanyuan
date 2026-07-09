@@ -672,6 +672,15 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_FILES_PER_BATCH = 20;
 const fileHistory = [];
 
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function fmtSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -701,12 +710,12 @@ function renderFileHistory() {
   tbody.innerHTML = fileHistory.map((row, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td style="text-align:left;">${row.name}</td>
+      <td style="text-align:left;">${escapeHtml(row.name)}</td>
       <td>${fmtSize(row.sizeBytes)}</td>
       <td>${row.time}</td>
       <td>${statusBadgeHtml(row.status)}</td>
-      <td style="text-align:left;color:#c0392b;">${row.message || ''}</td>
-      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" onclick="removeFileRow('${row.id}')">xóa</button>`}</td>
+      <td style="text-align:left;color:#c0392b;">${escapeHtml(row.message || '')}</td>
+      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn">xóa</button>`}</td>
     </tr>
   `).join('');
   const ind = document.getElementById('fileLoadingIndicator');
@@ -720,7 +729,13 @@ function removeFileRow(id) {
 }
 
 async function chooseAndUploadFiles() {
-  const result = await window.electronAPI.chooseFiles();
+  let result;
+  try {
+    result = await window.electronAPI.chooseFiles();
+  } catch (err) {
+    alert('Lỗi mở hộp thoại chọn file: ' + (err && err.message ? err.message : String(err)));
+    return;
+  }
   if (!result || !result.files || result.files.length === 0) return;
 
   const files = result.files.slice(0, MAX_FILES_PER_BATCH);
@@ -752,7 +767,7 @@ async function chooseAndUploadFiles() {
       row.status = 'error';
       row.message = 'Sai định dạng';
     } else {
-      validForUpload.push(f);
+      validForUpload.push({ rowId: row.id, file: f });
     }
     fileHistory.push(row);
   }
@@ -760,17 +775,42 @@ async function chooseAndUploadFiles() {
 
   if (validForUpload.length === 0) return;
 
-  const ipcResults = await window.electronAPI.uploadFiles(
-    validForUpload.map(f => ({ path: f.path, name: f.name, size: f.size, mime: f.mime }))
-  );
+  let ipcResults;
+  try {
+    ipcResults = await window.electronAPI.uploadFiles(
+      validForUpload.map(v => ({ rowId: v.rowId, path: v.file.path, name: v.file.name, size: v.file.size, mime: v.file.mime }))
+    );
+  } catch (err) {
+    // Mark all in-flight rows as error so the UI recovers.
+    const msg = (err && err.message) ? err.message : String(err);
+    for (const v of validForUpload) {
+      const row = fileHistory.find(r => r.id === v.rowId);
+      if (row && row.status === 'uploading') {
+        row.status = 'error';
+        row.message = `Lỗi: ${msg}`;
+      }
+    }
+    renderFileHistory();
+    return;
+  }
 
+  // Reconcile by id (Issue 3 Minor fix).
   for (const r of ipcResults) {
-    const row = fileHistory.find(x => x.name === r.fileName && x.status === 'uploading');
+    const row = fileHistory.find(x => x.id === r.rowId && x.status === 'uploading');
     if (!row) continue;
     row.status = r.ok ? 'success' : 'error';
     row.message = r.message || '';
   }
   renderFileHistory();
 }
+
+// Event delegation for the remove buttons (no inline onclick).
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  if (t && t.classList && t.classList.contains('file-remove-btn')) {
+    const id = t.getAttribute('data-row-id');
+    if (id) removeFileRow(id);
+  }
+});
 
 document.addEventListener('DOMContentLoaded', renderFileHistory);
