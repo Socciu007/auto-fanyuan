@@ -5,9 +5,11 @@ const axios = require('axios');
 const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
+let uploadFilesMissingUrlWarned = false;
 const cron = require('node-cron');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC, sendWechatNotification } = require('./OrderKMTC');
+const { runWithConcurrency } = require('./upload/runWithConcurrency');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -516,4 +518,78 @@ ipcMain.handle('get-booking-ial', async (event, status) => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+});
+
+const crypto = require('node:crypto');
+
+const ALLOWED_MIME = new Set([
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+]);
+
+// Hand-rolled multipart/form-data body so we don't add a new dep.
+function buildMultipart(fieldName, filename, mime, content) {
+  const boundary = `----FormBoundary${crypto.randomBytes(8).toString('hex')}`;
+  const head = Buffer.from(
+    `--${boundary}\r\n` +
+    `Content-Disposition: form-data; name="${fieldName}"; filename="${filename}"\r\n` +
+    `Content-Type: ${mime}\r\n\r\n`
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  const body = Buffer.concat([head, content, tail]);
+  return { body, contentType: `multipart/form-data; boundary=${boundary}` };
+}
+
+async function uploadOneFile(file) {
+  if (!file.mime || !ALLOWED_MIME.has(file.mime)) {
+    return { fileName: file.name, ok: false, status: 0, message: 'Sai định dạng' };
+  }
+  let buffer;
+  try {
+    buffer = await fs.promises.readFile(file.path);
+  } catch (err) {
+    if (err.code === 'EACCES') return { fileName: file.name, ok: false, status: 0, message: 'Không đọc được file' };
+    return { fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi đọc file' };
+  }
+  const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
+  try {
+    const res = await axios.post(process.env.FILE_UPLOAD_URL, body, {
+      headers: { 'Content-Type': contentType, 'Content-Length': body.length },
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
+      timeout: 60000,
+      validateStatus: () => true,
+      transformRequest: [(data) => data],
+    });
+    if (res.status >= 200 && res.status < 300) {
+      return { fileName: file.name, ok: true, status: res.status, message: 'OK' };
+    }
+    const bodyText = typeof res.data === 'string' ? res.data.slice(0, 200) : JSON.stringify(res.data).slice(0, 200);
+    return { fileName: file.name, ok: false, status: res.status, message: `status ${res.status}: ${bodyText}` };
+  } catch (err) {
+    if (err.code === 'ENOTFOUND' || err.code === 'ECONNABORTED' || err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
+      return { fileName: file.name, ok: false, status: 0, message: 'Lỗi mạng' };
+    }
+    return { fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi không xác định' };
+  }
+}
+
+ipcMain.handle('upload-files', async (event, files) => {
+  const url = process.env.FILE_UPLOAD_URL;
+  if (!url) {
+    if (!uploadFilesMissingUrlWarned) {
+      dialog.showMessageBox({
+        type: 'error',
+        title: 'Cấu hình',
+        message: 'Chưa cấu hình FILE_UPLOAD_URL trong .env',
+      });
+      uploadFilesMissingUrlWarned = true;
+    }
+    return files.map(f => ({ fileName: f.name, ok: false, status: 0, message: 'Chưa cấu hình FILE_UPLOAD_URL' }));
+  }
+  const tasks = files.map(f => () => uploadOneFile(f));
+  return runWithConcurrency(tasks, 2);
 });
