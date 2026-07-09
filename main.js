@@ -599,3 +599,33 @@ ipcMain.handle('upload-files', async (event, files) => {
   const tasks = files.map(f => () => uploadOneFile(f));
   return runWithConcurrency(tasks, 2);
 });
+
+ipcMain.handle('choose-files', async () => {
+  const win = BrowserWindow.getFocusedWindow() || mainWindow;
+  const result = await dialog.showOpenDialog(win, {
+    title: '选择文件',
+    properties: ['openFile', 'multiSelections'],
+    filters: [
+      { name: 'Files', extensions: ['xlsx', 'xls', 'pdf', 'png', 'jpg', 'jpeg'] },
+    ],
+  });
+  if (result.canceled || !result.filePaths?.length) return { files: [] };
+  const files = await Promise.all(result.filePaths.map(async (p) => {
+    const stat = await fs.promises.stat(p);
+    return { path: p, name: path.basename(p), size: stat.size, mime: mimeOf(p) };
+  }));
+  return { files };
+});
+
+function mimeOf(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  switch (ext) {
+    case '.xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case '.xls':  return 'application/vnd.ms-excel';
+    case '.pdf':  return 'application/pdf';
+    case '.png':  return 'image/png';
+    case '.jpg':
+    case '.jpeg': return 'image/jpeg';
+    default:      return '';
+  }
+}
