@@ -530,12 +530,18 @@ const ALLOWED_MIME = new Set([
   'image/jpeg',
 ]);
 
+function sanitizeFilename(name) {
+  // Strip CR/LF and quote characters that would break the multipart header.
+  // Replace runs of stripped chars with a single underscore so the result is human-readable.
+  return String(name).replace(/[\r\n"]/g, '_');
+}
+
 // Hand-rolled multipart/form-data body so we don't add a new dep.
 function buildMultipart(fieldName, filename, mime, content) {
   const boundary = `----FormBoundary${crypto.randomBytes(8).toString('hex')}`;
   const head = Buffer.from(
     `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="${fieldName}"; filename="${filename}"\r\n` +
+    `Content-Disposition: form-data; name="${fieldName}"; filename="${sanitizeFilename(filename)}"\r\n` +
     `Content-Type: ${mime}\r\n\r\n`
   );
   const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
