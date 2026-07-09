@@ -10,6 +10,7 @@ const cron = require('node-cron');
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC, sendWechatNotification } = require('./OrderKMTC');
 const { runWithConcurrency } = require('./upload/runWithConcurrency');
+const { ALLOWED_MIME, ALLOWED_EXTENSIONS, mimeOf } = require('./upload/mimeTypes');
 const { delay, autoLogin, searchBooking } = require('./utils');
 const { inputVGM, inputVGMs } = require('./inputVGM');
 const { inputSIData } = require('./submitSI');
@@ -522,14 +523,6 @@ app.on('will-quit', () => {
 
 const crypto = require('node:crypto');
 
-const ALLOWED_MIME = new Set([
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.ms-excel',
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-]);
-
 function sanitizeFilename(name) {
   // Strip CR/LF and quote characters that would break the multipart header.
   // Replace runs of stripped chars with a single underscore so the result is human-readable.
@@ -601,31 +594,23 @@ ipcMain.handle('upload-files', async (event, files) => {
 });
 
 ipcMain.handle('choose-files', async () => {
-  const win = BrowserWindow.getFocusedWindow() || mainWindow;
+  const win = BrowserWindow.getFocusedWindow() || mainWindow || null;
   const result = await dialog.showOpenDialog(win, {
     title: '选择文件',
     properties: ['openFile', 'multiSelections'],
     filters: [
-      { name: 'Files', extensions: ['xlsx', 'xls', 'pdf', 'png', 'jpg', 'jpeg'] },
+      { name: 'Files', extensions: ALLOWED_EXTENSIONS },
     ],
   });
   if (result.canceled || !result.filePaths?.length) return { files: [] };
   const files = await Promise.all(result.filePaths.map(async (p) => {
-    const stat = await fs.promises.stat(p);
+    let stat;
+    try {
+      stat = await fs.promises.stat(p);
+    } catch (err) {
+      return { path: p, name: path.basename(p), size: 0, mime: mimeOf(p), error: err.code || 'STAT_FAILED' };
+    }
     return { path: p, name: path.basename(p), size: stat.size, mime: mimeOf(p) };
   }));
   return { files };
 });
-
-function mimeOf(filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  switch (ext) {
-    case '.xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    case '.xls':  return 'application/vnd.ms-excel';
-    case '.pdf':  return 'application/pdf';
-    case '.png':  return 'image/png';
-    case '.jpg':
-    case '.jpeg': return 'image/jpeg';
-    default:      return '';
-  }
-}
