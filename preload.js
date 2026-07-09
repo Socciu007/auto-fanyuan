@@ -9,6 +9,7 @@
 
 
 const { contextBridge, ipcRenderer } = require('electron');
+const { ALLOWED_MIME } = require('./upload/mimeTypes');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   orderKMTC: (ebNo) => ipcRenderer.invoke('order-kmtc', ebNo),
@@ -42,4 +43,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getBookingIAL: (status) => ipcRenderer.invoke('get-booking-ial', status),
   uploadFiles: (files) => ipcRenderer.invoke('upload-files', files),
   chooseFiles: () => ipcRenderer.invoke('choose-files'),
+  getAllowedMime: () => Array.from(ALLOWED_MIME),
 });
