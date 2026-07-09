@@ -166,6 +166,7 @@
       <div class="tab" onclick="showTab('tab3')">VGM</div>
       <div class="tab" onclick="showTab('tab4')">Manifest</div>
       <!-- <div class="tab" onclick="showTab('tab5')">SWB</div> -->
+      <div class="tab" onclick="showTab('tab6')">File</div>
     </div>
 
     <div id="tab1" class="tab-content active">
@@ -367,6 +368,46 @@
             </tr>
           </thead>
           <tbody id="swbList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab6" class="tab-content">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <h3>File Upload</h3>
+        <div>
+          <button id="chooseFilesBtn" onclick="chooseAndUploadFiles()">
+            选择文件
+          </button>
+          <span
+            id="fileLoadingIndicator"
+            style="display: none; margin-left: 10px"
+          >
+            Loading...
+          </span>
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="fileHistoryTable">
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Tên file</th>
+              <th>Kích thước</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+              <th>Thông báo</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="fileHistoryBody"></tbody>
         </table>
       </div>
     </div>
