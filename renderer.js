@@ -719,13 +719,16 @@ function statusBadgeHtml(status) {
 
 function renderFileHistory() {
   const tbody = document.getElementById('fileHistoryBody');
+  const container = document.querySelector('#tab6 .table-container');
   if (!tbody) return;
   if (fileHistory.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="color:#888;padding:20px;">Chưa có file nào được upload</td></tr>';
+    tbody.innerHTML = '';
+    if (container) container.style.display = 'none';
     const ind = document.getElementById('fileLoadingIndicator');
     if (ind) ind.style.display = 'none';
     return;
   }
+  if (container) container.style.display = '';
   tbody.innerHTML = fileHistory.map((row, i) => `
     <tr>
       <td>${i + 1}</td>
@@ -752,7 +755,7 @@ async function chooseAndUploadFiles() {
   try {
     result = await window.electronAPI.chooseFiles();
   } catch (err) {
-    alert('Lỗi mở hộp thoại chọn file: ' + (err && err.message ? err.message : String(err)));
+    alert('Error when choose file: ' + (err && err.message ? err.message : String(err)));
     return;
   }
   if (!result || !result.files || result.files.length === 0) return;
