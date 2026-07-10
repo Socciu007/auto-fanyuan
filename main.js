@@ -5,8 +5,8 @@ const axios = require('axios');
 const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
-let uploadFilesMissingUrlWarned = false;
 const cron = require('node-cron');
+const FILE_UPLOAD_URL = 'http://localhost:3000/moneyapi/ocr/image';
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC, sendWechatNotification } = require('./OrderKMTC');
 const { runWithConcurrency } = require('./upload/runWithConcurrency');
@@ -555,7 +555,7 @@ async function uploadOneFile(file) {
   }
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
   try {
-    const res = await axios.post(process.env.FILE_UPLOAD_URL, body, {
+    const res = await axios.post(FILE_UPLOAD_URL, body, {
       headers: { 'Content-Type': contentType, 'Content-Length': body.length },
       maxBodyLength: Infinity,
       maxContentLength: Infinity,
@@ -577,18 +577,6 @@ async function uploadOneFile(file) {
 }
 
 ipcMain.handle('upload-files', async (event, files) => {
-  const url = process.env.FILE_UPLOAD_URL;
-  if (!url) {
-    if (!uploadFilesMissingUrlWarned) {
-      dialog.showMessageBox({
-        type: 'error',
-        title: 'Cấu hình',
-        message: 'Chưa cấu hình FILE_UPLOAD_URL trong .env',
-      });
-      uploadFilesMissingUrlWarned = true;
-    }
-    return files.map(f => ({ rowId: f.rowId, fileName: f.name, ok: false, status: 0, message: 'Chưa cấu hình FILE_UPLOAD_URL' }));
-  }
   const tasks = files.map(f => () => uploadOneFile(f));
   return runWithConcurrency(tasks, 2);
 });
