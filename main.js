@@ -544,14 +544,14 @@ function buildMultipart(fieldName, filename, mime, content) {
 
 async function uploadOneFile(file) {
   if (!file.mime || !ALLOWED_MIME.has(file.mime)) {
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Sai định dạng' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Invalid file type' };
   }
   let buffer;
   try {
     buffer = await fs.promises.readFile(file.path);
   } catch (err) {
-    if (err.code === 'EACCES') return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Không đọc được file' };
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi đọc file' };
+    if (err.code === 'EACCES') return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Cannot read file' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'File read error' };
   }
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
   try {
@@ -570,9 +570,9 @@ async function uploadOneFile(file) {
     return { rowId: file.rowId, fileName: file.name, ok: false, status: res.status, message: `status ${res.status}: ${bodyText}` };
   } catch (err) {
     if (err.code === 'ENOTFOUND' || err.code === 'ECONNABORTED' || err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
-      return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Lỗi mạng' };
+      return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Network error' };
     }
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Lỗi không xác định' };
+    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Unknown error' };
   }
 }
 

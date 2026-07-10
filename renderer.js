@@ -713,7 +713,7 @@ function fmtTime(d) {
 
 function statusBadgeHtml(status) {
   const map = { uploading: '#3498db', success: '#27ae60', error: '#e74c3c' };
-  const label = { uploading: 'Đang upload', success: 'Thành công', error: 'Lỗi' }[status] || status;
+  const label = { uploading: 'Uploading', success: 'Success', error: 'Error' }[status] || status;
   return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${map[status] || '#999'};color:white;font-size:12px;">${label}</span>`;
 }
 
@@ -737,7 +737,7 @@ function renderFileHistory() {
       <td>${row.time}</td>
       <td>${statusBadgeHtml(row.status)}</td>
       <td style="text-align:left;color:#c0392b;">${escapeHtml(row.message || '')}</td>
-      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn">xóa</button>`}</td>
+      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn">Delete</button>`}</td>
     </tr>
   `).join('');
   const ind = document.getElementById('fileLoadingIndicator');
@@ -755,14 +755,14 @@ async function chooseAndUploadFiles() {
   try {
     result = await window.electronAPI.chooseFiles();
   } catch (err) {
-    alert('Lỗi mở hộp thoại chọn file: ' + (err && err.message ? err.message : String(err)));
+    alert('Error opening file dialog: ' + (err && err.message ? err.message : String(err)));
     return;
   }
   if (!result || !result.files || result.files.length === 0) return;
 
   const files = result.files.slice(0, MAX_FILES_PER_BATCH);
   if (result.files.length > MAX_FILES_PER_BATCH) {
-    alert(`Chỉ lấy ${MAX_FILES_PER_BATCH} file đầu tiên.`);
+    alert(`Only the first ${MAX_FILES_PER_BATCH} files will be taken.`);
   }
 
   // Pre-validate locally so we don't even call IPC for bad files
@@ -779,10 +779,10 @@ async function chooseAndUploadFiles() {
     };
     if (f.size > MAX_FILE_BYTES) {
       row.status = 'error';
-      row.message = 'File vượt quá 50MB';
+      row.message = 'File exceeds 50 MB';
     } else if (!f.mime || !allowedMimeList.includes(f.mime)) {
       row.status = 'error';
-      row.message = 'Sai định dạng';
+      row.message = 'Invalid file type';
     } else {
       validForUpload.push({ rowId: row.id, file: f });
     }
