@@ -383,7 +383,7 @@
       >
         <h3>File Upload</h3>
         <div>
-          <button id="chooseFilesBtn" onclick="chooseAndUploadFiles()" title="Choose files" aria-label="Choose files" style="padding:6px 10px;">
+          <button id="chooseFilesBtn" onclick="chooseFilesOnly()" title="Choose files" aria-label="Choose files" style="padding:6px 10px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg>
@@ -396,7 +396,18 @@
           </span>
         </div>
       </div>
-      <div class="table-container">
+
+      <!-- Section A: Selected files (pre-upload) — list view -->
+      <div id="selectedContainer" style="display: none; margin-top: 10px;">
+        <ul id="selectedList" style="list-style: none; padding: 0; margin: 0;"></ul>
+        <button id="uploadSelectedBtn" onclick="uploadSelectedFiles()" style="margin-top: 10px; background-color: #4caf50;">
+          Upload
+        </button>
+      </div>
+
+      <!-- Section B: History (post-upload) — table view, with History heading -->
+      <div id="historyContainer" class="table-container" style="display: none;">
+        <h4 style="margin: 8px 0;">History</h4>
         <table id="fileHistoryTable">
           <thead>
             <tr>

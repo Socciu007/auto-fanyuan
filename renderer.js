@@ -669,8 +669,9 @@ window.orderIAL = orderIAL;
 
 // === File Upload Tab ===
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
-const MAX_FILES_PER_BATCH = 20;
+const MAX_FILES_PER_BATCH = 10;
 const fileHistory = [];
+const selectedFiles = [];
 
 let allowedMime = null;
 async function loadAllowedMime() {
@@ -717,18 +718,41 @@ function statusBadgeHtml(status) {
   return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${map[status] || '#999'};color:white;font-size:12px;">${label}</span>`;
 }
 
+function newId() {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function renderSelectedList() {
+  const list = document.getElementById('selectedList');
+  const container = document.getElementById('selectedContainer');
+  if (!list || !container) return;
+  if (selectedFiles.length === 0) {
+    list.innerHTML = '';
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = '';
+  list.innerHTML = selectedFiles.map((f) => `
+    <li style="display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #eee; align-items: center;">
+      <span style="flex: 1; text-align: left;">${escapeHtml(f.name)}</span>
+      <span style="width: 90px; text-align: right;">${fmtSize(f.sizeBytes)}</span>
+      <button style="background: #e74c3c;" data-row-id="${escapeHtml(f.id)}" class="file-remove-btn file-remove-selected">Delete</button>
+    </li>
+  `).join('');
+}
+
 function renderFileHistory() {
   const tbody = document.getElementById('fileHistoryBody');
-  const container = document.querySelector('#tab6 .table-container');
-  if (!tbody) return;
+  const container = document.getElementById('historyContainer');
+  if (!tbody || !container) return;
   if (fileHistory.length === 0) {
     tbody.innerHTML = '';
-    if (container) container.style.display = 'none';
+    container.style.display = 'none';
     const ind = document.getElementById('fileLoadingIndicator');
     if (ind) ind.style.display = 'none';
     return;
   }
-  if (container) container.style.display = '';
+  container.style.display = '';
   tbody.innerHTML = fileHistory.map((row, i) => `
     <tr>
       <td>${i + 1}</td>
@@ -737,20 +761,26 @@ function renderFileHistory() {
       <td>${row.time}</td>
       <td>${statusBadgeHtml(row.status)}</td>
       <td style="text-align:left;color:#c0392b;">${escapeHtml(row.message || '')}</td>
-      <td>${row.status === 'uploading' ? '' : `<button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn">Delete</button>`}</td>
+      <td><button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn file-remove-history">Delete</button></td>
     </tr>
   `).join('');
   const ind = document.getElementById('fileLoadingIndicator');
   if (ind) ind.style.display = fileHistory.some(r => r.status === 'uploading') ? 'inline' : 'none';
 }
 
-function removeFileRow(id) {
+function removeSelectedFile(id) {
+  const idx = selectedFiles.findIndex(f => f.id === id);
+  if (idx >= 0) selectedFiles.splice(idx, 1);
+  renderSelectedList();
+}
+
+function removeHistoryRow(id) {
   const idx = fileHistory.findIndex(r => r.id === id);
   if (idx >= 0) fileHistory.splice(idx, 1);
   renderFileHistory();
 }
 
-async function chooseAndUploadFiles() {
+async function chooseFilesOnly() {
   let result;
   try {
     result = await window.electronAPI.chooseFiles();
@@ -765,72 +795,100 @@ async function chooseAndUploadFiles() {
     alert(`Only the first ${MAX_FILES_PER_BATCH} files will be taken.`);
   }
 
-  // Pre-validate locally so we don't even call IPC for bad files
+  // Pre-validate locally so we don't even show bad files in the Selected list.
   const allowedMimeList = await loadAllowedMime();
-  const validForUpload = [];
   for (const f of files) {
-    const row = {
-      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    if (f.size > MAX_FILE_BYTES) {
+      alert(`"${f.name}" exceeds 50 MB and was skipped.`);
+      continue;
+    }
+    if (!f.mime || !allowedMimeList.includes(f.mime)) {
+      alert(`"${f.name}" has an unsupported file type and was skipped.`);
+      continue;
+    }
+    selectedFiles.push({
+      id: newId(),
       name: f.name,
       sizeBytes: f.size,
+      mime: f.mime,
+      path: f.path,
+    });
+  }
+  renderSelectedList();
+}
+
+async function uploadSelectedFiles() {
+  if (selectedFiles.length === 0) return;
+
+  // Snapshot the files to upload and pre-create history rows with status 'uploading'.
+  const ind = document.getElementById('fileLoadingIndicator');
+  if (ind) ind.style.display = 'inline';
+  const uploadBtn = document.getElementById('uploadSelectedBtn');
+  if (uploadBtn) uploadBtn.disabled = true;
+
+  const snapshot = selectedFiles.slice();
+  for (const f of snapshot) {
+    fileHistory.push({
+      id: f.id,
+      name: f.name,
+      sizeBytes: f.sizeBytes,
       time: fmtTime(new Date()),
       status: 'uploading',
       message: '',
-    };
-    if (f.size > MAX_FILE_BYTES) {
-      row.status = 'error';
-      row.message = 'File exceeds 50 MB';
-    } else if (!f.mime || !allowedMimeList.includes(f.mime)) {
-      row.status = 'error';
-      row.message = 'Invalid file type';
-    } else {
-      validForUpload.push({ rowId: row.id, file: f });
-    }
-    fileHistory.push(row);
+    });
   }
+  // Clear the Selected list immediately so the user knows the action is in flight.
+  selectedFiles.length = 0;
+  renderSelectedList();
   renderFileHistory();
-
-  if (validForUpload.length === 0) return;
 
   let ipcResults;
   try {
     ipcResults = await window.electronAPI.uploadFiles(
-      validForUpload.map(v => ({ rowId: v.rowId, path: v.file.path, name: v.file.name, size: v.file.size, mime: v.file.mime }))
+      snapshot.map(f => ({ rowId: f.id, path: f.path, name: f.name, size: f.sizeBytes, mime: f.mime }))
     );
   } catch (err) {
-    // Mark all in-flight rows as error so the UI recovers.
     const msg = (err && err.message) ? err.message : String(err);
-    for (const v of validForUpload) {
-      const row = fileHistory.find(r => r.id === v.rowId);
+    for (const f of snapshot) {
+      const row = fileHistory.find(r => r.id === f.id);
       if (row && row.status === 'uploading') {
         row.status = 'error';
         row.message = `Error: ${msg}`;
       }
     }
+    if (ind) ind.style.display = 'none';
+    if (uploadBtn) uploadBtn.disabled = false;
     renderFileHistory();
     return;
   }
 
-  // Reconcile by id (Issue 3 Minor fix).
+  // Reconcile by id.
   for (const r of ipcResults) {
     const row = fileHistory.find(x => x.id === r.rowId && x.status === 'uploading');
     if (!row) continue;
     row.status = r.ok ? 'success' : 'error';
     row.message = r.message || '';
   }
+  if (ind) ind.style.display = 'none';
+  if (uploadBtn) uploadBtn.disabled = false;
   renderFileHistory();
 }
 
-// Event delegation for the remove buttons (no inline onclick).
+// Event delegation: distinct buttons for selected-list vs history.
 document.addEventListener('click', (ev) => {
   const t = ev.target;
-  if (t && t.classList && t.classList.contains('file-remove-btn')) {
-    const id = t.getAttribute('data-row-id');
-    if (id) removeFileRow(id);
+  if (!t || !t.classList) return;
+  const id = t.getAttribute && t.getAttribute('data-row-id');
+  if (!id) return;
+  if (t.classList.contains('file-remove-selected')) {
+    removeSelectedFile(id);
+  } else if (t.classList.contains('file-remove-history')) {
+    removeHistoryRow(id);
   }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  renderSelectedList();
   renderFileHistory();
-  loadAllowedMime();  // pre-warm; ignored if it fails
+  loadAllowedMime();
 });
