@@ -584,7 +584,7 @@ ipcMain.handle('upload-files', async (event, files) => {
 ipcMain.handle('choose-files', async () => {
   const win = BrowserWindow.getFocusedWindow() || mainWindow || null;
   const result = await dialog.showOpenDialog(win, {
-    title: '选择文件',
+    title: 'Choose files',
     properties: ['openFile', 'multiSelections'],
     filters: [
       { name: 'Files', extensions: ALLOWED_EXTENSIONS },
