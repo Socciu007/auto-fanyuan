@@ -804,7 +804,7 @@ async function chooseAndUploadFiles() {
       const row = fileHistory.find(r => r.id === v.rowId);
       if (row && row.status === 'uploading') {
         row.status = 'error';
-        row.message = `Lỗi: ${msg}`;
+        row.message = `Error: ${msg}`;
       }
     }
     renderFileHistory();
