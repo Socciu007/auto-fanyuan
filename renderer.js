@@ -746,7 +746,7 @@ function renderFileHistory() {
   if (!tbody || !container) return;
   container.style.display = '';
   if (fileHistory.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No history yet</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No data</td></tr>';
     const ind = document.getElementById('fileLoadingIndicator');
     if (ind) ind.style.display = 'none';
     return;
