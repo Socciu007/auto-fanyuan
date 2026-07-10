@@ -755,7 +755,7 @@ async function chooseAndUploadFiles() {
   try {
     result = await window.electronAPI.chooseFiles();
   } catch (err) {
-    alert('Error when choose file: ' + (err && err.message ? err.message : String(err)));
+    alert('Lỗi mở hộp thoại chọn file: ' + (err && err.message ? err.message : String(err)));
     return;
   }
   if (!result || !result.files || result.files.length === 0) return;
