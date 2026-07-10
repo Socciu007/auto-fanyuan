@@ -63,6 +63,11 @@
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
       }
 
+      #historyContainer {
+        max-height: 500px;
+        overflow-y: auto;
+      }
+
       #headerTable {
         width: 100%;
         border-collapse: collapse;
@@ -406,7 +411,7 @@
       </div>
 
       <!-- Section B: History (post-upload) — table view, with History heading -->
-      <div id="historyContainer" class="table-container" style="display: none;">
+      <div id="historyContainer" style="display: none">
         <h4 style="margin: 8px 0;">History</h4>
         <table id="fileHistoryTable">
           <thead>
