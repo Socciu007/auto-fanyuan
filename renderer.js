@@ -726,12 +726,11 @@ function renderSelectedList() {
   const list = document.getElementById('selectedList');
   const container = document.getElementById('selectedContainer');
   if (!list || !container) return;
+  container.style.display = '';
   if (selectedFiles.length === 0) {
-    list.innerHTML = '';
-    container.style.display = 'none';
+    list.innerHTML = '<li style="color:#888; padding:6px 0;">No files selected</li>';
     return;
   }
-  container.style.display = '';
   list.innerHTML = selectedFiles.map((f) => `
     <li style="display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #eee; align-items: center;">
       <span style="flex: 1; text-align: left;">${escapeHtml(f.name)}</span>
@@ -745,14 +744,13 @@ function renderFileHistory() {
   const tbody = document.getElementById('fileHistoryBody');
   const container = document.getElementById('historyContainer');
   if (!tbody || !container) return;
+  container.style.display = '';
   if (fileHistory.length === 0) {
-    tbody.innerHTML = '';
-    container.style.display = 'none';
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No history yet</td></tr>';
     const ind = document.getElementById('fileLoadingIndicator');
     if (ind) ind.style.display = 'none';
     return;
   }
-  container.style.display = '';
   tbody.innerHTML = fileHistory.map((row, i) => `
     <tr>
       <td>${i + 1}</td>
