@@ -125,3 +125,13 @@
   display: flex;
   gap: 10px;
 }
+
+/* Cap-reached styling for the File tab paperclip button. */
+.choose-file-btn {
+  transition: background-color 150ms, opacity 150ms;
+}
+.choose-file-btn:disabled {
+  background-color: #cccccc;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
