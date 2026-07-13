@@ -725,8 +725,19 @@ function newId() {
 function renderSelectedList() {
   const list = document.getElementById('selectedList');
   const container = document.getElementById('selectedContainer');
+  const chooseBtn = document.getElementById('chooseFilesBtn');
   if (!list || !container) return;
   container.style.display = '';
+
+  // Disable the paperclip button when the cap is reached
+  if (chooseBtn) {
+    const atCap = selectedFiles.length >= MAX_FILES_PER_BATCH;
+    chooseBtn.disabled = atCap;
+    chooseBtn.style.opacity = atCap ? '0.5' : '';
+    chooseBtn.style.cursor = atCap ? 'not-allowed' : '';
+    chooseBtn.title = atCap ? `Maximum ${MAX_FILES_PER_BATCH} files selected` : 'Choose files';
+  }
+
   if (selectedFiles.length === 0) {
     list.innerHTML = '<li style="color:#888; padding:6px 0;">No files selected</li>';
     return;
@@ -779,6 +790,10 @@ function removeHistoryRow(id) {
 }
 
 async function chooseFilesOnly() {
+  if (selectedFiles.length >= MAX_FILES_PER_BATCH) {
+    alert(`You can only select up to ${MAX_FILES_PER_BATCH} files. Please remove some before adding more.`);
+    return;
+  }
   let result;
   try {
     result = await window.electronAPI.chooseFiles();
