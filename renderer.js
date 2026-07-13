@@ -761,6 +761,13 @@ function renderFileHistory() {
   const container = document.getElementById('historyContainer');
   if (!tbody || !container) return;
   container.style.display = '';
+
+  // Show the Clear All button when 2+ rows are present (always evaluated, even when empty)
+  const clearBtn = document.getElementById('clearHistoryBtn');
+  if (clearBtn) {
+    clearBtn.style.display = fileHistory.length >= 2 ? '' : 'none';
+  }
+
   if (fileHistory.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No data</td></tr>';
     const ind = document.getElementById('fileLoadingIndicator');
@@ -780,12 +787,6 @@ function renderFileHistory() {
   `).join('');
   const ind = document.getElementById('fileLoadingIndicator');
   if (ind) ind.style.display = fileHistory.some(r => r.status === 'uploading') ? 'inline' : 'none';
-
-  // Show the Clear All button when 2+ rows are present
-  const clearBtn = document.getElementById('clearHistoryBtn');
-  if (clearBtn) {
-    clearBtn.style.display = fileHistory.length >= 2 ? '' : 'none';
-  }
 }
 
 function removeSelectedFile(id) {
