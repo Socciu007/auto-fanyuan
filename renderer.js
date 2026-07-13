@@ -808,9 +808,10 @@ async function chooseFilesOnly() {
   }
   if (!result || !result.files || result.files.length === 0) return;
 
-  const files = result.files.slice(0, MAX_FILES_PER_BATCH);
-  if (result.files.length > MAX_FILES_PER_BATCH) {
-    alert(`Only the first ${MAX_FILES_PER_BATCH} files will be taken.`);
+  const remaining = MAX_FILES_PER_BATCH - selectedFiles.length;
+  const files = result.files.slice(0, remaining);
+  if (result.files.length > remaining) {
+    alert(`You already have ${selectedFiles.length} file(s) selected (max ${MAX_FILES_PER_BATCH}). Only the first ${remaining} were added; the rest were dropped.`);
   }
 
   // Pre-validate locally so we don't even show bad files in the Selected list.
