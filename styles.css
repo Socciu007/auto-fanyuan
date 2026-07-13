@@ -135,3 +135,11 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Red warning shown in the Selected section when the file cap is reached. */
+.cap-warning {
+  color: #c0392b;
+  font-weight: bold;
+  padding: 6px 0;
+  margin-bottom: 4px;
+}

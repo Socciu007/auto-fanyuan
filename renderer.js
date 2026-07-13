@@ -737,6 +737,12 @@ function renderSelectedList() {
     chooseBtn.setAttribute('aria-label', atCap ? `Maximum ${MAX_FILES_PER_BATCH} files selected` : 'Choose files');
   }
 
+  // Show red warning when at cap (reuse the same atCap check)
+  const capWarn = document.getElementById('selectedCapWarning');
+  if (capWarn) {
+    capWarn.style.display = (selectedFiles.length >= MAX_FILES_PER_BATCH) ? '' : 'none';
+  }
+
   if (selectedFiles.length === 0) {
     list.innerHTML = '<li style="color:#888; padding:6px 0;">No files selected</li>';
     return;
