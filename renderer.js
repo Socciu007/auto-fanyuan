@@ -733,9 +733,11 @@ function renderSelectedList() {
   if (chooseBtn) {
     const atCap = selectedFiles.length >= MAX_FILES_PER_BATCH;
     chooseBtn.disabled = atCap;
+    chooseBtn.style.backgroundColor = atCap ? '#cccccc' : '';
     chooseBtn.style.opacity = atCap ? '0.5' : '';
-    chooseBtn.style.cursor = atCap ? 'not-allowed' : '';
+    chooseBtn.style.cursor = atCap ? 'not-allowed' : 'pointer';
     chooseBtn.title = atCap ? `Maximum ${MAX_FILES_PER_BATCH} files selected` : 'Choose files';
+    chooseBtn.setAttribute('aria-label', atCap ? `Maximum ${MAX_FILES_PER_BATCH} files selected` : 'Choose files');
   }
 
   if (selectedFiles.length === 0) {
