@@ -743,6 +743,12 @@ function renderSelectedList() {
     capWarn.style.display = (selectedFiles.length >= MAX_FILES_PER_BATCH) ? '' : 'none';
   }
 
+  // Show the Clear button when more than 1 file is selected
+  const clearSelectedBtn = document.getElementById('clearSelectedBtn');
+  if (clearSelectedBtn) {
+    clearSelectedBtn.style.display = selectedFiles.length > 1 ? '' : 'none';
+  }
+
   if (selectedFiles.length === 0) {
     list.innerHTML = '<li style="color:#888; padding:6px 0;">No files selected</li>';
     return;
@@ -806,6 +812,12 @@ function clearHistoryAll() {
   if (!confirm(`Clear all ${fileHistory.length} entries from history?`)) return;
   fileHistory.length = 0;
   renderFileHistory();
+}
+
+function clearSelectedAll() {
+  if (selectedFiles.length === 0) return;
+  selectedFiles.length = 0;
+  renderSelectedList();
 }
 
 async function chooseFilesOnly() {
