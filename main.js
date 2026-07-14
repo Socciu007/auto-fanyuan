@@ -554,6 +554,7 @@ async function uploadOneFile(file) {
   }
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
   const URL_OCR = 'http://localhost:3000/moneyapi/ocr/image';
+  const URL_AI = 'http://localhost:3000/moneyapi/ai';
   try {
     const res = await axios.post(URL_OCR, body, {
       headers: { 'Content-Type': contentType, 'Content-Length': body.length },
@@ -564,8 +565,12 @@ async function uploadOneFile(file) {
       transformRequest: [(data) => data],
     });
     if (res.data.status === 1) {
-      console.log("res", res.data.data);
-      return { rowId: file.rowId, fileName: file.name, status: res.data.status, message: 'OK' };
+      const resAi = await axios.post(URL_AI, { "prompt": `${res.data.data.text}. Hãy lấy thông tin số B\\L No và trả về dạng {blNo: string}.` });
+      console.log("resAi", resAi.data);
+      if (resAi.data.status === 1) {
+        return { rowId: file.rowId, fileName: file.name, status: 1, message: 'OK', blNo: resAi.data.data.blNo };
+      }
+      return { rowId: file.rowId, fileName: file.name, status: 0, message: 'No blNo found' };
     }
     return { rowId: file.rowId, fileName: file.name, status: res.data.status, message: res.data.message };
   } catch (err) {
