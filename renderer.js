@@ -852,8 +852,21 @@ async function chooseFilesOnly() {
   // Pre-validate locally so we don't even show bad files in the Selected list.
   const allowedMimeList = await loadAllowedMime();
   for (const f of files) {
-    if (f.size > MAX_FILE_BYTES) {
-      alert(`"${f.name}" exceeds 50 MB and was skipped.`);
+    const IMAGE_MAX = 10 * 1024 * 1024;
+    const PDF_MAX = 30 * 1024 * 1024;
+    let maxBytes, maxLabel;
+    if (f.mime === 'image/png' || f.mime === 'image/jpeg') {
+      maxBytes = IMAGE_MAX;
+      maxLabel = '10 MB';
+    } else if (f.mime === 'application/pdf') {
+      maxBytes = PDF_MAX;
+      maxLabel = '30 MB';
+    } else {
+      maxBytes = MAX_FILE_BYTES;
+      maxLabel = '50 MB';
+    }
+    if (f.size > maxBytes) {
+      alert(`"${f.name}" exceeds ${maxLabel} (file type: ${f.mime}) and was skipped.`);
       continue;
     }
     if (!f.mime || !allowedMimeList.includes(f.mime)) {
