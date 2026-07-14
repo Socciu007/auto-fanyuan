@@ -835,9 +835,18 @@ async function chooseFilesOnly() {
   if (!result || !result.files || result.files.length === 0) return;
 
   const remaining = MAX_FILES_PER_BATCH - selectedFiles.length;
-  const files = result.files.slice(0, remaining);
+  let files = result.files.slice(0, remaining);
   if (result.files.length > remaining) {
     alert(`You already have ${selectedFiles.length} file(s) selected (max ${MAX_FILES_PER_BATCH}). Only the first ${remaining} were added; the rest were dropped.`);
+  }
+
+  // Detect duplicates against already-selected files (by filesystem path)
+  const duplicates = files
+    .filter((f) => selectedFiles.some((s) => s.path === f.path))
+    .map((f) => f.name);
+  if (duplicates.length > 0) {
+    alert(`The following file(s) are already in your selection and will not be added again:\n- ${duplicates.join('\n- ')}`);
+    files = files.filter((f) => !selectedFiles.some((s) => s.path === f.path));
   }
 
   // Pre-validate locally so we don't even show bad files in the Selected list.
