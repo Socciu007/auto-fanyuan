@@ -933,7 +933,7 @@ async function uploadSelectedFiles() {
   for (const r of ipcResults) {
     const row = fileHistory.find(x => x.id === r.rowId && x.status === 'uploading');
     if (!row) continue;
-    row.status = r.ok ? 'success' : 'error';
+    row.status = r.status === 1 ? 'success' : 'error';
     row.message = r.message || '';
   }
   if (ind) ind.style.display = 'none';

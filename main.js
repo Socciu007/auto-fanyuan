@@ -6,7 +6,6 @@ const fs = require('fs');
 const moment = require('moment');
 let isPlaying = false;
 const cron = require('node-cron');
-const FILE_UPLOAD_URL = 'http://localhost:3000/moneyapi/ocr/image';
 
 const { cancelBooking, checkingOrder, getOrderKMTC, playAllActions, changeOrder, checkDateforBooking, sendMailOverload, getFilesKMTC, sendWechatNotification } = require('./OrderKMTC');
 const { runWithConcurrency } = require('./upload/runWithConcurrency');
@@ -544,18 +543,19 @@ function buildMultipart(fieldName, filename, mime, content) {
 
 async function uploadOneFile(file) {
   if (!file.mime || !ALLOWED_MIME.has(file.mime)) {
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Invalid file type' };
+    return { rowId: file.rowId, fileName: file.name, status: 0, message: 'Invalid file type' };
   }
   let buffer;
   try {
     buffer = await fs.promises.readFile(file.path);
   } catch (err) {
-    if (err.code === 'EACCES') return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Cannot read file' };
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'File read error' };
+    if (err.code === 'EACCES') return { rowId: file.rowId, fileName: file.name, status: 0, message: 'Cannot read file' };
+    return { rowId: file.rowId, fileName: file.name, status: 0, message: err.message || 'File read error' };
   }
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
+  const URL_OCR = 'http://localhost:3000/moneyapi/ocr/image';
   try {
-    const res = await axios.post(FILE_UPLOAD_URL, body, {
+    const res = await axios.post(URL_OCR, body, {
       headers: { 'Content-Type': contentType, 'Content-Length': body.length },
       maxBodyLength: Infinity,
       maxContentLength: Infinity,
@@ -563,21 +563,22 @@ async function uploadOneFile(file) {
       validateStatus: () => true,
       transformRequest: [(data) => data],
     });
-    if (res.status >= 200 && res.status < 300) {
-      return { rowId: file.rowId, fileName: file.name, ok: true, status: res.status, message: 'OK' };
+    if (res.data.status === 1) {
+      console.log("res", res.data.data);
+      return { rowId: file.rowId, fileName: file.name, status: res.data.status, message: 'OK' };
     }
-    const bodyText = typeof res.data === 'string' ? res.data.slice(0, 200) : JSON.stringify(res.data).slice(0, 200);
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: res.status, message: `status ${res.status}: ${bodyText}` };
+    return { rowId: file.rowId, fileName: file.name, status: res.data.status, message: res.data.message };
   } catch (err) {
     if (err.code === 'ENOTFOUND' || err.code === 'ECONNABORTED' || err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
-      return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: 'Network error' };
+      return { rowId: file.rowId, fileName: file.name, status: 0, message: 'Network error' };
     }
-    return { rowId: file.rowId, fileName: file.name, ok: false, status: 0, message: err.message || 'Unknown error' };
+    return { rowId: file.rowId, fileName: file.name, status: 0, message: err.message || 'Unknown error' };
   }
 }
 
 ipcMain.handle('upload-files', async (event, files) => {
   const tasks = files.map(f => () => uploadOneFile(f));
+  console.log("tasks", tasks);
   return runWithConcurrency(tasks, 2);
 });
 
