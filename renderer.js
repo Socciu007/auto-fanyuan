@@ -887,11 +887,12 @@ async function chooseFilesOnly() {
 async function uploadSelectedFiles() {
   if (selectedFiles.length === 0) return;
 
-  // Snapshot the files to upload and pre-create history rows with status 'uploading'.
-  const ind = document.getElementById('fileLoadingIndicator');
-  if (ind) ind.style.display = 'inline';
   const uploadBtn = document.getElementById('uploadSelectedBtn');
-  if (uploadBtn) uploadBtn.disabled = true;
+  const originalText = uploadBtn ? uploadBtn.textContent : 'Upload';
+  if (uploadBtn) {
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = 'Loading...';
+  }
 
   const snapshot = selectedFiles.slice();
   for (const f of snapshot) {
@@ -909,12 +910,19 @@ async function uploadSelectedFiles() {
   renderSelectedList();
   renderFileHistory();
 
-  let ipcResults;
   try {
-    ipcResults = await window.electronAPI.uploadFiles(
+    const ipcResults = await window.electronAPI.uploadFiles(
       snapshot.map(f => ({ rowId: f.id, path: f.path, name: f.name, size: f.sizeBytes, mime: f.mime }))
     );
+    // Reconcile by id (success path).
+    for (const r of ipcResults) {
+      const row = fileHistory.find(x => x.id === r.rowId && x.status === 'uploading');
+      if (!row) continue;
+      row.status = r.ok ? 'success' : 'error';
+      row.message = r.message || '';
+    }
   } catch (err) {
+    // Error path: mark all uploading rows as Error.
     const msg = (err && err.message) ? err.message : String(err);
     for (const f of snapshot) {
       const row = fileHistory.find(r => r.id === f.id);
@@ -923,22 +931,14 @@ async function uploadSelectedFiles() {
         row.message = `Error: ${msg}`;
       }
     }
-    if (ind) ind.style.display = 'none';
-    if (uploadBtn) uploadBtn.disabled = false;
+  } finally {
+    // Always restore the button (success AND error paths).
+    if (uploadBtn) {
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = originalText;
+    }
     renderFileHistory();
-    return;
   }
-
-  // Reconcile by id.
-  for (const r of ipcResults) {
-    const row = fileHistory.find(x => x.id === r.rowId && x.status === 'uploading');
-    if (!row) continue;
-    row.status = r.status === 1 ? 'success' : 'error';
-    row.message = r.message || '';
-  }
-  if (ind) ind.style.display = 'none';
-  if (uploadBtn) uploadBtn.disabled = false;
-  renderFileHistory();
 }
 
 // Event delegation: distinct buttons for selected-list vs history.
