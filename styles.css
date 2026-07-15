@@ -174,16 +174,14 @@
   text-align: center;
 }
 #fileHistoryTable th:nth-child(1),  /* # */
-#fileHistoryTable td:nth-child(1) { width: 36px; text-align: center; }
+#fileHistoryTable td:nth-child(1) { width: 50px; text-align: center; }
 #fileHistoryTable th:nth-child(2),  /* File name */
 #fileHistoryTable td:nth-child(2) { width: auto; }
 #fileHistoryTable th:nth-child(3),  /* Size */
-#fileHistoryTable td:nth-child(3) { width: 80px; text-align: right; }
+#fileHistoryTable td:nth-child(3) { width: 110px; text-align: right; }
 #fileHistoryTable th:nth-child(4),  /* Time */
-#fileHistoryTable td:nth-child(4) { width: 150px; white-space: nowrap; }
+#fileHistoryTable td:nth-child(4) { width: 200px; white-space: nowrap; }
 #fileHistoryTable th:nth-child(5),  /* Status */
-#fileHistoryTable td:nth-child(5) { width: 90px; text-align: center; }
+#fileHistoryTable td:nth-child(5) { width: 130px; text-align: center; }
 #fileHistoryTable th:nth-child(6),  /* Message */
 #fileHistoryTable td:nth-child(6) { width: auto; }
-#fileHistoryTable th:nth-child(7),  /* Action */
-#fileHistoryTable td:nth-child(7) { width: 90px; text-align: center; }
