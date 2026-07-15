@@ -768,12 +768,6 @@ function renderFileHistory() {
   if (!tbody || !container) return;
   container.style.display = '';
 
-  // Show the Clear All button when 2+ rows are present (always evaluated, even when empty)
-  const clearBtn = document.getElementById('clearHistoryBtn');
-  if (clearBtn) {
-    clearBtn.style.display = fileHistory.length >= 2 ? '' : 'none';
-  }
-
   if (fileHistory.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No data</td></tr>';
     const ind = document.getElementById('fileLoadingIndicator');
@@ -788,7 +782,6 @@ function renderFileHistory() {
       <td>${row.time}</td>
       <td>${statusBadgeHtml(row.status)}</td>
       <td style="text-align:left;color:#c0392b;">${escapeHtml(row.message || '')}</td>
-      <td><button style="background:#e74c3c;" data-row-id="${escapeHtml(row.id)}" class="file-remove-btn file-remove-history">Delete</button></td>
     </tr>
   `).join('');
   const ind = document.getElementById('fileLoadingIndicator');
@@ -799,19 +792,6 @@ function removeSelectedFile(id) {
   const idx = selectedFiles.findIndex(f => f.id === id);
   if (idx >= 0) selectedFiles.splice(idx, 1);
   renderSelectedList();
-}
-
-function removeHistoryRow(id) {
-  const idx = fileHistory.findIndex(r => r.id === id);
-  if (idx >= 0) fileHistory.splice(idx, 1);
-  renderFileHistory();
-}
-
-function clearHistoryAll() {
-  if (fileHistory.length === 0) return;
-  if (!confirm(`Clear all ${fileHistory.length} entries from history?`)) return;
-  fileHistory.length = 0;
-  renderFileHistory();
 }
 
 function clearSelectedAll() {
@@ -949,8 +929,6 @@ document.addEventListener('click', (ev) => {
   if (!id) return;
   if (t.classList.contains('file-remove-selected')) {
     removeSelectedFile(id);
-  } else if (t.classList.contains('file-remove-history')) {
-    removeHistoryRow(id);
   }
 });
 
