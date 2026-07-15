@@ -529,15 +529,25 @@ function sanitizeFilename(name) {
 }
 
 // Hand-rolled multipart/form-data body so we don't add a new dep.
-function buildMultipart(fieldName, filename, mime, content) {
+function buildMultipart(fieldName, filename, mime, content, extraFields = {}) {
   const boundary = `----FormBoundary${crypto.randomBytes(8).toString('hex')}`;
+
+  // Text parts first (extra fields), then the file part.
+  let prefix = Buffer.alloc(0);
+  for (const [key, value] of Object.entries(extraFields)) {
+    prefix = Buffer.concat([prefix, Buffer.from(
+      `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="${key}"\r\n\r\n` +
+      `${value}\r\n`
+    )]);
+  }
+
   const head = Buffer.from(
     `--${boundary}\r\n` +
     `Content-Disposition: form-data; name="${fieldName}"; filename="${sanitizeFilename(filename)}"\r\n` +
     `Content-Type: ${mime}\r\n\r\n`
   );
-  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
-  const body = Buffer.concat([head, content, tail]);
+  const body = Buffer.concat([prefix, head, content, Buffer.from(`\r\n--${boundary}--\r\n`)]);
   return { body, contentType: `multipart/form-data; boundary=${boundary}` };
 }
 
@@ -555,6 +565,7 @@ async function uploadOneFile(file) {
   const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer);
   const URL_OCR = 'http://localhost:3000/moneyapi/ocr/image';
   const URL_AI = 'http://localhost:3000/moneyapi/ai';
+  const URL_FILE = 'http://localhost:3001/vn/file';
   try {
     const res = await axios.post(URL_OCR, body, {
       headers: { 'Content-Type': contentType, 'Content-Length': body.length },
@@ -568,6 +579,19 @@ async function uploadOneFile(file) {
       const resAi = await axios.post(URL_AI, { "prompt": `${res.data.data.text}. Hãy lấy thông tin số B\\L No và trả về dạng {blNo: string}.` });
       console.log("resAi", resAi.data);
       if (resAi.data.status === 1) {
+        // const url = 'https://www.dadaex.cn/api/vn/file'
+        const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer, {
+          blNo: sanitizeFilename(resAi.data.data.blNo),
+        });
+        const resFile = await axios.post(URL_FILE, body, {
+          headers: { 'Content-Type': contentType, 'Content-Length': body.length },
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
+          timeout: 60000,
+          validateStatus: () => true,
+          transformRequest: [(data) => data],
+        });
+        console.log("resFile", resFile.data);
         return { rowId: file.rowId, fileName: file.name, status: 1, message: 'OK', blNo: resAi.data.data.blNo };
       }
       return { rowId: file.rowId, fileName: file.name, status: 0, message: 'No blNo found' };
@@ -583,7 +607,6 @@ async function uploadOneFile(file) {
 
 ipcMain.handle('upload-files', async (event, files) => {
   const tasks = files.map(f => () => uploadOneFile(f));
-  console.log("tasks", tasks);
   return runWithConcurrency(tasks, 2);
 });
 
