@@ -583,6 +583,8 @@ async function uploadOneFile(file) {
         const { body, contentType } = buildMultipart('file', file.name, file.mime, buffer, {
           blNo: sanitizeFilename(resAi.data.data.blNo),
         });
+        console.log("FILE request body:\n" + body.toString('utf8'));
+        console.log("Content-Type:", contentType);
         const resFile = await axios.post(URL_FILE, body, {
           headers: { 'Content-Type': contentType, 'Content-Length': body.length },
           maxBodyLength: Infinity,
