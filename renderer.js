@@ -769,7 +769,7 @@ function renderFileHistory() {
   container.style.display = '';
 
   if (fileHistory.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="color:#888; padding:20px; text-align:center;">No data</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#888; padding:20px; text-align:center;">No data</td></tr>';
     const ind = document.getElementById('fileLoadingIndicator');
     if (ind) ind.style.display = 'none';
     return;
@@ -781,6 +781,7 @@ function renderFileHistory() {
       <td>${fmtSize(row.sizeBytes)}</td>
       <td>${row.time}</td>
       <td>${statusBadgeHtml(row.status)}</td>
+      <td style="text-align:left; font-family: monospace;">${escapeHtml(row.blNo || '-')}</td>
       <td style="text-align:left;color:#c0392b;">${escapeHtml(row.message || '')}</td>
     </tr>
   `).join('');
@@ -883,6 +884,7 @@ async function uploadSelectedFiles() {
       time: fmtTime(new Date()),
       status: 'uploading',
       message: '',
+      blNo: '',
     });
   }
   // Clear the Selected list immediately so the user knows the action is in flight.
@@ -900,6 +902,7 @@ async function uploadSelectedFiles() {
       if (!row) continue;
       row.status = r.status === 1 ? 'success' : 'error';
       row.message = r.message || '';
+      row.blNo = r.blNo || '';
     }
   } catch (err) {
     // Error path: mark all uploading rows as Error.

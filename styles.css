@@ -183,5 +183,7 @@
 #fileHistoryTable td:nth-child(4) { width: 200px; white-space: nowrap; }
 #fileHistoryTable th:nth-child(5),  /* Status */
 #fileHistoryTable td:nth-child(5) { width: 130px; text-align: center; }
-#fileHistoryTable th:nth-child(6),  /* Message */
-#fileHistoryTable td:nth-child(6) { width: auto; }
+#fileHistoryTable th:nth-child(6),  /* blNo */
+#fileHistoryTable td:nth-child(6) { width: 130px; text-align: left; font-family: monospace; }
+#fileHistoryTable th:nth-child(7),  /* Message */
+#fileHistoryTable td:nth-child(7) { width: auto; }
