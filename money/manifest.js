@@ -31,6 +31,7 @@ const shipNameMap = {
     'SINOKOR': 'SNKO0202',
     'I23': 'I23',
     'ONEY': 'ONEY',
+    'POBUSHA': 'POBUSHA'
 };
 
 async function loginAgency(window) {
@@ -83,6 +84,7 @@ async function goToManifest(blNo) {
 
   const ebData = await getOrderInfo(blNo);
   console.log('ebData', ebData);
+  // return;
   if (!ebData) {
     console.log("ebData not found");
     window.close();

@@ -178,12 +178,12 @@
 #fileHistoryTable th:nth-child(2),  /* File name */
 #fileHistoryTable td:nth-child(2) { width: auto; }
 #fileHistoryTable th:nth-child(3),  /* Size */
-#fileHistoryTable td:nth-child(3) { width: 110px; text-align: right; }
+#fileHistoryTable td:nth-child(3) { width: 110px; text-align: center; }
 #fileHistoryTable th:nth-child(4),  /* Time */
 #fileHistoryTable td:nth-child(4) { width: 200px; white-space: nowrap; }
 #fileHistoryTable th:nth-child(5),  /* Status */
 #fileHistoryTable td:nth-child(5) { width: 130px; text-align: center; }
 #fileHistoryTable th:nth-child(6),  /* blNo */
-#fileHistoryTable td:nth-child(6) { width: 130px; text-align: left; font-family: monospace; }
+#fileHistoryTable td:nth-child(6) { width: 130px; text-align: center; }
 #fileHistoryTable th:nth-child(7),  /* Message */
 #fileHistoryTable td:nth-child(7) { width: auto; }
