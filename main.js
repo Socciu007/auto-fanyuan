@@ -202,7 +202,7 @@ function isOrderForTomorrow(order) {
 
 // 7h40p sáng hằng ngày: Chạy đặt hàng (7:40, 8:10, 8:40, 9:10...)
 // cron.schedule('40,10 * * * *', async () => {
-  cron.schedule('*/5 * * * *', async () => {
+  cron.schedule('40,10 * * * *', async () => {
   if (isBookingTaskRunning) {
     sendLogToRenderer('⚠️ Booking task is already running, skipping...', 'warn');
     return;
