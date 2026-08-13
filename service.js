@@ -28,7 +28,7 @@ async function getBookingKMTC(status) {
 
         const orders = [];
         for (const order of response.data.data) {
-            console.log(order);
+            // console.log(order);
             if (!order.sea_order) continue;
 
             const ebNo = order.sea_order.ebNo;
@@ -100,7 +100,7 @@ async function getBookingKMTC(status) {
                 status
             });
         }
-        console.log(orders);
+        // console.log(orders);
 
         return orders;
     } catch (error) {
@@ -154,11 +154,13 @@ async function getVGMDataList() {
         const order = booking.sea_order;
         const vgms = order.containner_vgms.map(vgm => {
             if (vgm.boxNub && vgm.overweight && vgm.overweight !== '0.000' && vgm.refer === 0) {
+                console.log('vgm', vgm);
                 return vgm;
             } else {
                 return null;
             }
         });
+        console.log('vgms', vgms);
         if (vgms.some(vgm => vgm === null)) {
             continue;
         }
@@ -167,6 +169,7 @@ async function getVGMDataList() {
         }
         data.push(order);
     }
+    console.log('data', data);
     // console.log(data);
     return data;
 }
@@ -343,7 +346,7 @@ async function getBookingIal() {
     try {
         const response = await axios.get('https://www.dadaex.cn/api/seaOrder/getIalOrder?status=1');
         // const response = await axios.get('http://localhost:3001/seaOrder/getKmtcOrder?status=1');
-        console.log('response:', response.data);
+        // console.log('response:', response.data);
         if (!response.data.data || response.data.data.length === 0) {
             return null;
         }
@@ -385,7 +388,7 @@ async function getBookingIal() {
                 cargoType,
             });
         }
-        console.log(orders);
+        // console.log(orders);
 
         return orders;
     } catch (error) {

@@ -40,4 +40,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   clickBtn: (channel, data) => ipcRenderer.send(channel, data),
   orderIAL: (ebNo) => ipcRenderer.invoke('order-ial', ebNo),
   getBookingIAL: (status) => ipcRenderer.invoke('get-booking-ial', status),
+  onBookingLog: (callback) => ipcRenderer.on('booking-log', (_event, data) => callback(data)),
 });

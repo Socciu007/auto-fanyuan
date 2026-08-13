@@ -4,7 +4,7 @@ const robot = require('robotjs');
 const axios = require('axios');
 const fs = require('fs');
 const util = require('util');
-const moment = require('moment');
+const moment = require('moment-timezone');
 const { executeAction, autoLogin, getCaptchacode, searchBooking, showToast } = require('./utils');
 const { createEmailWindow, sendEmailfullOrder } = require('./sendMail');
 const { getMonthSchedule, getSameRouteKMTC, getSEQbyUnno } = require('./scheduleKMTC');
@@ -257,9 +257,7 @@ async function getOrderKMTC(ebNo) {
                 const casRatio = order.sea_order.goods[0].casRatio;
 
                 return {
-                    ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou,
-                    unNub, dangerClass, flashPoint, packType,
-                    dangerType, netWeight, psn, mp, emsF, emsS, outerQuantity, innerQuantity, outerType, innerType, technicalName, picName, picTel, casRatio
+                    ebNo, blNo, startPort, transPort, endPort, endPortPier, specialRemark, vessel, voyage, routeCode, shipName, consigneeName, notifierName, transportTerms, paymentType, appointNumber, cargoType, amount, unit, grossWeight, measurement, name, containerInfo, containerInfo, santou,unNub, dangerClass, flashPoint, packType, dangerType, netWeight, psn, mp, emsF, emsS, outerQuantity, innerQuantity, outerType, innerType, technicalName, picName, picTel, casRatio
                 };
             } catch (error) {
                 console.error('Error processing order:', error.message);
@@ -894,33 +892,33 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     console.log(order.shipName);
     const shipperParts = await cutText(order.shipName);
     console.log(shipperParts);
-    await executeAction({ type: 'html-input-blur', selector: '#shprCstEnm', content: shipperParts.cutPart }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#shprCstEnm', content: shipperParts.cutPart }, 500, bookingWindow);
     if (shipperParts.remaining) {
-        await executeAction({ type: 'html-input-blur', selector: '#shprCstAddr', content: shipperParts.remaining }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#shprCstAddr', content: shipperParts.remaining }, 500, bookingWindow);
     }
     //type cnee name
     await new Promise(resolve => setTimeout(resolve, actionDelay));
     const consigneeParts = await cutText(order.consigneeName.replace(/\n/g, ' '));
-    await executeAction({ type: 'html-input-blur', selector: '#cneCstEnm', content: consigneeParts.cutPart },  0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#cneCstEnm', content: consigneeParts.cutPart }, 500, bookingWindow);
     if (consigneeParts.remaining) {
-        await executeAction({ type: 'html-input-blur', selector: '#cneCstAddr', content: consigneeParts.remaining }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#cneCstAddr', content: consigneeParts.remaining }, 500, bookingWindow);
     }
     //type notifier name
     await new Promise(resolve => setTimeout(resolve, actionDelay));
     if (order.notifierName.includes('SAME AS CONSIGNEE')) {
-        await executeAction({ type: 'html-click', selector: '#cneeCopy' }, 0, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#cneeCopy' }, 500, bookingWindow);
     } else {
         const notifierParts = await cutText(order.notifierName.replace(/\n/g, ' '));
-        await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#ntifCstEnm', content: notifierParts.cutPart }, 500, bookingWindow);
         if (notifierParts.remaining) {
-            await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 0, bookingWindow);
+            await executeAction({ type: 'html-input-blur', selector: '#ntifCstAddr', content: notifierParts.remaining }, 500, bookingWindow);
         }
     }
-    await executeAction({ type: 'html-input-blur', selector: '#cnePicNm', content: "1" }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#cnePicNm', content: "1" }, 100, bookingWindow);
     //type cnee name
-    await executeAction({ type: 'html-input-blur', selector: '#cnePicTelNo', content: "1" }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#cnePicTelNo', content: "1" }, 100, bookingWindow);
     //type cnee fax
-    await executeAction({ type: 'html-input-blur', selector: '#cnePicFaxNo', content: "1" }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#cnePicFaxNo', content: "1" }, 100, bookingWindow);
     //type cnee email
     await executeAction({ type: 'html-input-blur', selector: '#cnePicEmlAddr', content: "NORA@SFYF.CN" }, 0, bookingWindow);
     //select type chemical or not
@@ -934,27 +932,27 @@ async function actionBooking(order, bookingWindow, actionDelay) {
   `)
     }
     if (order.transportTerms.origin !== "01" && order.transportTerms.destination !== "01") {
-        await executeAction({ type: 'html-input-blur', selector: '#polShtmCd', content: order.transportTerms.origin }, 0, bookingWindow);
-        await executeAction({ type: 'html-input-blur', selector: '#podShtmCd', content: order.transportTerms.destination }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#polShtmCd', content: order.transportTerms.origin }, 100, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#podShtmCd', content: order.transportTerms.destination }, 100, bookingWindow);
     }
     if (order.paymentType === true) {
         await executeAction({ type: 'html-input-blur', selector: '#frtPncCd', content: "C" }, 500, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, 1000));
-        await executeAction({ type: 'html-input-blur', selector: '#soNo', content: order.appointNumber }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#soNo', content: order.appointNumber }, 100, bookingWindow);
     }
     //type amount
     await new Promise(resolve => setTimeout(resolve, actionDelay));
-    await executeAction({ type: 'html-input-blur', selector: '#pkgQty', content: order.amount }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#pkgQty', content: order.amount }, 100, bookingWindow);
     //select 
     await new Promise(resolve => setTimeout(resolve, actionDelay));
     const unit = unitCode(order.unit);
-    await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#pkgCd', content: unit }, 100, bookingWindow);
     //type gross weight
     await new Promise(resolve => setTimeout(resolve, 1000));
-    await executeAction({ type: 'html-input-blur', selector: '#grsWt', content: order.grossWeight }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#grsWt', content: order.grossWeight }, 100, bookingWindow);
     //type measurement
     await new Promise(resolve => setTimeout(resolve, 1000));
-    await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#grsCbm', content: order.measurement }, 100, bookingWindow);
     //type commodity
     await new Promise(resolve => setTimeout(resolve, actionDelay));
     const commodity = order.name.split('**')[0];
@@ -973,7 +971,7 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     await executeAction({
         type: 'html-input-blur', selector: '#autocomplete-form-input', content: commodity
             .replace(/\s+/g, ' ')
-    }, 0, bookingWindow);
+    }, 1000, bookingWindow);
     await bookingWindow.webContents.executeJavaScript(`
   document.querySelectorAll('.list-group-item.list-group-item-action')?.[document.querySelectorAll('.list-group-item.list-group-item-action').length - 1]?.click();
   `)
@@ -982,20 +980,20 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     for (let i = 0; i < order.containerInfo.containers.length; i++) {
         const container = order.containerInfo.containers[i];
         //select size
-        await executeAction({ type: 'html-input-blur', selector: '#cntrSzCd_' + i, content: container.conSize }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#cntrSzCd_' + i, content: container.conSize }, 100, bookingWindow);
         //select type
         const containerType = container.containerType === 'HQ' ? 'HC' : container.containerType;
-        await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: containerType }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#cntrTypCd_' + i, content: containerType }, 100, bookingWindow);
         //select self container
-        await executeAction({ type: 'html-input-blur', selector: '#cntrQty_' + i, content: container.quantity.toString() }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#cntrQty_' + i, content: container.quantity.toString() }, 500, bookingWindow);
         if (container.selfCon === true) {
-            await executeAction({ type: 'html-click', selector: '#shprVanYn_' + i }, 0, bookingWindow);
+            await executeAction({ type: 'html-click', selector: '#shprVanYn_' + i }, 500, bookingWindow);
         }
         // choose date
         const today = moment().format('YYYY.MM.DD');
-        await executeAction({ type: 'html-input-blur', selector: '#pcupReqDt_' + i, content: today }, 0, bookingWindow);
+        await executeAction({ type: 'html-input-blur', selector: '#pcupReqDt_' + i, content: today }, 500, bookingWindow);
         //click pick up place
-        await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 100, bookingWindow);
+        await executeAction({ type: 'html-click', selector: '#pcupCyNm_' + i }, 500, bookingWindow);
         await bookingWindow.webContents.executeJavaScript(`
     try {
         if (window.app) {
@@ -1027,25 +1025,25 @@ async function actionBooking(order, bookingWindow, actionDelay) {
 
     //write santou
     await new Promise(resolve => setTimeout(resolve, actionDelay));
-    await executeAction({ type: 'html-input-blur', selector: '#mrk_0', content: order.santou }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#mrk_0', content: order.santou }, 500, bookingWindow);
 
     //write remark
     await new Promise(resolve => setTimeout(resolve, actionDelay));
-    await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: commodity }, 0, bookingWindow);
+    await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: commodity }, 500, bookingWindow);
 }
 
 async function confirmBooking(isWindowClosed, order, bookingWindow) {
-    const now = moment();
-    if (now.hour() < 9) {
-        const target = moment().hour(9).minute(0).second(2);
+    const now = moment().tz('Asia/Ho_Chi_Minh');
+    if (now.hour() < 8) {
+        const target = moment().tz('Asia/Ho_Chi_Minh').hour(8).minute(0).second(2);
         const msToWait = target.diff(now);
-        console.log(`waiting for 9am... (${msToWait / 1000} seconds)`);
+        console.log(`waiting for 8am... (${msToWait / 1000} seconds)`);
         const showCountdown = () => {
             if (isWindowClosed || bookingWindow.isDestroyed()) {
                 clearInterval(countdownInterval);
                 return;
             }
-            const remaining = moment.duration(target.diff(moment()));
+            const remaining = moment.duration(target.diff(moment().tz('Asia/Ho_Chi_Minh')));
             const hours = String(remaining.hours()).padStart(2, '0');
             const minutes = String(remaining.minutes()).padStart(2, '0');
             const seconds = String(remaining.seconds()).padStart(2, '0');
@@ -1138,7 +1136,7 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
                   countdown1.remove();
               }
           `);
-            console.log("It's 9 AM, starting booking process..." + order.ebNo);
+            console.log("It's 8 AM, starting booking process..." + order.ebNo);
             await bookingWindow.webContents.executeJavaScript(`
                 document.getElementsByClassName('button blue lg mr5')[1].click();
             `);
@@ -1158,13 +1156,13 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 await changeBlNo(order.ebNo, "KMTC" + blNo);
             } else {
-                // await sendWechatNotification(order.ebNo + " 订舱失败");
+                await sendWechatNotification(order.ebNo + " 订舱失败");
                 return;
             }
             bookingWindow.show();
             bookingWindow.focus();
-            // await sendWechatNotification(order.ebNo + " 订舱完成");
             await showToast(bookingWindow, 'Booking done', 'success');
+            await sendWechatNotification(order.ebNo + " 订舱完成");
             await new Promise(resolve => setTimeout(resolve, 5000));
             bookingWindow.webContents.removeAllListeners();
             bookingWindow.close();
@@ -1205,8 +1203,8 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
         }
         bookingWindow.show();
         bookingWindow.focus();
-        // await sendWechatNotification(order.ebNo + " 订舱完成");
         await showToast(bookingWindow, 'Booking done', 'success');
+        await sendWechatNotification(order.ebNo + " 订舱完成");
         await new Promise(resolve => setTimeout(resolve, 5000));
         bookingWindow.webContents.removeAllListeners();
         // bookingWindow.close();
