@@ -16,7 +16,31 @@ const {
   fillContainers,
 } = require('./cimcForm');
 
-dotenv.config();
+/**
+ * Load file .env.
+ * dotenv.config() mac dinh chi tim trong process.cwd() - khi build ban "npm run make"
+ * thu muc lam viec khong con la thu muc app nen file .env khong duoc load,
+ * dang nhap CIMC se dung ngay do. Phai tu tim file theo duong dan cua app.
+ */
+function loadEnv() {
+  const candidates = [
+    path.join(__dirname, '..', '.env'), // thu muc app (app hoac app.asar) - dung khi chay app va khi da build
+    process.resourcesPath ? path.join(process.resourcesPath, '.env') : null,
+    path.join(process.cwd(), '.env'),
+  ].filter(Boolean);
+
+  for (const file of candidates) {
+    const result = dotenv.config({ path: file });
+    if (!result.error) {
+      console.log('Loaded config from', file);
+      return true;
+    }
+  }
+  console.error('Could not find the .env config file, searched:', candidates.join(' | '));
+  return false;
+}
+
+loadEnv();
 
 /**
  * Bắn callback báo đã lưu manifest về API.
@@ -173,17 +197,18 @@ async function watchCimcSaveSuccess(childWindow, { blNo, ebData, log, timeout = 
   return finished;
 }
 
-async function loginAgency(window) {
+async function loginAgency(window, log) {
   // const isLogin = await checkLogin(window);
   // if (isLogin) {
   //     console.log('Already logged in');
   //     return;
   // }
   // thong tin dang nhap lay tu .env (AGENCY_ID / AGENCY_PASSWORD)
-  const agencyId = process.env.AGENCY_ID;
-  const agencyPassword = process.env.AGENCY_PASSWORD;
+  const agencyId = process.env.AGENCY_ID || 'SHCD_泛远操作';
+  const agencyPassword = process.env.AGENCY_PASSWORD || 'Di2qSo&#';
   if (!agencyId || !agencyPassword) {
     console.error('Missing AGENCY_ID / AGENCY_PASSWORD in .env');
+    log?.('Missing the agency login credentials (AGENCY_ID / AGENCY_PASSWORD) in the config file', 'error');
     return false;
   }
   const captchaImg = await executeAction({ type: 'get-attribute', selector: '.el-col.el-col-6 img', attribute: 'src' }, 1000, window);
@@ -193,20 +218,20 @@ async function loginAgency(window) {
   console.log('captchaCode', captchaCode);
   await delay(1000);
   const loginActions = [
-      { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: agencyId },
-      { type: 'html-input', selector: '#password', content: agencyPassword },
-      { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
-      { type: 'html-click', selector: '.login-button' },
+    { type: 'html-input', selector: 'input[placeholder="请输入用户名"]', content: agencyId },
+    { type: 'html-input', selector: '#password', content: agencyPassword },
+    { type: 'html-input', selector: 'input[placeholder="验证码"]', content: captchaCode },
+    { type: 'html-click', selector: '.login-button' },
   ];
   for (const action of loginActions) {
-      await executeAction(action, 1000, window);
+    await executeAction(action, 1000, window);
   }
   console.log('Login website agency successfully');
 }
 
 function extractPhoneNumber(text) {
-    const match = text.match(/TEL\s*:?\s*(.+)/i)
-    return match ? match[1].trim() : null
+  const match = text.match(/TEL\s*:?\s*(.+)/i)
+  return match ? match[1].trim() : null
 }
 
 async function goToManifest(blNo) {
@@ -292,11 +317,11 @@ async function goToManifest(blNo) {
     await delay(3000);
 
     const actions2 = [
-        { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: blNo },
-        { type: 'click-in-iframe', selector: '#ext-gen115' },
+      { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: blNo },
+      { type: 'click-in-iframe', selector: '#ext-gen115' },
     ]
     for (const action of actions2) {
-        await executeAction(action, 1000, window);
+      await executeAction(action, 1000, window);
     }
     await delay(1000);
     const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: blNo }, 1000, window);
@@ -312,7 +337,7 @@ async function goToManifest(blNo) {
     for (const action of actionCreateNewManifest) {
       await executeAction(action, 500, window);
     }
-    
+
     // Info number shipping order
     const inputBlNoActions = [
       { type: 'input-element-in-iframe', selector: '#emmfConsignNo', content: manifestData?.shippingOrderNumber || manifestData?.blNumber },
@@ -323,7 +348,7 @@ async function goToManifest(blNo) {
       await executeAction(action, 500, window);
     }
     await delay(1000);
-      
+
     // Info shipper
     const shipperInfoActions = [
       { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData?.shipper },
@@ -334,7 +359,7 @@ async function goToManifest(blNo) {
     for (const action of shipperInfoActions) {
       await executeAction(action, 1000, window);
     }
-      
+
     // Info consignee
     const consigneeInfoActions = [
       { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData?.consignee },
@@ -345,7 +370,7 @@ async function goToManifest(blNo) {
     for (const action of consigneeInfoActions) {
       await executeAction(action, 1000, window);
     }
-      
+
     // Info notify
     const notifyInfoActions = [
       { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData?.notifyName },
@@ -356,7 +381,7 @@ async function goToManifest(blNo) {
     for (const action of notifyInfoActions) {
       await executeAction(action, 1000, window);
     }
-      
+
     // Info vessel, voyage
     const VesselInfoActions1 = [
       { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
@@ -364,7 +389,7 @@ async function goToManifest(blNo) {
     for (const action of VesselInfoActions1) {
       await executeAction(action, 1000, window);
     }
-    
+
     // const VesselInfoActions2 = [
     //   { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
     //   { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
@@ -372,7 +397,7 @@ async function goToManifest(blNo) {
     // for (const action of VesselInfoActions2) {
     //   await executeAction(action, 1000, window);
     // }
-    
+
     // Info port
     const portInfoActions = [
       { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.transferPort },
@@ -396,18 +421,18 @@ async function goToManifest(blNo) {
     for (const action of cargoInfoActions) {
       await executeAction(action, 500, window);
     }
-      
+
     // Info container
     for (let i = 0; i < manifestData.cdCon.length; i++) {
       let containerInfoActions = [
         { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].boxNub },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].boxNub },
         { type: 'click-in-iframe', selector: '#ext-gen985' },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].sealNUb },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].cType },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].amount },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].weight },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i+1)}"]`, content: manifestData.cdCon[i].volume },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].sealNUb },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].cType },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].amount },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].weight },
+        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].volume },
       ]
       for (const action of containerInfoActions) {
         await executeAction(action, 500, window);
@@ -468,7 +493,7 @@ async function goToManifest(blNo) {
 }
 
 // Login CIMC
-async function loginCIMC(window) {
+async function loginCIMC(window, log) {
   // đọc captcha, thử lại tối đa 3 lần nếu ảnh lỗi hoặc OCR không ra kết quả
   let captchaCode = null;
   for (let attempt = 0; attempt < 3 && !captchaCode?.pic_str; attempt++) {
@@ -494,10 +519,11 @@ async function loginCIMC(window) {
   }
   console.log('captchaCode', captchaCode?.pic_str);
   // thong tin dang nhap lay tu .env (CIMC_ACCOUNT / CIMC_PASSWORD)
-  const cimcAccount = process.env.CIMC_ACCOUNT;
-  const cimcPassword = process.env.CIMC_PASSWORD;
+  const cimcAccount = process.env.CIMC_ACCOUNT || 'FANYUAN2023';
+  const cimcPassword = process.env.CIMC_PASSWORD || 'SHfy2023*';
   if (!cimcAccount || !cimcPassword) {
     console.error('Missing CIMC_ACCOUNT / CIMC_PASSWORD in .env');
+    log?.('Missing the CIMC login credentials (CIMC_ACCOUNT / CIMC_PASSWORD) in the config file', 'error');
     return false;
   }
   const loginActions = [
@@ -778,8 +804,8 @@ async function goToCIMC(blNo, log) {
   const ebData = await getOrderInfo(blNo);
   console.log('manifestData', ebData);
   if (!ebData) {
-      console.log("ebData not found");
-      window.close();
+    console.log("ebData not found");
+    window.close();
     return;
   }
 
@@ -811,11 +837,11 @@ async function goToCIMC(blNo, log) {
 
     // Login CIMC
     await delay(1000);
-    await loginCIMC(window);
+    await loginCIMC(window, log);
     await delay(1000);
     if (isCimcLoginPage(window)) {
       // thử lại 1 lần (thường do sai captcha)
-      await loginCIMC(window);
+      await loginCIMC(window, log);
       await delay(1000);
       if (isCimcLoginPage(window)) {
         console.error('Login CIMC failed');
