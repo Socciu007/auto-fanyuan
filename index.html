@@ -156,12 +156,12 @@
       }
 
       .sub-tab.active {
-        border-bottom: 2px solid #4CAF50 !important;
-        color: #4CAF50;
+        border-bottom: 2px solid #4caf50 !important;
+        color: #4caf50;
         font-weight: bold;
       }
     </style>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css" />
   </head>
 
   <body>
@@ -171,13 +171,41 @@
       <div class="tab" onclick="showTab('tab3')">VGM</div>
       <div class="tab" onclick="showTab('tab4')">Manifest</div>
       <!-- <div class="tab" onclick="showTab('tab5')">SWB</div> -->
-      <div class="tab" onclick="showTab('tab6')">File</div>
     </div>
 
     <div id="tab1" class="tab-content active">
-      <div class="sub-tabs" style="display: flex; margin-bottom: 15px; border-bottom: 1px solid #ddd;">
-        <div id="subtab-kmtc" class="sub-tab active" onclick="showSubTab('kmtc')" style="padding: 8px 15px; cursor: pointer; border-bottom: 2px solid transparent;">KMTC</div>
-        <div id="subtab-ial" class="sub-tab" onclick="showSubTab('ial')" style="padding: 8px 15px; cursor: pointer; border-bottom: 2px solid transparent;">IAL</div>
+      <div
+        class="sub-tabs"
+        style="
+          display: flex;
+          margin-bottom: 15px;
+          border-bottom: 1px solid #ddd;
+        "
+      >
+        <div
+          id="subtab-kmtc"
+          class="sub-tab active"
+          onclick="showSubTab('kmtc')"
+          style="
+            padding: 8px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+          "
+        >
+          KMTC
+        </div>
+        <div
+          id="subtab-ial"
+          class="sub-tab"
+          onclick="showSubTab('ial')"
+          style="
+            padding: 8px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+          "
+        >
+          IAL
+        </div>
       </div>
 
       <div id="kmtc-content" class="sub-content active">
@@ -220,7 +248,7 @@
         </div>
       </div>
 
-      <div id="ial-content" class="sub-content" style="display: none;">
+      <div id="ial-content" class="sub-content" style="display: none">
         <div
           style="
             display: flex;
@@ -322,7 +350,7 @@
     <div id="tab4" class="tab-content">
       <div class="table-container">
         <!-- <table id="headerTable"> -->
-          <!-- <thead>
+        <!-- <thead>
             <tr>
               <th>ebNo</th>
               <th>blNo</th>
@@ -334,15 +362,13 @@
           <tbody id="manifestList"></tbody> -->
         <div class="manifest-container">
           <div class="manifest-input">
-            <div class="manifest-input-item"><span>blNo:</span> <input type="text" id="blmNo" /></div>
+            <div class="manifest-input-item">
+              <span>blNo:</span> <input type="text" id="blmNo" />
+            </div>
           </div>
           <div class="manifest-button">
-            <button onclick="manifest()">
-              Sinotrans
-            </button>
-            <button onclick="cimc()">
-              CIMC
-            </button>
+            <button onclick="manifest()">Sinotrans</button>
+            <button onclick="cimc()">CIMC</button>
           </div>
         </div>
         <!-- </table> -->
@@ -377,59 +403,6 @@
       </div>
     </div>
 
-    <div id="tab6" class="tab-content">
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 10px;
-        "
-      >
-        <h3>File Upload</h3>
-        <div>
-          <button id="chooseFilesBtn" class="choose-file-btn" onclick="chooseFilesOnly()" title="Choose files" aria-label="Choose files" style="padding:6px 10px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Section A: Selected files (pre-upload) — list view -->
-      <div id="selectedContainer" style="display: none; margin-top: 10px;">
-        <div id="selectedCapWarning" class="cap-warning" style="display: none;">
-          Maximum 10 files selected. Remove some before adding more.
-        </div>
-        <ul id="selectedList" style="list-style: none; padding: 0; margin: 0;"></ul>
-        <button id="clearSelectedBtn" onclick="clearSelectedAll()" class="clear-all-btn" style="display: none; margin-top: 8px; margin-right: 8px; background-color: #e74c3c;">
-          Clear
-        </button>
-        <button id="uploadSelectedBtn" onclick="uploadSelectedFiles()" style="margin-top: 10px; background-color: #4caf50;">
-          Upload
-        </button>
-      </div>
-
-      <!-- Section B: History (post-upload) — table view, with History heading -->
-      <div id="historyContainer" style="display: none">
-        <h4 style="margin: 8px 0;">History</h4>
-        <table id="fileHistoryTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>File name</th>
-              <th>Size</th>
-              <th>Time</th>
-              <th>Status</th>
-              <th>blNo</th>
-              <th>Message</th>
-            </tr>
-          </thead>
-          <tbody id="fileHistoryBody"></tbody>
-        </table>
-      </div>
-    </div>
-
     <script>
       function showTab(tabId) {
         // hide all content
@@ -448,13 +421,17 @@
       }
 
       function showSubTab(carrier) {
-        document.querySelectorAll('.sub-tab').forEach(tab => tab.classList.remove('active'));
-        document.querySelectorAll('.sub-content').forEach(content => content.style.display = 'none');
-        
-        document.getElementById(`subtab-${carrier}`).classList.add('active');
-        document.getElementById(`${carrier}-content`).style.display = 'block';
-        
-        if (carrier === 'ial') {
+        document
+          .querySelectorAll(".sub-tab")
+          .forEach((tab) => tab.classList.remove("active"));
+        document
+          .querySelectorAll(".sub-content")
+          .forEach((content) => (content.style.display = "none"));
+
+        document.getElementById(`subtab-${carrier}`).classList.add("active");
+        document.getElementById(`${carrier}-content`).style.display = "block";
+
+        if (carrier === "ial") {
           renderBookingIAL();
         } else {
           renderBookingKMTC();
@@ -491,14 +468,17 @@
     <script>
       // Hiển thị log booking cron job trong Dev Tools console
       const logStyles = {
-        info: 'color:#2196F3;font-weight:bold;',
-        success: 'color:#4CAF50;font-weight:bold;',
-        warn: 'color:#FF9800;font-weight:bold;',
-        error: 'color:#f44336;font-weight:bold;'
+        info: "color:#2196F3;font-weight:bold;",
+        success: "color:#4CAF50;font-weight:bold;",
+        warn: "color:#FF9800;font-weight:bold;",
+        error: "color:#f44336;font-weight:bold;",
       };
 
       window.electronAPI.onBookingLog((data) => {
-        console.log(`%c${data.timestamp} ${data.message}`, logStyles[data.type] || 'color:#ddd;');
+        console.log(
+          `%c${data.timestamp} ${data.message}`,
+          logStyles[data.type] || "color:#ddd;"
+        );
       });
     </script>
   </body>

@@ -467,7 +467,7 @@ async function goToCIMC(blNo) {
     }
 
     await delay(1000);
-    await window.webContents.executeJavaScript(`
+    const clickManifest = await window.webContents.executeJavaScript(`
       (() => {
         const el = document.querySelectorAll('div.header_menu.fl > ul > li:nth-child(2) > div > div:nth-child(1) > div.son_box11.fl > a.fl.menu_one.ng-binding.ng-scope')[4];
         if (!el) return false;
@@ -476,6 +476,7 @@ async function goToCIMC(blNo) {
         return true;
       })();
     `);
+    console.log('clickManifest', clickManifest);
     await delay(4000);
 
     const windows = BrowserWindow.getAllWindows();
@@ -641,10 +642,11 @@ async function goToCIMC(blNo) {
       await executeAction(action, 1000, childWindow);
     }
     await delay(1000);
+    console.log('manifestData saved successfully');
 
     // Save manifest
-    const saveManifest = await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
-    console.log('saveManifest', saveManifest);
+    // const saveManifest = await executeAction({ type: 'html-click', selector: 'button[onclick="ChangeDangerEnable(this);return BeforeSaveEvents();"]' }, 1000, childWindow);
+    // console.log('saveManifest', saveManifest);
     // Override showMessageBox
     const originalShowMessageBox = dialog.showMessageBox;
     dialog.showMessageBox = async (...args) => {
