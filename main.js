@@ -23,6 +23,14 @@ const { getDateOpen } = require('./getDateOpen');
 let webWindow;
 let mainWindow;
 
+// Hàm gửi log đến renderer (index.html)
+function sendLogToRenderer(message, type = 'info') {
+  if (mainWindow && mainWindow.webContents) {
+    mainWindow.webContents.send('booking-log', { message, type, timestamp: moment().format('HH:mm:ss') });
+  }
+  console.log(message); // vẫn log ở dev tools
+}
+
 
 function createWindow() {
   console.log('app start', process.versions);
@@ -194,82 +202,84 @@ function isOrderForTomorrow(order) {
 //   }
 // });
 
-// // 8h sáng hằng ngày: Chạy đặt hàng
-// cron.schedule('30 7 * * *', async () => {
-//   if (isBookingTaskRunning) {
-//     console.log('Booking task is already running, skipping...');
-//     return;
-//   }
+// 7h40p sáng hằng ngày: Chạy đặt hàng (7:40, 8:10, 8:40, 9:10...)
+// cron.schedule('40,10 * * * *', async () => {
+  cron.schedule('40,10 * * * *', async () => {
+  if (isBookingTaskRunning) {
+    sendLogToRenderer('⚠️ Booking task is already running, skipping...', 'warn');
+    return;
+  }
 
-//   try {
-//     isBookingTaskRunning = true;
-//     console.log(`\n${'='.repeat(60)}`);
-//     console.log(`[${moment().format('YYYY-MM-DD HH:mm:ss')}] Starting booking process...`);
-//     console.log(`${'='.repeat(60)}`);
+  try {
+    isBookingTaskRunning = true;
+    sendLogToRenderer(`\n${'='.repeat(60)}`, 'info');
+    sendLogToRenderer(`🔔 [${moment().format('HH:mm:ss')}] ⏰ Cron job started - Running booking process...`, 'success');
+    sendLogToRenderer(`\n${'='.repeat(60)}`, 'info');
 
-//     const orders = await getBookingKMTC(1);
+    const orders = await getBookingKMTC(1);
 
-//     if (!orders || orders.length === 0) {
-//       console.log('No orders found for booking');
-//       return;
-//     }
+    if (!orders || orders.length === 0) {
+      sendLogToRenderer('❌ No orders found for booking', 'error');
+      return;
+    }
 
-//     const readyOrders = orders.filter(order => order.status === true);
+    const readyOrders = orders.filter(order => order.status === true);
 
-//     if (readyOrders.length === 0) {
-//       console.log('No orders ready for booking today');
-//       await sendWechatNotification("No orders ready for booking today");
-//       return;
-//     }
+    if (readyOrders.length === 0) {
+      sendLogToRenderer('📭 No orders ready for booking today', 'warn');
+      await sendWechatNotification("No orders ready for booking today");
+      return;
+    }
 
-//     console.log(`Found ${readyOrders.length} orders ready for booking\n`);
-//     let ebNo = '';
-//     for (const order of readyOrders) {
-//       ebNo += order.ebNo + ',';
-//     }
-//     ebNo = ebNo.slice(0, -1);
-//     await sendWechatNotification("Order KMTC ready to book: " + ebNo);
+    sendLogToRenderer(`✅ Found ${readyOrders.length} orders ready for booking`, 'success');
+    let ebNo = '';
+    for (const order of readyOrders) {
+      ebNo += order.ebNo + ',';
+    }
+    ebNo = ebNo.slice(0, -1);
+    await sendWechatNotification("Order KMTC ready to book: " + ebNo);
 
-//     const results = await Promise.all(readyOrders.map(async (order) => {
-//       try {
-//         console.log(`Processing order: ${order.ebNo}`);
+    const results = await Promise.all(readyOrders.map(async (order) => {
+      try {
+        sendLogToRenderer(`🚀 Processing order: ${order.ebNo}`, 'info');
 
-//         const orderDetail = await getOrderKMTC(order.ebNo);
+        const orderDetail = await getOrderKMTC(order.ebNo);
 
-//         if (!orderDetail || orderDetail.length === 0) {
-//           console.log(`Skipped ${order.ebNo}: No order detail`);
-//           return { success: false };
-//         }
+        if (!orderDetail || orderDetail.length === 0) {
+          sendLogToRenderer(`⚠️ Skipped ${order.ebNo}: No order detail`, 'warn');
+          return { success: false };
+        }
 
-//         const validation = isValidOrderForBooking(orderDetail[0]);
-//         if (!validation.valid) {
-//           console.log(`  Skipped ${order.ebNo}: ${validation.reason}`);
-//           return { success: false };
-//         }
+        const validation = isValidOrderForBooking(orderDetail[0]);
+        if (!validation.valid) {
+          sendLogToRenderer(`⚠️ Skipped ${order.ebNo}: ${validation.reason}`, 'warn');
+          return { success: false };
+        }
 
-//         await playAllActions(orderDetail[0]);
-//         console.log(`Booking completed: ${order.ebNo}`);
-//         return { success: true };
+        await playAllActions(orderDetail[0]);
+        sendLogToRenderer(`🎉 Booking completed: ${order.ebNo}`, 'success');
+        return { success: true };
 
-//       } catch (orderError) {
-//         console.error(`Error ${order.ebNo}: ${orderError.message}`);
-//         return { success: false };
-//       }
-//     }));
+      } catch (orderError) {
+        sendLogToRenderer(`❌ Error ${order.ebNo}: ${orderError.message}`, 'error');
+        return { success: false };
+      }
+    }));
 
-//     const successCount = results.filter(r => r.success).length;
-//     const failCount = results.filter(r => !r.success).length;
+    const successCount = results.filter(r => r.success).length;
+    const failCount = results.filter(r => !r.success).length;
 
-//     console.log(`\n${'='.repeat(60)}`);
-//     console.log(`Booking Summary: ${successCount} success, ${failCount} failed`);
-//     console.log(`${'='.repeat(60)}\n`);
+    sendLogToRenderer(`\n${'='.repeat(60)}`, 'info');
+    sendLogToRenderer(`📊 [${moment().format('HH:mm:ss')}] Booking Summary: ${successCount} success, ${failCount} failed`, 'info');
+    sendLogToRenderer('🏁 Cron job finished', 'success');
+    sendLogToRenderer(`\n${'='.repeat(60)}`, 'info');
 
-//   } catch (error) {
-//     console.error('Error in 8AM booking cron job:', error);
-//   } finally {
-//     isBookingTaskRunning = false;
-//   }
-// });
+  } catch (error) {
+    sendLogToRenderer(`💥 Error in booking cron job: ${error.message}`, 'error');
+  } finally {
+    isBookingTaskRunning = false;
+  }
+});
 // // 2 tiếng 1 lần
 // cron.schedule('0 */2 * * *', async () => {
 //   console.log("Start run submit si every 2 hours");
@@ -448,6 +458,7 @@ ipcMain.handle('send-mail-price', async (event, scheduleTime) => {
 ipcMain.handle('get-booking-kmtc', async (event, status) => {
   try {
     const orders = await getBookingKMTC(status);
+    console.log('orders:', orders);
     return orders;
   } catch (error) {
     console.error('Error getting booking KMTC:', error);

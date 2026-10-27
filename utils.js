@@ -102,7 +102,7 @@ async function searchBooking(window, blNo) {
     { type: 'html-click', selector: 'a.on' },
     { type: 'html-input', selector: '#kind', content: "02" },
     { type: 'html-input', selector: '#keyword', content: blNo },
-    { type: 'html-click', selector: 'a.button.blue.sh' },
+    { type: 'html-click', selector: 'button.blue.sh' },
     // { type: 'enter' },
   ];
   try {

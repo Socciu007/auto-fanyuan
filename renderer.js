@@ -367,7 +367,7 @@ async function renderSubmitSI() {
     const table = document.getElementById('submitSIList');
     table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">Loading data...</td></tr>';
     const orders = await window.electronAPI.getKmtcOrder();
-    console.log(orders);
+    // console.log(orders);
     if (!orders || orders?.length === 0) {
       table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No data</td></tr>';
       return;
@@ -520,7 +520,7 @@ async function searchEbNo() {
 
   try {
       const response = await fetch(`http://localhost:3001/vn/seaOrder/getLadingNub?ebNo=${ebNo}`);
-      console.log(response);
+      // console.log(response);
       if (!response.ok) throw new Error('API error');
 
       const results = await response.json();
@@ -535,7 +535,7 @@ async function searchEbNo() {
         id: item,
         text: item
       })));
-      console.log(data);
+      // console.log(data);
 
       if (data.length === 0) {
         const opt = document.createElement('option');
