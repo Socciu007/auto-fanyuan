@@ -1,0 +1,128 @@
+const assert = require('node:assert/strict');
+const { buildCimcManifestData, capitalizeFirst } = require('../../money/cimcData');
+
+const sampleEbData = {
+  blNo: 'KMTCSHA123456',
+  subNumber: 'SUB-001',
+  entrustNub: 'ENTRUST-9',
+  voyage: '  V.001W  ',
+  shipName: 'KMTC',
+  aimPortCode: 'CNSHA',
+  uploadCode: 'CNNGB',
+  loadCode: 'USLAX',
+  cabContacts: [
+    { master: 'CONSIGNEE CO', address: '10 Main St', phone: '+1 (555) 010-1234', country: 'US' },
+    { master: 'NOTIFY CO', address: '20 Main St', phone: '021-12345678', country: 'CN' },
+    { master: 'SHIPPER CO', address: '30 Main St', phone: 'Tel: 021-87654321', country: 'CN' },
+  ],
+  cdgoods: [
+    {
+      name: 'ELECTRONIC PARTS',
+      shantou: 'N/M',
+      amount: '100',
+      weight: '1500',
+      volume: '3.5',
+      unit: 'PKG',
+      cargoType: 'DG',
+      sign: '3',
+      exigencyName: 'John Doe',
+      exigencyPhone: '021-99998888',
+    },
+  ],
+  cdCon: [
+    { boxNub: 'TGHU1234567', sealNUb: 'SEAL001', cType: '2', amount: '100', weight: '1500', volume: '3.5' },
+    { boxNub: 'TGHU7654321', sealNUb: 'SEAL002', cType: '1', amount: '50', weight: '800', volume: '2' },
+  ],
+};
+
+(async () => {
+  // Case 1: capitalizeFirst viết hoa chữ cái đầu mỗi từ
+  {
+    assert.equal(capitalizeFirst('SOUTH AFRICA'), 'South Africa');
+    assert.equal(capitalizeFirst(''), '');
+    assert.equal(capitalizeFirst(undefined), undefined);
+  }
+
+  // Case 2: map thông tin chuyến đi + bỏ khoảng trắng voyage
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.blNumber, 'KMTCSHA123456');
+    assert.equal(data.shippingOrderNumber, 'ENTRUST-9');
+    assert.equal(data.voyage, 'V.001W');
+    assert.equal(data.shipName, 'KMTC');
+    assert.equal(data.paymentType, 'PPD');
+    assert.equal(data.payAtName, 'SHANGHAI,CHINA');
+    assert.equal(data.payAtCode, 'CNSHA');
+  }
+
+  // Case 3: mapping cảng giữ nguyên như luồng CIMC cũ
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.destPort, 'CNSHA');   // #DestName_Ship <- aimPortCode
+    assert.equal(data.podPort, 'CNNGB');    // #PODName_Ship  <- uploadCode
+  }
+
+  // Case 4: thứ tự 3 bên (shipper = index 2, consignee = 0, notify = 1)
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.parties.length, 3);
+    assert.deepEqual(data.parties.map((p) => p.role), ['Shipper', 'Consignee', 'Notifier']);
+    assert.equal(data.parties[0].name, 'SHIPPER CO');
+    assert.equal(data.parties[1].name, 'CONSIGNEE CO');
+    assert.equal(data.parties[2].name, 'NOTIFY CO');
+  }
+
+  // Case 5: số điện thoại chỉ giữ chữ số và dấu -
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.parties[0].phone, '021-87654321');
+    assert.equal(data.parties[1].phone, '1555010-1234');
+  }
+
+  // Case 6: quốc gia lấy từ countryMap và viết hoa chữ cái đầu
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.parties[0].country, 'China');
+    assert.equal(data.parties[1].country, 'United States');
+  }
+
+  // Case 7: box type map sang ký hiệu container
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.containers.length, 2);
+    assert.equal(data.containers[0].cType, '40HQ');
+    assert.equal(data.containers[1].cType, '40GP');
+    assert.equal(data.containers[0].boxNub, 'TGHU1234567');
+  }
+
+  // Case 8: giữ nguyên thông tin hàng nguy hiểm
+  {
+    const data = buildCimcManifestData(sampleEbData);
+    assert.equal(data.goods.length, 1);
+    assert.equal(data.goods[0].cargoType, 'DG');
+    assert.equal(data.goods[0].sign, '3');
+    assert.equal(data.goods[0].exigencyName, 'John Doe');
+    assert.equal(data.goods[0].exigencyPhone, '021-99998888');
+    assert.equal(data.goods[0].shantou, 'N/M');
+  }
+
+  // Case 9: đơn không có hàng / container thì trả mảng rỗng, không lỗi
+  {
+    const data = buildCimcManifestData({ blNo: 'X1' });
+    assert.deepEqual(data.goods, []);
+    assert.deepEqual(data.containers, []);
+    assert.equal(data.parties.length, 3);
+    assert.equal(data.parties[0].name, undefined);
+    assert.equal(data.parties[0].country, undefined);
+  }
+
+  // Case 10: ebData rỗng không làm vỡ hàm
+  {
+    const data = buildCimcManifestData(null);
+    assert.equal(data.blNumber, undefined);
+    assert.deepEqual(data.goods, []);
+    assert.deepEqual(data.containers, []);
+  }
+
+  console.log('All cimcData tests passed');
+})();

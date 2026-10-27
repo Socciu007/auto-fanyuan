@@ -432,7 +432,7 @@ ipcMain.handle('manifest', async (event, blNo) => {
 ipcMain.handle('cimc', async (event, blNo) => {
   console.log("cimc", blNo);
   try {
-    await goToCIMC(blNo);
+    await goToCIMC(blNo, sendLogToRenderer);
   } catch (error) {
     console.error('Error in cimc:', error);
   }

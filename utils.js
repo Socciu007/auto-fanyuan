@@ -172,16 +172,6 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
   });
 }
 
-function capitalizeFirst(str) {
-  if (!str) return str;
-  return str
-    .toLowerCase()
-    .split(' ')
-    .filter(Boolean)
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
 async function executeAction(action, delayTime, window = null) {
   switch (action.type) {
     case 'click':
@@ -982,6 +972,173 @@ async function executeAction(action, delayTime, window = null) {
       console.log('input-element-in-iframe-1', action.selector);
       await delay(delayTime);
       break;
+    // Gộp nhiều thao tác form vào 1 lần executeJavaScript
+    // ops: [{ op: 'input'|'select'|'click'|'wait', selector, content, within, minCount, timeout }]
+    case 'form-ops-in-iframe':
+      if (!window) {
+        throw new Error('WebWindow is not created');
+      }
+      const formOpsResult = await window.webContents.executeJavaScript(`
+        (async () => {
+          const ops = ${JSON.stringify(action.ops || [])};
+          const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+          const safeDoc = (iframe) => {
+            try {
+              return iframe.contentDocument || iframe.contentWindow?.document || null;
+            } catch (e) {
+              return null;
+            }
+          };
+          // gom main document + iframe cap 1 + iframe cap 2
+          const getAllDocs = () => {
+            const docs = [document];
+            const iframes1 = Array.from(document.getElementsByTagName('iframe'));
+            for (const f1 of iframes1) {
+              const d1 = safeDoc(f1);
+              if (d1) {
+                docs.push(d1);
+                const iframes2 = Array.from(d1.getElementsByTagName('iframe'));
+                for (const f2 of iframes2) {
+                  const d2 = safeDoc(f2);
+                  if (d2) docs.push(d2);
+                }
+              }
+            }
+            return docs;
+          };
+          const findEl = (selector, within) => {
+            if (within) {
+              for (const d of getAllDocs()) {
+                const scope = d.querySelector(within);
+                if (!scope) continue;
+                const el = scope.querySelector(selector);
+                if (el) return el;
+              }
+              return null;
+            }
+            for (const d of getAllDocs()) {
+              const el = d.querySelector(selector);
+              if (el) return el;
+            }
+            return null;
+          };
+          const findAll = (selector, within) => {
+            const out = [];
+            if (within) {
+              for (const d of getAllDocs()) {
+                const scope = d.querySelector(within);
+                if (!scope) continue;
+                out.push(...Array.from(scope.querySelectorAll(selector)));
+              }
+              return out;
+            }
+            for (const d of getAllDocs()) {
+              out.push(...Array.from(d.querySelectorAll(selector)));
+            }
+            return out;
+          };
+          // tra vei radio co value khop de tick dung phuong an
+          const resolveRadio = (el, want) => {
+            if (String(el.value) === want) return el;
+            const scope = el.form || el.ownerDocument;
+            const group = Array.from(scope.querySelectorAll('input[type="radio"]'))
+              .filter(r => r.name === el.name);
+            return group.find(r => String(r.value) === want) || el;
+          };
+          const results = [];
+          for (const op of ops) {
+            const selector = op.selector;
+            try {
+              if (op.op === 'wait') {
+                const timeout = op.timeout || 8000;
+                const minCount = op.minCount || 1;
+                const deadline = Date.now() + timeout;
+                let count = 0;
+                while (Date.now() < deadline) {
+                  count = findAll(selector, op.within).length;
+                  if (count >= minCount) break;
+                  await sleep(150);
+                }
+                results.push({ op: 'wait', selector, ok: count >= minCount, actual: count });
+                continue;
+              }
+
+              const el = findEl(selector, op.within);
+              if (!el) {
+                results.push({ op: op.op, selector, ok: false, error: 'not-found' });
+                continue;
+              }
+              el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+              const value = (op.content === undefined || op.content === null) ? '' : String(op.content);
+
+              if (op.op === 'input') {
+                let actual = '';
+                if (el.type === 'radio') {
+                  const target = resolveRadio(el, value);
+                  target.checked = true;
+                  target.dispatchEvent(new Event('input', { bubbles: true }));
+                  target.dispatchEvent(new Event('change', { bubbles: true }));
+                  actual = String(target.checked);
+                } else if (el.type === 'checkbox') {
+                  el.checked = !(value === '0' || value === 'false' || value === '');
+                  el.dispatchEvent(new Event('input', { bubbles: true }));
+                  el.dispatchEvent(new Event('change', { bubbles: true }));
+                  actual = String(el.checked);
+                } else {
+                  el.value = value;
+                  el.dispatchEvent(new Event('input', { bubbles: true }));
+                  el.dispatchEvent(new Event('blur', { bubbles: true }));
+                  el.dispatchEvent(new Event('change', { bubbles: true }));
+                  el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true }));
+                  actual = String(el.value === undefined || el.value === null ? '' : el.value);
+                }
+                results.push({
+                  op: 'input', selector, ok: true, actual,
+                  matched: actual.trim().toLowerCase() === value.trim().toLowerCase()
+                });
+              } else if (op.op === 'select') {
+                el.value = value;
+                // neu gan value khong dung (option value khac text) thi tim theo text
+                if (el.value !== value && el.options) {
+                  const target = value.trim().toLowerCase();
+                  const opt = Array.from(el.options).find(o =>
+                    (o.textContent || '').trim().toLowerCase() === target ||
+                    (o.value || '').trim().toLowerCase() === target
+                  );
+                  if (opt) el.value = opt.value;
+                }
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                // phan tu khong phai select van can blur de framework nhan gia tri
+                if (el.tagName !== 'SELECT') {
+                  el.dispatchEvent(new Event('blur', { bubbles: true }));
+                }
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                const actual = String(el.value === undefined || el.value === null ? '' : el.value);
+                results.push({
+                  op: 'select', selector, ok: true, actual,
+                  matched: actual.trim().toLowerCase() === value.trim().toLowerCase()
+                });
+              } else if (op.op === 'click') {
+                el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
+                el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
+                el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                results.push({ op: 'click', selector, ok: true });
+              } else {
+                results.push({ op: op.op, selector, ok: false, error: 'unknown-op' });
+              }
+            } catch (err) {
+              results.push({
+                op: op.op, selector, ok: false,
+                error: String(err && err.message ? err.message : err)
+              });
+            }
+          }
+          return { ok: results.every(r => r.ok), results };
+        })();
+      `);
+      console.log('form-ops-in-iframe', (action.ops || []).length, 'ops');
+      await delay(delayTime);
+      return formOpsResult;
     case 'click-element-in-iframe-and-select-option':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1122,7 +1279,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const lookupResult = await window.webContents.executeJavaScript(`
         (async () => {
           const delay = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -1197,28 +1354,37 @@ async function executeAction(action, delayTime, window = null) {
                 })
               );
             });
-            await delay(3000);
+            await delay(200);
 
-            // 4) tìm options list - ưu tiên cùng doc với input trước
+            // 4) tìm options list - poll chờ grid render thay vì delay cố định
             const selector2 = ${JSON.stringify(action.selector2)};
             const needle = (${JSON.stringify((action.content1 || "").trim())}).toUpperCase();
             console.log('needle............: ', needle);
             let option = null;
-            console.log('inputDoc............: ', inputDoc);
-            // ưu tiên tìm trong doc chứa input
-            if (inputDoc) {
-              const local = Array.from(inputDoc.querySelectorAll(selector2));
-              option = local.find(x => (x.textContent || '').trim().toUpperCase().includes(needle)) || null;
-            }
-
-            // fallback: tìm mọi doc (khi dropdown render ở top doc)
-            if (!option) {
-              const { els } = await findAll(selector2);
-              console.log('els............: ', els[0].textContent);
-              if (els) {
-                option = Array.from(els).find(x => (x.textContent).trim().toUpperCase().includes(needle)) || els[0];
+            let fallback = null;
+            const deadline = Date.now() + 8000;
+            while (Date.now() < deadline) {
+              let candidates = [];
+              // ưu tiên tìm trong doc chứa input
+              if (inputDoc) {
+                candidates = Array.from(inputDoc.querySelectorAll(selector2));
               }
+              // fallback: tìm mọi doc (khi dropdown render ở top doc)
+              if (!candidates.length) {
+                const { els } = await findAll(selector2);
+                if (els && els.length) candidates = Array.from(els);
+              }
+              if (candidates.length) {
+                const matched = candidates.find(x => (x.textContent || '').trim().toUpperCase().includes(needle));
+                if (matched) {
+                  option = matched;
+                  break;
+                }
+                if (!fallback) fallback = candidates[0];
+              }
+              await delay(150);
             }
+            if (!option) option = fallback;
 
             if (!option) {
               console.error('Option not found:', selector2, needle);
@@ -1251,7 +1417,7 @@ async function executeAction(action, delayTime, window = null) {
 
       console.log('click-element-in-iframe-and-select-option-2', action.selector);
       await delay(delayTime);
-      break;
+      return lookupResult;
     case 'click-element-in-iframe-and-select-option-3':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -2704,5 +2870,4 @@ module.exports = {
   waitForLoadingToDisappear,
   splitShipCode,
   decodeCaptcha,
-  capitalizeFirst
 }
