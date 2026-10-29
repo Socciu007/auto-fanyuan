@@ -518,7 +518,6 @@ async function loginCIMC(window, log) {
     return false;
   }
   console.log('captchaCode', captchaCode?.pic_str);
-  // thong tin dang nhap lay tu .env (CIMC_ACCOUNT / CIMC_PASSWORD)
   const cimcAccount = process.env.CIMC_ACCOUNT || 'FANYUAN2023';
   const cimcPassword = process.env.CIMC_PASSWORD || 'SHfy2023*';
   if (!cimcAccount || !cimcPassword) {

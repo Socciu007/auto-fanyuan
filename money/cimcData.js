@@ -19,11 +19,11 @@ function capitalizeFirst(str) {
 function buildCimcManifestData(ebData) {
   const mapCountry = (code) => capitalizeFirst(countryMap[code]) || code;
   const cleanPhone = (phone) => phone?.replace(/[^0-9-]/g, '');
-  const contact = (index) => ebData?.cabContacts?.[index] || {};
+  const contact = (type) => ebData?.cabContacts?.find((c) => c.type === type) || {};
 
-  const shipper = contact(2);
-  const consignee = contact(0);
-  const notify = contact(1);
+  const shipper = contact(false);
+  const consignee = contact(true);
+  const notify = contact(2);
 
   return {
     blNumber: ebData?.blNo || ebData?.subNumber,
