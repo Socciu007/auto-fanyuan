@@ -266,21 +266,21 @@ async function goToManifest(blNo) {
       return;
     }
     const manifestData = {
-      "shipper": ebData?.cabContacts?.[2]?.master,
-      "shipperAddress": ebData?.cabContacts?.[2]?.address,
-      "country": countryMap[ebData?.cabContacts?.[2]?.country] || ebData?.cabContacts?.[2]?.country, // 所在国家
-      "phone": ebData?.cabContacts?.[2]?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
-      "consignee": ebData?.cabContacts?.[0]?.master, // 收货人名称
-      "consigneeAddress": ebData?.cabContacts?.[0]?.address, // 收货人地址
-      "consigneeCountry": countryMap[ebData?.cabContacts?.[0]?.country] || ebData?.cabContacts?.[0]?.country, // 收货人国家
-      "consigneePhone": ebData?.cabContacts?.[0]?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
+      "shipper": ebData?.cabContacts?.find((c) => c.type === false)?.master,
+      "shipperAddress": ebData?.cabContacts?.find((c) => c.type === false)?.address,
+      "country": countryMap[ebData?.cabContacts?.find((c) => c.type === false)?.country] || ebData?.cabContacts?.find((c) => c.type === false)?.country, // 所在国家
+      "phone": ebData?.cabContacts?.find((c) => c.type === false)?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
+      "consignee": ebData?.cabContacts?.find((c) => c.type === true)?.master, // 收货人名称
+      "consigneeAddress": ebData?.cabContacts?.find((c) => c.type === true)?.address, // 收货人地址
+      "consigneeCountry": countryMap[ebData?.cabContacts?.find((c) => c.type === true)?.country] || ebData?.cabContacts?.find((c) => c.type === true)?.country, // 收货人国家
+      "consigneePhone": ebData?.cabContacts?.find((c) => c.type === true)?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
       "shipName": ebData?.shipName, // 船公司
       "blNumber": ebData?.blNo || ebData?.subNumber, // 提单号
       "shippingOrderNumber": ebData?.entrustNub || ebData?.entrustNub, // 委托编号
-      "notifyName": ebData?.cabContacts?.[1]?.master, // 通知人名称
-      "notifyAddress": ebData?.cabContacts?.[1]?.address, // 通知人地址
-      "notifyCountry": countryMap[ebData?.cabContacts?.[1]?.country] || ebData?.cabContacts?.[1]?.country, // 通知人国家
-      "notifyPhone": ebData?.cabContacts?.[1]?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
+      "notifyName": ebData?.cabContacts?.find((c) => c.type === 2)?.master, // 通知人名称
+      "notifyAddress": ebData?.cabContacts?.find((c) => c.type === 2)?.address, // 通知人地址
+      "notifyCountry": countryMap[ebData?.cabContacts?.find((c) => c.type === 2)?.country] || ebData?.cabContacts?.find((c) => c.type === false)?.country, // 通知人国家
+      "notifyPhone": ebData?.cabContacts?.find((c) => c.type === 2)?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
       "voyage": ebData?.voyage?.trim(), // 航次,
       "dischargePort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 卸货港
       "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
