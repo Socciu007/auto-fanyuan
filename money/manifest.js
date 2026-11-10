@@ -15,6 +15,8 @@ const {
   fillGoods,
   fillContainers,
 } = require('./cimcForm');
+const { buildSinotransManifestData } = require('./sinotransData');
+const sinotransForm = require('./sinotransForm');
 
 /**
  * Load file .env.
@@ -61,6 +63,34 @@ async function postManifestCallback({ blNo, ebData, log }) {
     log?.(`Manifest saved but callback failed - ${error.message}`, 'error');
     return false;
   }
+}
+
+/**
+ * Tạo hàm chạy từng bước của luồng manifest, gom lỗi để báo cáo.
+ * Dùng chung cho cả 2 luồng (CIMC + Sinotrans).
+ * Kết quả trả về: { ok, failures, ...kết quả riêng của bước }.
+ */
+function createStepRunner(report, log, prefix) {
+  return async function runStep(name, fn) {
+    try {
+      const result = await fn();
+      const ok = result === false ? false : result?.ok !== false;
+      const failures = result?.failures || [];
+      report.steps.push({ name, ok, failures });
+      if (ok) {
+        console.log(`${prefix} step ${name}: OK`);
+      } else {
+        console.error(`${prefix} step ${name}: FAIL`, failures);
+        log?.(`${prefix}: ${name} failed - ${failures.join(', ') || 'unknown error'}`, 'error');
+      }
+      return result && typeof result === 'object' ? { ...result, ok, failures } : { ok, failures };
+    } catch (error) {
+      console.error(`${prefix} step ${name}: ERROR`, error);
+      report.steps.push({ name, ok: false, failures: [error.message] });
+      log?.(`${prefix}: ${name} failed - ${error.message}`, 'error');
+      return { ok: false, failures: [error.message] };
+    }
+  };
 }
 
 /**
@@ -227,6 +257,7 @@ async function loginAgency(window, log) {
     await executeAction(action, 1000, window);
   }
   console.log('Login website agency successfully');
+  return true;
 }
 
 function extractPhoneNumber(text) {
@@ -234,9 +265,14 @@ function extractPhoneNumber(text) {
   return match ? match[1].trim() : null
 }
 
-async function goToManifest(blNo) {
+/**
+ * Luồng manifest của Sinotrans.
+ * - Dữ liệu: money/sinotransData.js (hàm thuần tuý)
+ * - Thao tác form: money/sinotransForm.js (mỗi phần một hàm)
+ */
+async function goToManifest(blNo, log) {
   let isWindowClose = false;
-  let window = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1200,
     height: 800,
     webPreferences: {
@@ -246,7 +282,7 @@ async function goToManifest(blNo) {
     },
   });
   const url = "https://e-sinotrans.sinotrans.com/loginservices2/";
-  window.loadURL(url)
+  window.loadURL(url);
 
   window.on('closed', () => {
     isWindowClose = true;
@@ -254,241 +290,72 @@ async function goToManifest(blNo) {
   });
 
   const ebData = await getOrderInfo(blNo);
-  console.log('ebData', ebData);
-  // return;
   if (!ebData) {
-    console.log("ebData not found");
+    console.log('ebData not found');
+    log?.('Sinotrans: order information not found', 'error');
     window.close();
     return;
   }
+
+  const report = { blNo, steps: [] };
+  const runStep = createStepRunner(report, log, 'Sinotrans');
+
   try {
     if (isWindowClose) {
       return;
     }
-    const manifestData = {
-      "shipper": ebData?.cabContacts?.find((c) => c.type === false)?.master,
-      "shipperAddress": ebData?.cabContacts?.find((c) => c.type === false)?.address,
-      "country": countryMap[ebData?.cabContacts?.find((c) => c.type === false)?.country] || ebData?.cabContacts?.find((c) => c.type === false)?.country, // 所在国家
-      "phone": ebData?.cabContacts?.find((c) => c.type === false)?.phone?.replace(/[^0-9-]/g, ''), // 联系人电话
-      "consignee": ebData?.cabContacts?.find((c) => c.type === true)?.master, // 收货人名称
-      "consigneeAddress": ebData?.cabContacts?.find((c) => c.type === true)?.address, // 收货人地址
-      "consigneeCountry": countryMap[ebData?.cabContacts?.find((c) => c.type === true)?.country] || ebData?.cabContacts?.find((c) => c.type === true)?.country, // 收货人国家
-      "consigneePhone": ebData?.cabContacts?.find((c) => c.type === true)?.phone?.replace(/[^0-9-]/g, ''), // 收货人电话
-      "shipName": ebData?.shipName, // 船公司
-      "blNumber": ebData?.blNo || ebData?.subNumber, // 提单号
-      "shippingOrderNumber": ebData?.entrustNub || ebData?.entrustNub, // 委托编号
-      "notifyName": ebData?.cabContacts?.find((c) => c.type === 2)?.master, // 通知人名称
-      "notifyAddress": ebData?.cabContacts?.find((c) => c.type === 2)?.address, // 通知人地址
-      "notifyCountry": countryMap[ebData?.cabContacts?.find((c) => c.type === 2)?.country] || ebData?.cabContacts?.find((c) => c.type === false)?.country, // 通知人国家
-      "notifyPhone": ebData?.cabContacts?.find((c) => c.type === 2)?.phone?.replace(/[^0-9-]/g, ''), // 通知人电话
-      "voyage": ebData?.voyage?.trim(), // 航次,
-      "dischargePort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 卸货港
-      "transferPort": ebData?.aimPortData?.code || ebData?.aimPortData?.nameEn, // 中转港
-      "uploadPort": ebData?.uploadPortData?.code || ebData?.uploadPortData?.nameEn, // 装货港
-      "cdgoods": ebData?.cdgoods?.map((goods) => ({
-        "name": goods?.name, // 货物名称
-        "shantou": goods?.shantou, // 唛头
-        "amount": goods?.amount, // 数量
-        "weight": goods?.weight, // 重量
-        "volume": goods?.volume, // 体积
-        "unit": goods?.unit, // 单位
-      })),
-      "cdCon": ebData?.cdCon?.map((container) => ({
-        "boxNub": container?.boxNub, // 箱号
-        "sealNUb": container?.sealNUb, // 封号
-        "cType": containerTypeMap[container?.cType] || null, // 箱型
-        "amount": container?.amount, // 数量
-        "weight": container?.weight, // 重量
-        "volume": container?.volume, // 体积
-      }))
-    }
+    const manifestData = buildSinotransManifestData(ebData);
+
+    // Login đại lý
     await delay(2500);
-
-    await loginAgency(window);
-    await delay(3000);
-    const actions = [
-      { type: 'html-click-3', selector: 'i.el-dialog__close.el-icon.el-icon-close', index: 1 },
-      { type: 'html-click-2', selector: 'span.aside-title', text: '舱单管理' },
-      { type: 'html-click-2', selector: 'span.aside-title1', text: '舱单查询' },
-    ];
-    for (const action of actions) {
-      await executeAction(action, 1000, window);
-    }
-    await delay(3000);
-
-    const actions2 = [
-      { type: 'input-element-in-iframe', selector: '#EMTK_BL_NO', content: blNo },
-      { type: 'click-in-iframe', selector: '#ext-gen115' },
-    ]
-    for (const action of actions2) {
-      await executeAction(action, 1000, window);
-    }
-    await delay(1000);
-    const checkSuccess = await executeAction({ type: 'search-element-in-iframe', selector: '.x-grid3-cell-inner.x-grid3-col-1', text: blNo }, 1000, window);
-    if (checkSuccess) {
-      alert('Manifest already exists');
+    const login = await runStep('login', () => loginAgency(window, log));
+    if (!login?.ok) {
+      log?.('Sinotrans: login failed', 'error');
       window.close();
       return;
     }
+    await delay(3000);
 
-    const actionCreateNewManifest = [
-      { type: 'click-in-iframe', selector: '#ext-gen123' },
-    ]
-    for (const action of actionCreateNewManifest) {
-      await executeAction(action, 500, window);
+    // Mở màn hình 舱单查询 và tìm manifest theo số bill
+    await runStep('navigate', () => sinotransForm.openManifestQuery(window));
+    const search = await runStep('search', () => sinotransForm.searchManifestByBlNo(window, blNo));
+    if (search?.exists) {
+      log?.('Sinotrans: the manifest already exists for this bill', 'warn');
+      window.close();
+      return;
+    }
+    await runStep('create', () => sinotransForm.openNewManifestForm(window));
+
+    // Điền thông tin manifest
+    await runStep('header', () => sinotransForm.fillHeader(window, manifestData));
+    await runStep('parties', () => sinotransForm.fillParties(window, manifestData));
+    await runStep('vessel', () => sinotransForm.fillVessel(window, manifestData));
+    await runStep('ports', () => sinotransForm.fillPorts(window, manifestData));
+    await runStep('goods', () => sinotransForm.fillGoods(window, manifestData));
+    await runStep('containers', () => sinotransForm.fillContainers(window, manifestData));
+
+    // Lưu manifest và chờ popup xác nhận
+    await runStep('submit', () => sinotransForm.submitManifest(window));
+    installManifestSaveHandler({ blNo, ebData, log });
+    const saved = await sinotransForm.waitForSaveDialog(window, { timeout: 60000 });
+    if (saved.ok) {
+      await postManifestCallback({ blNo, ebData, log });
+    } else {
+      log?.('Sinotrans: no save confirmation was detected, please check the form', 'error');
     }
 
-    // Info number shipping order
-    const inputBlNoActions = [
-      { type: 'input-element-in-iframe', selector: '#emmfConsignNo', content: manifestData?.shippingOrderNumber || manifestData?.blNumber },
-      { type: 'input-element-in-iframe', selector: '#emmfBlNoPre', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.shipCode },
-      { type: 'input-element-in-iframe', selector: '#emmfBlNoLast', content: splitShipCode(manifestData?.blNumber, shipNameMap)?.containerNo },
-    ]
-    for (const action of inputBlNoActions) {
-      await executeAction(action, 500, window);
+    const failedSteps = report.steps.filter((step) => !step.ok);
+    if (failedSteps.length) {
+      log?.(
+        `Sinotrans: the manifest was filled but ${failedSteps.length} step(s) failed (${failedSteps.map((step) => step.name).join(', ')})`,
+        'error'
+      );
+    } else {
+      console.log('Go to manifest successfully');
     }
-    await delay(1000);
-
-    // Info shipper
-    const shipperInfoActions = [
-      { type: 'input-element-in-iframe', selector: '#shipperEmcuName', content: manifestData?.shipper },
-      { type: 'input-element-in-iframe', selector: '#shipperEmcuAddress', content: manifestData?.shipperAddress },
-      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label"]', content: manifestData?.country },
-      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '发货人信息', content: manifestData?.phone },
-    ]
-    for (const action of shipperInfoActions) {
-      await executeAction(action, 1000, window);
-    }
-
-    // Info consignee
-    const consigneeInfoActions = [
-      { type: 'input-element-in-iframe', selector: '#consigneeEmcuName', content: manifestData?.consignee },
-      { type: 'input-element-in-iframe', selector: '#consigneeEmcuAddress', content: manifestData?.consigneeAddress },
-      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_consignee"]', content: manifestData?.consigneeCountry },
-      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '收货人信息', content: manifestData?.consigneePhone },
-    ]
-    for (const action of consigneeInfoActions) {
-      await executeAction(action, 1000, window);
-    }
-
-    // Info notify
-    const notifyInfoActions = [
-      { type: 'input-element-in-iframe', selector: '#notifyemcuName', content: manifestData?.notifyName },
-      { type: 'input-element-in-iframe', selector: '#notifyEmcuAddress', content: manifestData?.notifyAddress },
-      { type: 'input-element-in-iframe', selector: 'input[name="Contact.emcuCountryCode_label_notify"]', content: manifestData?.notifyCountry },
-      { type: 'find-element-and-input-in-iframe', selector: 'input[name="Contact.emcuContactTele"]', text: '通知人信息', content: manifestData?.notifyPhone },
-    ]
-    for (const action of notifyInfoActions) {
-      await executeAction(action, 1000, window);
-    }
-
-    // Info vessel, voyage
-    const VesselInfoActions1 = [
-      { type: 'click-element-in-iframe-and-select-option', selector: '#voyage_img', content: manifestData?.voyage, content1: manifestData?.shipName },
-    ]
-    for (const action of VesselInfoActions1) {
-      await executeAction(action, 1000, window);
-    }
-
-    // const VesselInfoActions2 = [
-    //   { type: 'dblclick-in-iframe', selector: '#ext-gen811 [class="x-grid3-cell-inner x-grid3-col-1"]', text: manifestData.shipName },
-    //   { type: 'click-in-iframe', selector: '.x-btn-text', text: '选择' },
-    // ]
-    // for (const action of VesselInfoActions2) {
-    //   await executeAction(action, 1000, window);
-    // }
-
-    // Info port
-    const portInfoActions = [
-      { type: 'input-element-in-iframe', selector: 'input[name="TransferPortName"]', content: manifestData.transferPort },
-      { type: 'input-element-in-iframe', selector: 'input[name="DischargePortName"]', content: manifestData.transferPort },
-      { type: 'input-element-in-iframe', selector: 'input[name="DestinalPortName"]', content: manifestData.uploadPort },
-    ]
-    for (const action of portInfoActions) {
-      await executeAction(action, 1000, window);
-    }
-
-    // Info goods
-    const cargoInfoActions = [
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: manifestData.cdgoods[0].shantou },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: manifestData.cdgoods[0].name },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: manifestData.cdgoods[0].amount },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: manifestData.cdgoods[0].weight },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: manifestData.cdgoods[0].volume },
-      { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: manifestData.cdgoods[0].unit },
-      // { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaPkgs1Description"]', content: manifestData.cdgoods[0].unit },
-    ]
-    for (const action of cargoInfoActions) {
-      await executeAction(action, 500, window);
-    }
-
-    // Info container
-    for (let i = 0; i < manifestData.cdCon.length; i++) {
-      let containerInfoActions = [
-        { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].boxNub },
-        { type: 'click-in-iframe', selector: '#ext-gen985' },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].sealNUb },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].cType },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].amount },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].weight },
-        { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`, content: manifestData.cdCon[i].volume },
-      ]
-      for (const action of containerInfoActions) {
-        await executeAction(action, 500, window);
-      }
-      await delay(1000);
-    }
-
-    // Submit manifest
-    await executeAction({ type: 'click-in-iframe', selector: '#firstDiv > table > tbody > tr:nth-child(6) > td > table > tbody > tr:nth-child(2) > td:nth-child(1) > input[type=radio]' }, 500, window);
-    await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
-    // Bắt dialog "保存成功" để bắn callback API
-    installManifestSaveHandler({ blNo, ebData });
-    const notiSaveSuccess = await window.webContents.executeJavaScript(`
-      new Promise(async (resolve) => {
-        const waitFor = (
-          selector,
-          root = document,
-          timeout = 10000
-        ) => {
-          return new Promise((resolve, reject) => {
-            const start = Date.now();
-            const timer = setInterval(() => {
-              const el = root.querySelector(selector);
-              if (el) {
-                clearInterval(timer);
-                resolve(el);
-              } else if (Date.now() - start > timeout) {
-                clearInterval(timer);
-                reject(new Error('Timeout'));
-              }
-            }, 200);
-          });
-        }
-        try {
-          const doc = document.querySelector('body > div > div > section > section > main > div.frame-common-page > div > iframe:nth-child(2)')
-          const docSub = doc.contentDocument || doc.contentWindow.document;
-          if (!docSub) resolve(false);
-          const el = await waitFor('.x-window.x-window-plain.x-window-dlg', docSub);
-          console.log('el: ', el);
-          if (!el) resolve(false);
-          resolve(true);
-        } catch (error) {
-          console.error('Error in notiSaveSuccess:', error);
-          resolve(false);
-        }
-      });
-    `);
-    if (notiSaveSuccess) {
-      await postManifestCallback({ blNo, ebData });
-    }
-    console.log('Go to manifest successfully');
-    isWindowClose = true;
-    // await window.close();
   } catch (error) {
     console.error('Error going to manifest:', error);
-    // window.close();
+    log?.(`Sinotrans: error - ${error.message}`, 'error');
   }
 }
 
@@ -810,25 +677,7 @@ async function goToCIMC(blNo, log) {
 
   const report = { blNo, steps: [] };
   // chạy từng bước, lỗi của bước này không chặn các bước sau
-  const runStep = async (name, fn) => {
-    try {
-      const result = await fn();
-      const ok = result?.ok !== false;
-      report.steps.push({ name, ok, failures: result?.failures || [] });
-      if (ok) {
-        console.log(`CIMC step ${name}: OK`);
-      } else {
-        console.error(`CIMC step ${name}: FAIL`, result?.failures || []);
-        log?.(`CIMC: ${name} failed - ${(result?.failures || []).join(', ') || 'unknown error'}`, 'error');
-      }
-      return ok;
-    } catch (error) {
-      console.error(`CIMC step ${name}: ERROR`, error);
-      report.steps.push({ name, ok: false, failures: [error.message] });
-      log?.(`CIMC: ${name} failed - ${error.message}`, 'error');
-      return false;
-    }
-  };
+  const runStep = createStepRunner(report, log, 'CIMC');
 
   try {
     if (isWindowClose) return;

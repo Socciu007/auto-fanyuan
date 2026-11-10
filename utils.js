@@ -581,7 +581,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const htmlClick3Result = await window.webContents.executeJavaScript(`
           new Promise((resolve) => {
             try {
               const elements = document.querySelectorAll('${action.selector}');
@@ -608,7 +608,7 @@ async function executeAction(action, delayTime, window = null) {
           })
         `);
       await delay(delayTime);
-      break;
+      return htmlClick3Result;
     // get attribute
     case 'get-attribute':
       if (!window) {
@@ -808,7 +808,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const inputInIframeResult = await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -887,7 +887,7 @@ async function executeAction(action, delayTime, window = null) {
         `);
       console.log('input-element-in-iframe', action.selector);
       await delay(delayTime);
-      break;
+      return inputInIframeResult;
     case 'input-element-in-iframe-1':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1143,7 +1143,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const selectOptionResult = await window.webContents.executeJavaScript(`
         new Promise(async (resolve) => {
           async function delay(ms) {
             return new Promise(resolve => setTimeout(resolve, ms));
@@ -1274,7 +1274,7 @@ async function executeAction(action, delayTime, window = null) {
       `);
       console.log('click-element-in-iframe-and-select-option', action.selector);
       await delay(delayTime);
-      break;
+      return selectOptionResult;
     case 'click-element-in-iframe-and-select-option-2':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1572,7 +1572,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const clickInIframeResult = await window.webContents.executeJavaScript(`
           new Promise(async (resolve) => {
             function findElementInIframe(iframe, selector) {
               try {
@@ -1677,7 +1677,7 @@ async function executeAction(action, delayTime, window = null) {
         `);
       console.log('click-in-iframe', action.selector);
       await delay(delayTime);
-      break;
+      return clickInIframeResult;
     case 'add-class-in-iframe':
       if (!window) {
         throw new Error('WebWindow is not created');
@@ -1869,7 +1869,7 @@ async function executeAction(action, delayTime, window = null) {
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const findAndInputResult = await window.webContents.executeJavaScript(`
         new Promise(async (resolve) => {
           function findElementInIframe(iframe, selector, text) {
             try {
@@ -1967,12 +1967,12 @@ async function executeAction(action, delayTime, window = null) {
       `);
       console.log('find-element-and-input-in-iframe', action.selector);
       await delay(delayTime);
-      break;
+      return findAndInputResult;
     case 'find-element-same-level-and-input-in-iframe':
       if (!window) {
         throw new Error('WebWindow is not created');
       }
-      await window.webContents.executeJavaScript(`
+      const findSameLevelResult = await window.webContents.executeJavaScript(`
         new Promise(async (resolve) => {
           function findElementInIframe(iframe, selector, selector2, text) {
             try {
@@ -2071,7 +2071,7 @@ async function executeAction(action, delayTime, window = null) {
       `);
       console.log('find-element-same-level-and-input-in-iframe', action.selector);
       await delay(delayTime);
-      break;
+      return findSameLevelResult;
     case 'search-tag-same-level':
       if (!window) {
         throw new Error('WebWindow is not created');

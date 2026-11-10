@@ -423,7 +423,7 @@ ipcMain.handle('submit-si', async (event, blNo) => {
 ipcMain.handle('manifest', async (event, blNo) => {
   console.log("manifest", blNo);
   try {
-    await goToManifest(blNo)
+    await goToManifest(blNo, sendLogToRenderer);
   } catch (error) {
     console.error('Error in manifest:', error);
   }
