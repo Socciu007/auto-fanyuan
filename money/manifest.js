@@ -228,12 +228,6 @@ async function watchCimcSaveSuccess(childWindow, { blNo, ebData, log, timeout = 
 }
 
 async function loginAgency(window, log) {
-  // const isLogin = await checkLogin(window);
-  // if (isLogin) {
-  //     console.log('Already logged in');
-  //     return;
-  // }
-  // thong tin dang nhap lay tu .env (AGENCY_ID / AGENCY_PASSWORD)
   const agencyId = process.env.AGENCY_ID || 'SHCD_泛远操作';
   const agencyPassword = process.env.AGENCY_PASSWORD || 'Di2qSo&#';
   if (!agencyId || !agencyPassword) {
@@ -336,6 +330,7 @@ async function goToManifest(blNo, log) {
 
     // Lưu manifest và chờ popup xác nhận
     await runStep('submit', () => sinotransForm.submitManifest(window));
+    await executeAction({ type: 'click-in-iframe', selector: '#shippingManifestBtn_save' }, 1000, window);
     installManifestSaveHandler({ blNo, ebData, log });
     const saved = await sinotransForm.waitForSaveDialog(window, { timeout: 60000 });
     if (saved.ok) {

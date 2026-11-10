@@ -167,6 +167,13 @@ async function submitManifest(window) {
   ], 500);
 }
 
+// Click save button
+async function clickSaveButton(window) {
+  return runActions(window, [
+    { type: 'click-in-iframe', selector: '#shippingManifestBtn_save' },
+  ], 1000);
+}
+
 /**
  * Chờ popup lưu của Sinotrans hiện ra (popup ExtJS trong iframe form).
  * Dùng đúng đường dẫn DOM đang hoạt động, chỉ đổi cách chờ + thời gian chờ.
