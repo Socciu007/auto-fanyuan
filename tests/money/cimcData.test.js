@@ -11,9 +11,9 @@ const sampleEbData = {
   uploadCode: 'CNNGB',
   loadCode: 'USLAX',
   cabContacts: [
-    { master: 'CONSIGNEE CO', address: '10 Main St', phone: '+1 (555) 010-1234', country: 'US' },
-    { master: 'NOTIFY CO', address: '20 Main St', phone: '021-12345678', country: 'CN' },
-    { master: 'SHIPPER CO', address: '30 Main St', phone: 'Tel: 021-87654321', country: 'CN' },
+    { type: true, master: 'CONSIGNEE CO', address: '10 Main St', phone: '+1 (555) 010-1234', country: 'US' },
+    { type: 2, master: 'NOTIFY CO', address: '20 Main St', phone: '021-12345678', country: 'CN' },
+    { type: false, master: 'SHIPPER CO', address: '30 Main St', phone: 'Tel: 021-87654321', country: 'CN' },
   ],
   cdgoods: [
     {
@@ -62,7 +62,7 @@ const sampleEbData = {
     assert.equal(data.podPort, 'CNNGB');    // #PODName_Ship  <- uploadCode
   }
 
-  // Case 4: thứ tự 3 bên (shipper = index 2, consignee = 0, notify = 1)
+  // Case 4: thứ tự 3 bên (shipper = type false, consignee = type true, notify = type 2)
   {
     const data = buildCimcManifestData(sampleEbData);
     assert.equal(data.parties.length, 3);
