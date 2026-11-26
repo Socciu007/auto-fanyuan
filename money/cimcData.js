@@ -75,6 +75,7 @@ function buildCimcManifestData(ebData) {
       boxNub: container?.boxNub,
       sealNUb: container?.sealNUb,
       cType: containerTypeMap[container?.cType] || null,
+      containerMark: toContainerMark(container?.containerMark),
       amount: container?.amount,
       weight: container?.weight,
       volume: container?.volume,
@@ -83,22 +84,40 @@ function buildCimcManifestData(ebData) {
 }
 
 /**
- * Gom các container có cùng loại (cType) vào 1 nhóm.
+ * containerMark = true -> LCL (拼箱), ngược lại -> FCL (整箱).
+ * Form CIMC dùng đúng giá trị "True"/"False" cho ô LC.
+ */
+function toContainerMark(value) {
+  return value === true;
+}
+
+/**
+ * Gom các container có cùng loại (cType) và cùng containerMark vào 1 nhóm.
  * Mỗi nhóm tương ứng 1 dòng tổng hợp "required container":
- * loại container + số lượng = số container của nhóm đó.
+ * loại container + số lượng = số container của nhóm đó + LC của nhóm.
  * Thứ tự nhóm giữ theo thứ tự xuất hiện của container trong đơn.
  */
 function groupContainersByType(containers) {
   const groups = [];
-  const indexByType = new Map();
+  const indexByKey = new Map();
 
   for (const container of containers || []) {
     const type = container?.cType ?? '';
-    if (!indexByType.has(type)) {
-      indexByType.set(type, groups.length);
-      groups.push({ cType: type, count: 0, containers: [] });
+    const mark = toContainerMark(container?.containerMark);
+    // cung loai + cung containerMark moi vao cung 1 nhom
+    const key = `${type}|${mark ? 'true' : 'false'}`;
+
+    if (!indexByKey.has(key)) {
+      indexByKey.set(key, groups.length);
+      groups.push({
+        cType: type,
+        containerMark: mark,
+        lc: mark ? 'True' : 'False',
+        count: 0,
+        containers: [],
+      });
     }
-    const group = groups[indexByType.get(type)];
+    const group = groups[indexByKey.get(key)];
     group.count += 1;
     group.containers.push(container);
   }

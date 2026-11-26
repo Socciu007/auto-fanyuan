@@ -124,23 +124,50 @@ const sampleEbData = {
     assert.deepEqual(data.containers, []);
   }
 
-  // Case 11: gom container theo cType - cung loai 1 nhom, so luong = so container cua nhom
+  // Case 11: gom container theo cType + containerMark - cung loai va cung mark moi gom 1 nhom
   {
     const groups = groupContainersByType([
-      { cType: '40HQ', boxNub: 'A1' },
-      { cType: '20GP', boxNub: 'B1' },
-      { cType: '40HQ', boxNub: 'A2' },
-      { cType: '40HQ', boxNub: 'A3' },
+      { cType: '40HQ', boxNub: 'A1', containerMark: false },
+      { cType: '20GP', boxNub: 'B1', containerMark: false },
+      { cType: '40HQ', boxNub: 'A2', containerMark: false },
+      { cType: '40HQ', boxNub: 'A3', containerMark: true },
     ]);
-    assert.equal(groups.length, 2);
+    assert.equal(groups.length, 3, 'cung loai nhung khac containerMark phai tach ra');
     assert.equal(groups[0].cType, '40HQ');
-    assert.equal(groups[0].count, 3);
-    assert.deepEqual(groups[0].containers.map((c) => c.boxNub), ['A1', 'A2', 'A3']);
+    assert.equal(groups[0].count, 2);
+    assert.equal(groups[0].lc, 'False', 'containerMark false -> LC = False (整箱)');
+    assert.deepEqual(groups[0].containers.map((c) => c.boxNub), ['A1', 'A2']);
     assert.equal(groups[1].cType, '20GP');
     assert.equal(groups[1].count, 1);
+    assert.equal(groups[2].cType, '40HQ');
+    assert.equal(groups[2].count, 1);
+    assert.equal(groups[2].lc, 'True', 'containerMark true -> LC = True (拼箱)');
   }
 
-  // Case 12: gom container rong hoac khong co cType
+  // Case 12: containerMark chi true moi tinh la LCL, truong hop khac -> FCL
+  {
+    const groups = groupContainersByType([
+      { cType: '40HQ', boxNub: 'A1', containerMark: undefined },
+      { cType: '40HQ', boxNub: 'A2', containerMark: false },
+    ]);
+    assert.equal(groups.length, 1, 'undefined va false cung vao 1 nhom (LC = False)');
+    assert.equal(groups[0].count, 2);
+    assert.equal(groups[0].lc, 'False');
+  }
+
+  // Case 13: du lieu don hang duoc mapping them containerMark
+  {
+    const data = buildCimcManifestData({
+      cdCon: [
+        { boxNub: 'A1', cType: '2', containerMark: true },
+        { boxNub: 'A2', cType: '2' },
+      ],
+    });
+    assert.equal(data.containers[0].containerMark, true);
+    assert.equal(data.containers[1].containerMark, false);
+  }
+
+  // Case 14: gom container rong hoac khong co cType
   {
     assert.deepEqual(groupContainersByType([]), []);
     assert.deepEqual(groupContainersByType(undefined), []);

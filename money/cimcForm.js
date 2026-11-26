@@ -303,7 +303,8 @@ async function addAndFillStuffRow(window, container) {
 
 /**
  * Điền các dòng tổng hợp "required container" (bảng #containerRows).
- * Mỗi nhóm container cùng loại chiếm 1 dòng: loại container + số lượng của nhóm.
+ * Mỗi nhóm container cùng loại + cùng containerMark chiếm 1 dòng:
+ * loại container + số lượng của nhóm + LC (True = 拼箱, False = 整箱).
  * Dòng đầu dùng nút thêm mặc định của bảng, các dòng sau dùng
  * [onclick="NewShipContainer('form0');"] để thêm dòng mới.
  * Không hardcode `tr:nth-child(1)` vì bảng có dòng mẫu ở trên,
@@ -311,7 +312,11 @@ async function addAndFillStuffRow(window, container) {
  */
 async function fillRequiredContainerRows(window, groups) {
   const payload = JSON.stringify(
-    (groups || []).map((group) => ({ type: group?.cType ?? '', count: group?.count ?? 0 }))
+    (groups || []).map((group) => ({
+      type: group?.cType ?? '',
+      count: group?.count ?? 0,
+      lc: group?.lc ?? (group?.containerMark === true ? 'True' : 'False'),
+    }))
   );
   return window.webContents.executeJavaScript(`
     (async () => {
@@ -347,18 +352,45 @@ async function fillRequiredContainerRows(window, groups) {
         const direct = Array.from(table.children).filter(el => el.tagName === 'TR');
         return direct.length ? direct : Array.from(table.querySelectorAll('tr'));
       };
+      // o LC (FCL/LCL): select co ten ket thuc bang ".LC", vi du Containers[xxx].LC
+      const isMarkEl = (el) => {
+        const name = el.getAttribute('name') || '';
+        return name.endsWith('.LC');
+      };
+      const findMarkEl = (row) => {
+        for (const el of Array.from(row.querySelectorAll('select'))) {
+          if (isMarkEl(el)) return el;
+        }
+        for (const el of Array.from(row.querySelectorAll('input'))) {
+          if (isMarkEl(el)) return el;
+        }
+        return null;
+      };
       // o chon loai container: uu tien select o cot 4, sau do moi fallback
-      const findTypeEl = (row) =>
-        row.querySelector('td:nth-child(4) select') ||
-        row.querySelector('td:nth-child(4) input') ||
-        row.querySelector('select') ||
-        null;
+      // (bo qua o LC de khong nham nhung khac loai container)
+      const findTypeEl = (row) => {
+        const inCol4 = row.querySelector('td:nth-child(4) select');
+        if (inCol4 && !isMarkEl(inCol4)) return inCol4;
+        const inCol4Input = row.querySelector('td:nth-child(4) input');
+        if (inCol4Input && !isMarkEl(inCol4Input)) return inCol4Input;
+        for (const el of Array.from(row.querySelectorAll('select'))) {
+          if (!isMarkEl(el)) return el;
+        }
+        return null;
+      };
       // o so luong: uu tien input o cot 5, sau do moi fallback
-      const findCountEl = (row) =>
-        row.querySelector('td:nth-child(5) input') ||
-        row.querySelector('td:nth-child(5) select') ||
-        row.querySelector('input') ||
-        null;
+      const findCountEl = (row) => {
+        const inCol5 = row.querySelector('td:nth-child(5) input');
+        if (inCol5 && !isMarkEl(inCol5)) return inCol5;
+        const inputs = Array.from(row.querySelectorAll('input')).filter(el => !isMarkEl(el));
+        if (inputs.length) return inputs[0];
+        const inCol5Select = row.querySelector('td:nth-child(5) select');
+        if (inCol5Select && !isMarkEl(inCol5Select)) return inCol5Select;
+        for (const el of Array.from(row.querySelectorAll('select'))) {
+          if (!isMarkEl(el)) return el;
+        }
+        return null;
+      };
       const isUsable = (row) => !!findTypeEl(row) && !!findCountEl(row);
       const setValue = (el, value) => {
         if (!el) return { ok: false, actual: '' };
@@ -451,15 +483,19 @@ async function fillRequiredContainerRows(window, groups) {
 
           const typeEl = findTypeEl(target);
           const countEl = findCountEl(target);
+          const markEl = findMarkEl(target);
           const typeResult = setValue(typeEl, group.type);
           const countResult = setValue(countEl, group.count);
+          const markResult = setValue(markEl, group.lc);
 
           if (!typeEl) errors.push('container type control not found');
           else if (!typeResult.matched) errors.push(\`container type did not match (got "\${typeResult.actual}")\`);
           if (!countEl) errors.push('container count control not found');
           else if (!countResult.matched) errors.push(\`container count did not match (got "\${countResult.actual}")\`);
+          if (!markEl) errors.push('container mark (LC) control not found');
+          else if (!markResult.matched) errors.push(\`container mark did not match (got "\${markResult.actual}")\`);
 
-          filled.push({ type: typeResult.actual, count: countResult.actual });
+          filled.push({ type: typeResult.actual, count: countResult.actual, lc: markResult.actual });
         }
 
         return {

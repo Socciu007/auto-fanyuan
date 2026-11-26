@@ -27,8 +27,11 @@ function makeWindow(rootEl) {
   };
 }
 
-/** Bang tong hop "required container": co dong mau (khong co select) + cac dong duoc them moi */
-function buildSummaryDom() {
+/**
+ * Bang tong hop "required container": co dong mau (khong co select) + cac dong duoc them moi.
+ * `markFirst` = true -> cot LC dung tru cot loai container (truong hop cot LC o truong 4).
+ */
+function buildSummaryDom({ markFirst = false } = {}) {
   const root = new El('body');
   const block = new El('div', { classes: ['reqcnt_inf'] });
   const colBtn = new El('div', { classes: ['col_btn'] });
@@ -58,13 +61,28 @@ function buildSummaryDom() {
     const select = new El('select');
     select.options = [new El('option', { value: '20GP', text: '20GP' }), new El('option', { value: '40HQ', text: '40HQ' })];
     select.value = '20GP';
-    const td4 = new El('td');
-    td4.appendChild(select);
-    row.appendChild(td4);
-    const td5 = new El('td');
-    const input = new El('input');
-    td5.appendChild(input);
-    row.appendChild(td5);
+    // cot LC: FCL (整箱) = False, LCL (拼箱) = True
+    const markSelect = new El('select', { attrs: { name: 'Containers[abc-123].LC' } });
+    markSelect.options = [new El('option', { value: 'False', text: '整箱' }), new El('option', { value: 'True', text: '拼箱' })];
+    markSelect.value = 'False';
+
+    const typeTd = new El('td');
+    typeTd.appendChild(select);
+    const countTd = new El('td');
+    countTd.appendChild(new El('input'));
+    const markTd = new El('td');
+    markTd.appendChild(markSelect);
+
+    if (markFirst) {
+      row.appendChild(markTd);
+      row.appendChild(typeTd);
+      row.appendChild(countTd);
+    } else {
+      row.appendChild(typeTd);
+      row.appendChild(countTd);
+      row.appendChild(markTd);
+    }
+
     tbody.appendChild(row);
     addedRows.push(row);
     return row;
@@ -132,19 +150,24 @@ function buildStuffDom() {
     assert.doesNotThrow(() => new Function(scripts[0]));
   }
 
-  // Case 2: dong tong hop theo nhom cType - cung loai gom 1 dong, so luong = so container cua nhom
+  // Case 2: dong tong hop theo nhom cType + containerMark
+  // - cung loai + cung containerMark -> 1 dong, so luong = so container cua nhom
+  // - o LC nhan "True" (拼箱) hoac "False" (整箱)
   {
     const dom = buildSummaryDom();
     const result = await cimcForm.fillRequiredContainerRows(makeWindow(dom.root), [
-      { cType: '40HQ', count: 2 },
-      { cType: '20GP', count: 1 },
+      { cType: '40HQ', count: 2, lc: 'True' },
+      { cType: '20GP', count: 1, lc: 'False' },
     ]);
     assert.equal(result.ok, true, `expected ok, got ${JSON.stringify(result)}`);
-    assert.equal(dom.addedRows.length, 2, 'moi nhom cType phai la 1 dong rieng');
+    assert.equal(dom.addedRows.length, 2, 'moi nhom phai la 1 dong rieng');
     assert.equal(dom.addedRows[0].querySelector('td:nth-child(4) select').value, '40HQ');
     assert.equal(dom.addedRows[0].querySelector('td:nth-child(5) input').value, '2');
     assert.equal(dom.addedRows[1].querySelector('td:nth-child(4) select').value, '20GP');
     assert.equal(dom.addedRows[1].querySelector('td:nth-child(5) input').value, '1');
+    // o LC
+    assert.equal(dom.addedRows[0].querySelector('td:nth-child(6) select').value, 'True');
+    assert.equal(dom.addedRows[1].querySelector('td:nth-child(6) select').value, 'False');
     // dong mau phai giu nguyen
     assert.equal(dom.templateRow.querySelector('td:nth-child(4) select'), null);
   }
@@ -153,13 +176,15 @@ function buildStuffDom() {
   {
     const dom = buildSummaryDom();
     await cimcForm.fillRequiredContainerRows(makeWindow(dom.root), [
-      { cType: '40HQ', count: 3 },
-      { cType: '20GP', count: 2 },
+      { cType: '40HQ', count: 3, lc: 'False' },
+      { cType: '20GP', count: 2, lc: 'True' },
     ]);
     assert.equal(dom.clicks.add, 1, 'dong dau dung nut them mac dinh');
     assert.equal(dom.clicks.newShip, 1, 'dong thu 2 dung nut NewShipContainer');
     assert.equal(dom.addedRows[0].querySelector('td:nth-child(5) input').value, '3');
     assert.equal(dom.addedRows[1].querySelector('td:nth-child(5) input').value, '2');
+    assert.equal(dom.addedRows[0].querySelector('td:nth-child(6) select').value, 'False');
+    assert.equal(dom.addedRows[1].querySelector('td:nth-child(6) select').value, 'True');
   }
 
   // Case 4: dong stuff - dien container vao dong vua them
@@ -201,11 +226,31 @@ function buildStuffDom() {
     const td5 = new El('td');
     td5.appendChild(new El('input'));
     dom.templateRow.appendChild(td5);
+    const td6 = new El('td');
+    const markSelect = new El('select', { attrs: { name: 'Containers[abc-123].LC' } });
+    markSelect.options = [new El('option', { value: 'False', text: '整箱' }), new El('option', { value: 'True', text: '拼箱' })];
+    markSelect.value = 'False';
+    td6.appendChild(markSelect);
+    dom.templateRow.appendChild(td6);
 
-    const result = await cimcForm.fillRequiredContainerRows(makeWindow(dom.root), [{ cType: '40HQ', count: 1 }]);
+    const result = await cimcForm.fillRequiredContainerRows(makeWindow(dom.root), [{ cType: '40HQ', count: 1, lc: 'True' }]);
     assert.equal(result.ok, true, `expected ok, got ${JSON.stringify(result)}`);
     assert.equal(dom.templateRow.querySelector('td:nth-child(4) select').value, '40HQ');
     assert.equal(dom.templateRow.querySelector('td:nth-child(5) input').value, '1');
+    assert.equal(dom.templateRow.querySelector('td:nth-child(6) select').value, 'True');
+  }
+
+  // Case 6: cot LC dung tru cot loai container - khong duoc nham loai container voi LC
+  {
+    const dom = buildSummaryDom({ markFirst: true });
+    const result = await cimcForm.fillRequiredContainerRows(makeWindow(dom.root), [
+      { cType: '40HQ', count: 2, lc: 'True' },
+    ]);
+    assert.equal(result.ok, true, `expected ok, got ${JSON.stringify(result)}`);
+    const row = dom.addedRows[0];
+    assert.equal(row.querySelector('td:nth-child(4) select').value, 'True', 'cot 4 la LC');
+    assert.equal(row.querySelector('td:nth-child(5) select').value, '40HQ', 'cot 5 la loai container');
+    assert.equal(row.querySelector('td:nth-child(6) input').value, '2', 'cot 6 la so luong');
   }
 
   console.log('All cimcForm tests passed');
