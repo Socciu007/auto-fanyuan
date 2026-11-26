@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { buildCimcManifestData, capitalizeFirst } = require('../../money/cimcData');
+const { buildCimcManifestData, capitalizeFirst, groupContainersByType } = require('../../money/cimcData');
 
 const sampleEbData = {
   blNo: 'KMTCSHA123456',
@@ -122,6 +122,32 @@ const sampleEbData = {
     assert.equal(data.blNumber, undefined);
     assert.deepEqual(data.goods, []);
     assert.deepEqual(data.containers, []);
+  }
+
+  // Case 11: gom container theo cType - cung loai 1 nhom, so luong = so container cua nhom
+  {
+    const groups = groupContainersByType([
+      { cType: '40HQ', boxNub: 'A1' },
+      { cType: '20GP', boxNub: 'B1' },
+      { cType: '40HQ', boxNub: 'A2' },
+      { cType: '40HQ', boxNub: 'A3' },
+    ]);
+    assert.equal(groups.length, 2);
+    assert.equal(groups[0].cType, '40HQ');
+    assert.equal(groups[0].count, 3);
+    assert.deepEqual(groups[0].containers.map((c) => c.boxNub), ['A1', 'A2', 'A3']);
+    assert.equal(groups[1].cType, '20GP');
+    assert.equal(groups[1].count, 1);
+  }
+
+  // Case 12: gom container rong hoac khong co cType
+  {
+    assert.deepEqual(groupContainersByType([]), []);
+    assert.deepEqual(groupContainersByType(undefined), []);
+    const groups = groupContainersByType([{ boxNub: 'A1' }, { boxNub: 'A2' }]);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].cType, '');
+    assert.equal(groups[0].count, 2);
   }
 
   console.log('All cimcData tests passed');

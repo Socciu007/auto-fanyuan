@@ -1,4 +1,5 @@
 const { executeAction } = require('../utils');
+const { groupContainersByType } = require('./cimcData');
 
 // Selector dùng chung cho các ô tra cứu (lookup popup) của CIMC
 const LKP_GRID = '#gridtable1 > tbody > tr';
@@ -301,14 +302,20 @@ async function addAndFillStuffRow(window, container) {
 }
 
 /**
- * Điền dòng tổng hợp "required container" (bảng #containerRows):
- * bấm nút thêm rồi chọn loại container + số lượng.
+ * Điền các dòng tổng hợp "required container" (bảng #containerRows).
+ * Mỗi nhóm container cùng loại chiếm 1 dòng: loại container + số lượng của nhóm.
+ * Dòng đầu dùng nút thêm mặc định của bảng, các dòng sau dùng
+ * [onclick="NewShipContainer('form0');"] để thêm dòng mới.
  * Không hardcode `tr:nth-child(1)` vì bảng có dòng mẫu ở trên,
  * tự nhận diện dòng vừa thêm (khác các dòng trước) rồi mới tìm ô chọn/ô nhập.
  */
-async function fillRequiredContainerRow(window, containers) {
+async function fillRequiredContainerRows(window, groups) {
+  const payload = JSON.stringify(
+    (groups || []).map((group) => ({ type: group?.cType ?? '', count: group?.count ?? 0 }))
+  );
   return window.webContents.executeJavaScript(`
     (async () => {
+      const groups = ${payload};
       const sleep = (ms) => new Promise(r => setTimeout(r, ms));
       const safeDoc = (iframe) => {
         try { return iframe.contentDocument || iframe.contentWindow?.document || null; }
@@ -382,60 +389,84 @@ async function fillRequiredContainerRow(window, containers) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
         return { ok: true, actual: String(el.value || ''), matched: String(el.value || '').trim() === val.trim() };
       };
+      const clickEl = (el) => {
+        el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
+        el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      };
+      // nut them mac dinh cua bang tong hop
+      const findAddBtn = () => findEl('.reqcnt_inf > .col_btn > button:nth-child(1)');
+      // nut them dong theo onclick="NewShipContainer('form0');"
+      const findNewShipBtn = () => {
+        for (const d of getAllDocs()) {
+          for (const el of Array.from(d.querySelectorAll('[onclick]'))) {
+            const attr = el.getAttribute('onclick') || '';
+            if (attr.indexOf('NewShipContainer') !== -1) return el;
+          }
+        }
+        return null;
+      };
 
       try {
-        const addBtn = findEl('.reqcnt_inf > .col_btn > button:nth-child(1)');
-        if (!addBtn) return { ok: false, error: 'add-button-not-found' };
-
-        const rowsBefore = getRows();
-        addBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
-        addBtn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window }));
-        addBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-
-        // cho dong moi render ra (dong co duoc dung de nhap gia tri)
-        const deadline = Date.now() + 10000;
-        let target = null;
-        while (Date.now() < deadline) {
-          const rows = getRows();
-          // uu tien dong vua them
-          target = rows.find(row => !rowsBefore.includes(row) && isUsable(row)) || null;
-          if (target) break;
-          // nut them tai dung dong cu -> khong can cho them la
-          if (rows.length <= rowsBefore.length && rows.some(isUsable)) break;
-          await sleep(150);
-        }
-
-        const rows = getRows();
-        if (!target) {
-          const usable = rows.filter(isUsable);
-          target = usable[usable.length - 1] || null;
-        }
-        if (!target) {
-          return {
-            ok: false,
-            error: 'summary-row-not-found',
-            rowCount: rows.length,
-            cells: rows.map(row => Array.from(row.children).map(cell => cell.tagName).join('/')).join(' | '),
-          };
-        }
-
-        const typeEl = findTypeEl(target);
-        const countEl = findCountEl(target);
-        const typeResult = setValue(typeEl, ${JSON.stringify(containers[0]?.cType)});
-        const countResult = setValue(countEl, ${JSON.stringify(containers.length)});
+        if (!groups.length) return { ok: true, rows: [], rowCount: getRows().length };
 
         const errors = [];
-        if (!typeEl) errors.push('container type control not found');
-        else if (!typeResult.matched) errors.push(\`container type did not match (got "\${typeResult.actual}")\`);
-        if (!countEl) errors.push('container count control not found');
-        else if (!countResult.matched) errors.push(\`container count did not match (got "\${countResult.actual}")\`);
+        const filled = [];
+
+        for (let i = 0; i < groups.length; i++) {
+          const group = groups[i];
+          const rowsBefore = getRows();
+
+          // dong dau dung nut them mac dinh, cac dong sau them bang NewShipContainer
+          const trigger = i === 0 ? (findAddBtn() || findNewShipBtn()) : (findNewShipBtn() || findAddBtn());
+          if (!trigger) {
+            errors.push('add-button-not-found');
+            break;
+          }
+          clickEl(trigger);
+
+          // cho dong moi render ra (dong co duoc dung de nhap gia tri)
+          const deadline = Date.now() + 10000;
+          let target = null;
+          while (Date.now() < deadline) {
+            const rows = getRows();
+            // uu tien dong vua them
+            target = rows.find(row => !rowsBefore.includes(row) && isUsable(row)) || null;
+            if (target) break;
+            // nut them tai dung dong cu -> khong can cho them la (chi ap dung cho dong dau)
+            if (i === 0 && rows.length <= rowsBefore.length && rows.some(isUsable)) break;
+            await sleep(150);
+          }
+
+          const rows = getRows();
+          if (!target) {
+            const usable = rows.filter(isUsable);
+            // dong dau: dung lai dong dang co; cac dong sau bat buoc phai la dong moi
+            target = i === 0 ? (usable[usable.length - 1] || null) : null;
+          }
+          if (!target) {
+            errors.push('summary-row-not-found');
+            break;
+          }
+
+          const typeEl = findTypeEl(target);
+          const countEl = findCountEl(target);
+          const typeResult = setValue(typeEl, group.type);
+          const countResult = setValue(countEl, group.count);
+
+          if (!typeEl) errors.push('container type control not found');
+          else if (!typeResult.matched) errors.push(\`container type did not match (got "\${typeResult.actual}")\`);
+          if (!countEl) errors.push('container count control not found');
+          else if (!countResult.matched) errors.push(\`container count did not match (got "\${countResult.actual}")\`);
+
+          filled.push({ type: typeResult.actual, count: countResult.actual });
+        }
 
         return {
           ok: errors.length === 0,
           error: errors.length ? errors.join('; ') : undefined,
-          rowCount: rows.length,
-          type: typeResult.actual,
-          count: countResult.actual,
+          rowCount: getRows().length,
+          rows: filled,
         };
       } catch (err) {
         return { ok: false, error: String(err && err.message ? err.message : err) };
@@ -459,7 +490,9 @@ async function fillContainers(window, data) {
     }
   }
 
-  const summary = await fillRequiredContainerRow(window, containers);
+  // Gom container theo loai: cung loai -> 1 dong tong hop (type + so luong cua nhom)
+  const groups = groupContainersByType(containers);
+  const summary = await fillRequiredContainerRows(window, groups);
   if (!summary?.ok) {
     failures.push(`required container row failed - ${summary?.error || 'unknown error'}`);
   }
@@ -474,5 +507,5 @@ module.exports = {
   fillParties,
   fillGoods,
   fillContainers,
-  fillRequiredContainerRow,
+  fillRequiredContainerRows,
 };

@@ -82,7 +82,32 @@ function buildCimcManifestData(ebData) {
   };
 }
 
+/**
+ * Gom các container có cùng loại (cType) vào 1 nhóm.
+ * Mỗi nhóm tương ứng 1 dòng tổng hợp "required container":
+ * loại container + số lượng = số container của nhóm đó.
+ * Thứ tự nhóm giữ theo thứ tự xuất hiện của container trong đơn.
+ */
+function groupContainersByType(containers) {
+  const groups = [];
+  const indexByType = new Map();
+
+  for (const container of containers || []) {
+    const type = container?.cType ?? '';
+    if (!indexByType.has(type)) {
+      indexByType.set(type, groups.length);
+      groups.push({ cType: type, count: 0, containers: [] });
+    }
+    const group = groups[indexByType.get(type)];
+    group.count += 1;
+    group.containers.push(container);
+  }
+
+  return groups;
+}
+
 module.exports = {
   capitalizeFirst,
   buildCimcManifestData,
+  groupContainersByType,
 };
