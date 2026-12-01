@@ -94,5 +94,16 @@ function buildOrder() {
     assert.equal(data.notifyCountry, 'CN', 'fallback về quốc gia gốc của người gửi');
   }
 
+  // Case 7: containerMark -> 整拼 (LCL = "Y", full box = "N")
+  {
+    const order = buildOrder();
+    order.cdCon[0].containnerMark = true;
+    const data = buildSinotransManifestData(order);
+    assert.equal(data.containers[0].containerMark, 'Y', 'containnerMark true -> LCL');
+
+    const noMark = buildSinotransManifestData({ cdCon: [{ cType: '2' }] });
+    assert.equal(noMark.containers[0].containerMark, 'N', 'khong co containnerMark -> full box');
+  }
+
   console.log('All sinotransData tests passed');
 })();

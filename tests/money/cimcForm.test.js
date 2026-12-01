@@ -62,7 +62,7 @@ function buildSummaryDom({ markFirst = false } = {}) {
     select.options = [new El('option', { value: '20GP', text: '20GP' }), new El('option', { value: '40HQ', text: '40HQ' })];
     select.value = '20GP';
     // cot LC: FCL (整箱) = False, LCL (拼箱) = True
-    const markSelect = new El('select', { attrs: { name: 'Containers[abc-123].LC' } });
+    const markSelect = new El('select', { attrs: { name: 'Containers[abc-123].LCL' } });
     markSelect.options = [new El('option', { value: 'False', text: '整箱' }), new El('option', { value: 'True', text: '拼箱' })];
     markSelect.value = 'False';
 
@@ -227,6 +227,7 @@ function buildStuffDom() {
     td5.appendChild(new El('input'));
     dom.templateRow.appendChild(td5);
     const td6 = new El('td');
+    // o LC co ten kieu cu (".LC") van phai tim thay
     const markSelect = new El('select', { attrs: { name: 'Containers[abc-123].LC' } });
     markSelect.options = [new El('option', { value: 'False', text: '整箱' }), new El('option', { value: 'True', text: '拼箱' })];
     markSelect.value = 'False';

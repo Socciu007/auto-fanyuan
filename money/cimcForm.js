@@ -352,10 +352,10 @@ async function fillRequiredContainerRows(window, groups) {
         const direct = Array.from(table.children).filter(el => el.tagName === 'TR');
         return direct.length ? direct : Array.from(table.querySelectorAll('tr'));
       };
-      // o LC (FCL/LCL): select co ten ket thuc bang ".LCL", vi du Containers[xxx].LC
+      // o LC (FCL/LCL): select co ten ket thuc bang ".LC" hoac ".LCL", vi du Containers[xxx].LCL
       const isMarkEl = (el) => {
         const name = el.getAttribute('name') || '';
-        return name.endsWith('.LCL');
+        return name.endsWith('.LCL') || name.endsWith('.LC');
       };
       const findMarkEl = (row) => {
         for (const el of Array.from(row.querySelectorAll('select'))) {

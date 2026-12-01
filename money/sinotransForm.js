@@ -150,6 +150,7 @@ async function fillContainers(window, data) {
       { type: 'click-in-iframe', selector: '#ext-gen985' },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: rowId, content: container.sealNUb },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: rowId, content: container.cType },
+      { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloLclFlag"]', selector2: rowId, content: container.containerMark || 'N' },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloQuantity"]', selector2: rowId, content: container.amount },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloGrossWeight"]', selector2: rowId, content: container.weight },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloMeasurement"]', selector2: rowId, content: container.volume },

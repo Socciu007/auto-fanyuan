@@ -159,7 +159,7 @@ const sampleEbData = {
   {
     const data = buildCimcManifestData({
       cdCon: [
-        { boxNub: 'A1', cType: '2', containerMark: true },
+        { boxNub: 'A1', cType: '2', containnerMark: true },
         { boxNub: 'A2', cType: '2' },
       ],
     });
