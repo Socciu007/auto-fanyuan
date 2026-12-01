@@ -75,7 +75,7 @@ function buildCimcManifestData(ebData) {
       boxNub: container?.boxNub,
       sealNUb: container?.sealNUb,
       cType: containerTypeMap[container?.cType] || null,
-      containerMark: toContainerMark(container?.containerMark),
+      containerMark: toContainerMark(container?.containnerMark),
       amount: container?.amount,
       weight: container?.weight,
       volume: container?.volume,

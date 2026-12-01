@@ -31,8 +31,6 @@ function buildSinotransManifestData(ebData) {
     // 通知人
     notifyName: notify.master,
     notifyAddress: notify.address,
-    // giữ nguyên hành vi cũ: quốc gia của người được thông báo khi không map được
-    // thì lấy quốc gia gốc của người gửi
     notifyCountry: countryMap[notify.country] || shipper.country,
     notifyPhone: cleanPhone(notify.phone),
 
@@ -54,6 +52,14 @@ function buildSinotransManifestData(ebData) {
       weight: goods?.weight, // 重量
       volume: goods?.volume, // 体积
       unit: goods?.unit, // 单位
+      dangerClass: goods?.dangerClass, // 危险品等级
+      cargoType: goods?.cargoType, // 货物类型
+      hscode: goods?.hscode, // 海关编码
+      dangerPoint: goods?.dangerPoint, // 危险品点
+      exigencyName: goods?.exigencyName, // 紧急联系人
+      exigencyPhone: goods?.exigencyPhone, // 紧急联系电话
+      exigencyEmail: goods?.exigencyEmail, // 紧急联系邮箱
+      unNub: goods?.unNub, // 联合国编号
     })),
     containers: (ebData?.cdCon || []).map((container) => ({
       boxNub: container?.boxNub, // 箱号
@@ -62,6 +68,7 @@ function buildSinotransManifestData(ebData) {
       amount: container?.amount, // 数量
       weight: container?.weight, // 重量
       volume: container?.volume, // 体积
+      containerMark: container?.containnerMark ? 'Y' : 'N' // 箱型标记
     })),
   };
 }
