@@ -123,14 +123,30 @@ async function fillGoods(window, data) {
   if (!goods) {
     return { ok: false, failures: ['goods: no cargo information in the order'] };
   }
-  return runActions(window, [
+
+  const actions = [
     { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: goods.shantou },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: goods.name },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: goods.amount },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: goods.weight },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: goods.volume },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: goods.unit },
-  ], 500);
+  ];
+
+  // Hàng hóa nguy hiểm (cargoType = 2): bật cờ nguy hiểm rồi điền thông tin chi tiết
+  if (goods.cargoType === 2 || goods.cargoType === '2') {
+    actions.push(
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaIsDangerCargoFlag"]', content: 'Y' },
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerClass"]', content: goods.cargoType },
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerUnNo"]', content: goods.unNub },
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerFlashPoint"]', content: goods.dangerPoint },
+      { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactFaxInput"]', content: goods.exigencyFax },
+      { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactNameInput"]', content: goods.exigencyName },
+      { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactTeleInput"]', content: goods.exigencyPhone },
+    );
+  }
+
+  return runActions(window, actions, 500);
 }
 
 /** Container - mỗi container 1 dòng, đánh số bằng Loading.emloLoadingId âm */

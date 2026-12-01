@@ -59,6 +59,7 @@ function buildSinotransManifestData(ebData) {
       exigencyName: goods?.exigencyName, // 紧急联系人
       exigencyPhone: goods?.exigencyPhone, // 紧急联系电话
       exigencyEmail: goods?.exigencyEmail, // 紧急联系邮箱
+      exigencyFax: goods?.exigencyFax, // 紧急联系传真
       unNub: goods?.unNub, // 联合国编号
     })),
     containers: (ebData?.cdCon || []).map((container) => ({

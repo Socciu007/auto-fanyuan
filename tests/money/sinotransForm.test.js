@@ -127,6 +127,39 @@ async function capture(fn) {
     assert.equal(sent[1].content, 'COTTON');
   }
 
+  // Case 5b: hàng hóa nguy hiểm (cargoType = 2) - bật cờ + điền 6 ô thông tin nguy hiểm
+  {
+    const { result, calls: sent } = await capture(() => sinotransForm.fillGoods({}, {
+      goods: [{
+        name: 'COTTON', shantou: 'ABC', amount: '100', weight: '1500', volume: '3.5', unit: 'PKG',
+        cargoType: 2, unNub: 'UN1234', dangerPoint: '60', exigencyFax: '021-8888', exigencyName: 'John Doe', exigencyPhone: '021-9999',
+      }],
+    }));
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(sent.length, 13, '6 ô hàng hóa + 1 cờ nguy hiểm + 6 ô chi tiết nguy hiểm');
+
+    const flag = sent.find((a) => a.selector === 'input[name="Cargo.emcaIsDangerCargoFlag"]');
+    assert.ok(flag, 'phai bat co hang hoa nguy hiem');
+    assert.equal(flag.content, 'Y', 'co hang hoa nguy hiem phai co gia tri Y');
+
+    const bySelector = (selector) => sent.find((a) => a.selector === selector);
+    assert.equal(bySelector('input[name="Cargo.emcaDangerClass"]').content, 2);
+    assert.equal(bySelector('input[name="Cargo.emcaDangerUnNo"]').content, 'UN1234');
+    assert.equal(bySelector('input[name="Cargo.emcaDangerFlashPoint"]').content, '60');
+    assert.equal(bySelector('input[onchange*="danagerContactFaxInput"]').content, '021-8888');
+    assert.equal(bySelector('input[onchange*="danagerContactNameInput"]').content, 'John Doe');
+    assert.equal(bySelector('input[onchange*="danagerContactTeleInput"]').content, '021-9999');
+  }
+
+  // Case 5c: cargoType khac 2 thi khong bat co nguy hiem
+  {
+    const { calls: sent } = await capture(() => sinotransForm.fillGoods({}, {
+      goods: [{ name: 'COTTON', cargoType: 1 }],
+    }));
+    assert.equal(sent.length, 6, 'khong phai bat co nguy hiem');
+    assert.ok(!sent.some((a) => a.selector === 'input[name="Cargo.emcaIsDangerCargoFlag"]'));
+  }
+
   // Case 6: container - mỗi container 1 dòng, đánh số bằng Loading.emloLoadingId âm
   {
     const { result, calls: sent } = await capture(() => sinotransForm.fillContainers({}, data));
