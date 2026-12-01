@@ -144,7 +144,7 @@ async function getKmtcOrder() {
 }
 
 async function getVGMDataList() {
-    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5`);
+    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5&status=4&status=3`);
     if (response.data.data.length === 0) {
         return null;
     }
@@ -160,7 +160,7 @@ async function getVGMDataList() {
                 return null;
             }
         });
-        console.log('vgms', vgms);
+        // console.log('vgms', vgms);
         if (vgms.some(vgm => vgm === null)) {
             continue;
         }
@@ -169,7 +169,7 @@ async function getVGMDataList() {
         }
         data.push(order);
     }
-    console.log('data', data);
+    console.log('data vgm:', data);
     // console.log(data);
     return data;
 }
