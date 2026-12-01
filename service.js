@@ -110,7 +110,7 @@ async function getBookingKMTC(status) {
 }
 
 async function getKmtcOrder() {
-    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=5`);
+    const response = await axios.get(`https://www.dadaex.cn/api/seaOrder/getKmtcOrder?status=4&status=3&status=5`);
     if (response.data.data.length === 0) {
         return null;
     }
@@ -139,7 +139,7 @@ async function getKmtcOrder() {
         }
         return false;
     });
-    
+
     return orders;
 }
 
