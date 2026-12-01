@@ -1,5 +1,5 @@
 const countryMap = require('../mockdata/country.json');
-const { containerTypeMap } = require('./constants');
+const { containerTypeMap, pkgMap } = require('./constants');
 
 /**
  * Chuyển dữ liệu đơn hàng (ebData) sang cấu trúc cho form manifest của Sinotrans.
@@ -37,7 +37,7 @@ function buildSinotransManifestData(ebData) {
     // thông tin vận chuyển
     shipName: ebData?.shipName,
     blNumber: ebData?.blNo || ebData?.subNumber,
-    shippingOrderNumber: ebData?.entrustNub,
+    shippingOrderNumber: ebData?.entrustNub || ebData?.blNo,
     voyage: ebData?.voyage?.trim(),
 
     // 卸货港 / 中转港 / 装货港
@@ -52,14 +52,14 @@ function buildSinotransManifestData(ebData) {
       weight: goods?.weight, // 重量
       volume: goods?.volume, // 体积
       unit: goods?.unit, // 单位
-      dangerClass: goods?.dangerClass, // 危险品等级
+      dangerClass: goods?.sign, // 危险品等级
       cargoType: goods?.cargoType, // 货物类型
       hscode: goods?.hscode, // 海关编码
       dangerPoint: goods?.dangerPoint, // 危险品点
       exigencyName: goods?.exigencyName, // 紧急联系人
       exigencyPhone: goods?.exigencyPhone, // 紧急联系电话
       exigencyEmail: goods?.exigencyEmail, // 紧急联系邮箱
-      exigencyFax: goods?.exigencyFax, // 紧急联系传真
+      exigencyFax: goods?.exigencyFax || goods?.exigencyEmail, // 紧急联系传真
       unNub: goods?.unNub, // 联合国编号
     })),
     containers: (ebData?.cdCon || []).map((container) => ({

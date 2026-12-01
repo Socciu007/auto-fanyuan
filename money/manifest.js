@@ -321,6 +321,7 @@ async function goToManifest(blNo, log) {
     await runStep('create', () => sinotransForm.openNewManifestForm(window));
 
     // Điền thông tin manifest
+    await delay(1000);
     await runStep('header', () => sinotransForm.fillHeader(window, manifestData));
     await runStep('parties', () => sinotransForm.fillParties(window, manifestData));
     await runStep('vessel', () => sinotransForm.fillVessel(window, manifestData));

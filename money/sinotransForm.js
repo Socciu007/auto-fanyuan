@@ -172,12 +172,12 @@ async function fillContainers(window, data) {
 
   const failures = [];
   for (let i = 0; i < containers.length; i++) {
-    const container = containers[i];
+    const container = containers[containers.length - 1 - i];
     const rowId = `input[name="Loading.emloLoadingId"][value="${-(i + 1)}"]`;
     const result = await runActions(window, [
       { type: 'click-in-iframe', selector: 'input.button[value="新增"]' },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloCntNo"]', selector2: rowId, content: container.boxNub },
-      { type: 'click-in-iframe', selector: '#ext-gen985' },
+      // { type: 'click-in-iframe', selector: '#ext-gen985' },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'input[name="Loading.emloSealNo"]', selector2: rowId, content: container.sealNUb },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloCntSize"]', selector2: rowId, content: container.cType },
       { type: 'find-element-same-level-and-input-in-iframe', selector: 'select[name="Loading.emloLclFlag"]', selector2: rowId, content: container.containerMark || 'N' },

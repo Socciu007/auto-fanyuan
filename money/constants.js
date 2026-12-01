@@ -28,7 +28,44 @@ const shipNameMap = {
     'POBUSHA': 'POBUSHA'
 };
 
+const pkgMap = {
+    BAG: "BAGS",
+    BALE:"BALES",
+    BARE:"BARES",
+    BUNDLE: "BUNDLES",//BUNDLES
+    BOTTLE:"BOTTLES",
+    BOX:"BOXS",
+    BULK:"BULKS",
+    CASE:"CASES",
+    CASK:"CASKS",
+    CAN:"CANS",
+    COIL:"COILS",
+    CRATE:"CRATES",
+    CYLINDER:"CYLINDERS",
+    CARTON:"CARTONS",
+    DRUM:"DRUMS",
+    PANEL:"PANELS",
+    PACKAGE:"PACKAGES",
+    PACK:"PACKS",
+    PALLET:"PALLETS",
+    FRAME:"FRAMES",
+    RACK:"RACKS",
+    ROLL:"ROLLS",
+    ISOTANK:"ISOTANK",
+    IBC:"IBC",
+    SACK:"SACKS",
+    SET:"SET",
+    SHEET:"SHEETS",
+    TANK:"TANK",
+    UNIT:"UNITS",
+    'WOODEN CASE':"WOODEN CASES",
+    PIECE:"PIECES",
+    REEL:"REEL",
+    BUCKET:"BUCKET"
+}
+
 module.exports = {
     containerTypeMap,
-    shipNameMap
+    shipNameMap,
+    pkgMap
 };
