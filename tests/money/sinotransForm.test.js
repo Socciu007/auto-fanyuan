@@ -127,28 +127,32 @@ async function capture(fn) {
     assert.equal(sent[1].content, 'COTTON');
   }
 
-  // Case 5b: hàng hóa nguy hiểm (cargoType = 2) - bật cờ + điền 6 ô thông tin nguy hiểm
+  // Case 5b: hàng hóa nguy hiểm (cargoType = 2) - click cờ nguy hiểm trước, rồi điền các ô
   {
     const { result, calls: sent } = await capture(() => sinotransForm.fillGoods({}, {
       goods: [{
         name: 'COTTON', shantou: 'ABC', amount: '100', weight: '1500', volume: '3.5', unit: 'PKG',
-        cargoType: 2, unNub: 'UN1234', dangerPoint: '60', exigencyFax: '021-8888', exigencyName: 'John Doe', exigencyPhone: '021-9999',
+        cargoType: 2, dangerClass: '3', unNub: 'UN1234', dangerPoint: '60',
+        exigencyFax: '021-8888', exigencyName: 'John Doe', exigencyPhone: '021-9999', exigencyEmail: 'jd@mail.com',
       }],
     }));
     assert.equal(result.ok, true, JSON.stringify(result));
-    assert.equal(sent.length, 13, '6 ô hàng hóa + 1 cờ nguy hiểm + 6 ô chi tiết nguy hiểm');
+    assert.equal(sent.length, 15, '1 click + 1 gán value + 6 ô hàng hóa + 7 ô chi tiết nguy hiểm');
 
-    const flag = sent.find((a) => a.selector === 'input[name="Cargo.emcaIsDangerCargoFlag"]');
-    assert.ok(flag, 'phai bat co hang hoa nguy hiem');
-    assert.equal(flag.content, 'Y', 'co hang hoa nguy hiem phai co gia tri Y');
+    // cờ nguy hiểm phải được click trước mọi action khác
+    assert.equal(sent[0].type, 'click-in-iframe', 'action dau phai la click co hang hoa nguy hiem');
+    assert.equal(sent[0].selector, 'input[name="Cargo.emcaIsDangerCargoFlag"]');
+    assert.equal(sent[1].type, 'input-element-in-iframe');
+    assert.equal(sent[1].content, 'Y', 'co hang hoa nguy hiem phai co gia tri Y');
 
     const bySelector = (selector) => sent.find((a) => a.selector === selector);
-    assert.equal(bySelector('input[name="Cargo.emcaDangerClass"]').content, 2);
+    assert.equal(bySelector('input[name="Cargo.emcaDangerClass"]').content, '3');
     assert.equal(bySelector('input[name="Cargo.emcaDangerUnNo"]').content, 'UN1234');
     assert.equal(bySelector('input[name="Cargo.emcaDangerFlashPoint"]').content, '60');
     assert.equal(bySelector('input[onchange*="danagerContactFaxInput"]').content, '021-8888');
     assert.equal(bySelector('input[onchange*="danagerContactNameInput"]').content, 'John Doe');
     assert.equal(bySelector('input[onchange*="danagerContactTeleInput"]').content, '021-9999');
+    assert.equal(bySelector('input[onchange*="danagerContactEmailInput"]').content, 'jd@mail.com');
   }
 
   // Case 5c: cargoType khac 2 thi khong bat co nguy hiem

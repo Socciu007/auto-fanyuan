@@ -124,25 +124,39 @@ async function fillGoods(window, data) {
     return { ok: false, failures: ['goods: no cargo information in the order'] };
   }
 
-  const actions = [
+  const isDanger = goods.cargoType === 2 || goods.cargoType === '2';
+  const actions = [];
+
+  // Hàng hóa nguy hiểm (cargoType = 2): bật cờ nguy hiểm TRƯỚC khi điền các ô khác.
+  // Click để trang tự hiện các ô chi tiết + set value "Y" (dangerCheckBoxClick, cargoChangeOfFrist),
+  // gán value thủ công để chắc chắn cờ được gửi đi.
+  if (isDanger) {
+    actions.push(
+      { type: 'click-in-iframe', selector: 'input[name="Cargo.emcaIsDangerCargoFlag"]', blur: false, dblclick: false },
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaIsDangerCargoFlag"]', content: 'Y' },
+    );
+  }
+
+  // Thông tin hàng hóa thường
+  actions.push(
     { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaMarks"]', content: goods.shantou },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv textarea[name="Cargo.emcaCargoDescriptionEn"]', content: goods.name },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaQuantity"]', content: goods.amount },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaGrossWeight"]', content: goods.weight },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Cargo.emcaMeasurement"]', content: goods.volume },
     { type: 'input-element-in-iframe', selector: 'div#firstDiv input[name="Pkgs1Name"]', content: goods.unit },
-  ];
+  );
 
-  // Hàng hóa nguy hiểm (cargoType = 2): bật cờ nguy hiểm rồi điền thông tin chi tiết
-  if (goods.cargoType === 2 || goods.cargoType === '2') {
+  // Thông tin hàng hóa nguy hiểm
+  if (isDanger) {
     actions.push(
-      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaIsDangerCargoFlag"]', content: 'Y' },
-      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerClass"]', content: goods.cargoType },
+      { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerClass"]', content: goods.dangerClass },
       { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerUnNo"]', content: goods.unNub },
       { type: 'input-element-in-iframe', selector: 'input[name="Cargo.emcaDangerFlashPoint"]', content: goods.dangerPoint },
       { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactFaxInput"]', content: goods.exigencyFax },
       { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactNameInput"]', content: goods.exigencyName },
       { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactTeleInput"]', content: goods.exigencyPhone },
+      { type: 'input-element-in-iframe', selector: 'input[onchange*="danagerContactEmailInput"]', content: goods.exigencyEmail },
     );
   }
 
