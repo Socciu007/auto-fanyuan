@@ -113,23 +113,46 @@ async function formatContact(contact, port, nameEnPort) {
     if(port) {
       const lines2 = port.split(',').map(line => line.replace(/\s+/g, ' ').trim());
       // const nominatimUrl = `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nameEnPort)}&country=${lines2[lines2.length - 1]}&format=json&addressdetails=1`;
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(result.postalCode)}&format=json&addressdetails=1`, {
-        headers: {
-          // 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept-Language': 'en-US,en;q=0.9',
-        }
-      });
-      const data = await response.json();
       result.region = lines2[lines2.length - 1];
       result.city = lines2[lines2.length - 2];
-      if (data && data.length > 0) {
-        const matchedResults = data.filter(item =>
-          item.address.country.toUpperCase() === result.region.toUpperCase()
-        );
-        if (matchedResults.length > 0) {
-          result.country_code = matchedResults[0].address.country_code.toUpperCase();
-          result.state_province = matchedResults[0].address.state.toUpperCase();
+      try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(result.postalCode)}&format=json&addressdetails=1`, {
+          headers: {
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+            'Accept-Language': 'en,vi;q=0.9,en-US;q=0.8,zh-CN;q=0.7,zh;q=0.6',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Cache-Control': 'max-age=0',
+            'Priority': 'u=0, i',
+            'Sec-Ch-Ua': '"Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"',
+            'Sec-Ch-Ua-Mobile': '?0',
+            'Sec-Ch-Ua-Platform': '"Windows"',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+            'Sec-Fetch-User': '?1',
+            'Upgrade-Insecure-Requests': '1',
+            // Nominatim chặn User-Agent trình duyệt gửi từ app (HTTP 629),
+            // nên phải dùng UA mô tả đúng ứng dụng theo chính sách của họ.
+            'User-Agent': 'AutoOperator/1.0 (KMTC-Sinotrans shipping instruction automation; +https://www.dadaex.cn)',
+          }
+        });
+
+        if (!response.ok) {
+          console.error('formatContact: nominatim request failed -', response.status);
+        } else {
+          const data = await response.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const matchedResults = data.filter(item =>
+              item.address.country.toUpperCase() === result.region.toUpperCase()
+            );
+            if (matchedResults.length > 0) {
+              result.country_code = matchedResults[0].address.country_code.toUpperCase();
+              result.state_province = matchedResults[0].address.state.toUpperCase();
+            }
+          }
         }
+      } catch (error) {
+        console.error('formatContact: nominatim request failed -', error.message);
       }
     }
 
