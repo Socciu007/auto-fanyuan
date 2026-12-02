@@ -173,7 +173,8 @@ async function waitForLoadingToDisappear(timeout = 60000, bookingWindow) {
 }
 
 async function executeAction(action, delayTime, window = null) {
-  switch (action.type) {
+  try {
+    switch (action.type) {
     case 'click':
       robot.moveMouse(action.x, action.y);
       robot.mouseClick();
@@ -567,7 +568,7 @@ async function executeAction(action, delayTime, window = null) {
               }
               true;
             } else {
-              throw new Error('Element not found: ${action.text}');
+              throw new Error('Element not found: "${action.text}" (selector: ${action.selector})');
             }
           } catch (error) {
             console.error('Click error:', error);
@@ -2487,6 +2488,14 @@ async function executeAction(action, delayTime, window = null) {
       break;
     default:
       break;
+    }
+  } catch (error) {
+    // Electron chi bao loi chung "Script failed to execute" -> log ro action nao da loi
+    console.error(
+      `executeAction failed: type=${action.type} selector=${action.selector || action.selectorParent || ''} text=${action.text || ''} content=${JSON.stringify(action.content ?? '')}`,
+      error.message
+    );
+    throw error;
   }
   await delay(delayTime);
 }

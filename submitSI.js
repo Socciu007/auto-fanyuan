@@ -253,7 +253,7 @@ async function buildSIData(order) {
   let remainingLines = [];
 
   for (const contact of order.sea_order_contacts || []) {
-    const key = `${contact.type === false ? 'sh' : contact.type === true ? 'cne' : 'ntif'}Contact`;
+    const key = `${(contact.type === false || contact.type === 0) ? 'sh' : (contact.type === true || contact.type === 1) ? 'cne' : 'ntif'}Contact`;
     const [masterMain, masterExtra] = (contact.master || '').split('\n');
     siData[key].master = masterMain;
 
@@ -268,7 +268,8 @@ async function buildSIData(order) {
 
     if (addressLines.length > 5) {
       // phần dư được đánh dấu bằng * / ** / *** tuỳ bên gửi / nhận / được thông báo
-      const mark = contact.type === false ? '*' : contact.type === true ? '**' : '***';
+      const mark = (contact.type === false || contact.type === 0) ? '*' :
+        (contact.type === true || contact.type === 1) ? '**' : '***';
       remainingLines = addressLines.slice(5).map(line => mark + line);
       addressLines = addressLines.slice(0, 5);
       addressLines[4] += mark;
@@ -337,27 +338,24 @@ async function buildSIData(order) {
   return siData;
 }
 
-/**
- * Điền toàn bộ form SI trên web:
- * cảng -> địa chỉ -> contact (INDIA) -> thuế -> hàng hoá -> container -> mô tả hàng -> B/L body.
- * Dùng chung cho luồng 1 đơn và luồng nhiều đơn.
- */
+// Fill SI form
 async function fillSIForm(window, siData) {
+  console.log('siData: ', siData);
   const isIndia = Boolean(siData.purposePortData?.purposePortalias?.includes('INDIA'));
 
   // các select trên form phải đổi sang kiểu input thì mới nhập được
   await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input' }, 1000, window);
   await delay(1000);
 
-  // cảng
+  // Port 
   await runActions(window, [
-    { type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData?.startPortalias || siData.startPortData?.nameEn },
-    { type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData?.startPortalias || siData.startPortData?.nameEn },
-    { type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn },
-    { type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn },
+    { type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData?.nameEn },
+    { type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData?.nameEn },
+    { type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData?.nameEn },
+    { type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData?.nameEn },
   ]);
 
-  // người gửi / người nhận / người được thông báo
+  // Shipper / Consignee / Notify
   await runActions(window, [
     { type: 'html-input-blur', selector: '#shprCstEnm', content: siData.shContact.master },
     { type: 'html-input-blur', selector: '#shprCstAddr', content: siData.shContact.address },
@@ -367,7 +365,7 @@ async function fillSIForm(window, siData) {
     { type: 'html-input-blur', selector: '#ntifCstAddr', content: siData.ntifContact.address },
   ]);
 
-  // thông tin contact - chỉ cần khi cảng đích là INDIA
+  // Contact - only when destination port is INDIA
   if (isIndia) {
     await runActions(window, [
       // shipper
@@ -402,13 +400,13 @@ async function fillSIForm(window, siData) {
     ]);
   }
 
-  // thuế
+  // Tax
   await runActions(window, [
     { type: 'html-input-blur', selector: '#cneIdCatCd', content: '081' },
     { type: 'html-input-blur', selector: '#cneIdNo', content: siData.tax },
   ]);
 
-  // hàng hoá
+  // Cargo
   await runActions(window, [
     { type: 'html-input-blur', selector: '#cgoCont', content: siData.productName },
     { type: 'html-input-blur', selector: '#grsWt', content: siData.cargo.weight },
@@ -420,7 +418,7 @@ async function fillSIForm(window, siData) {
 
   const pkgCdValue = await executeAction({ type: 'get-text-value-in-select-option', selector: '#pkgCd', text: siData.cargo.unit }, 500, window);
 
-  // container
+  // Containers
   await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: '' }, 500, window);
   for (let i = 0; i < siData.containers.length; i++) {
     if (i > 0) {
@@ -444,13 +442,13 @@ async function fillSIForm(window, siData) {
     ]);
   }
 
-  // Auto Say: để web tự sinh mô tả hàng
+  // Auto Say: to generate cargo description
   await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say' }, 500, window);
 
   // Mark & No
   await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn }, 500, window);
 
-  // ghép mô tả hàng: số lượng theo loại container + mô tả web sinh ra
+  // Merge cargo description: quantity by container type + web generated description
   const textDes = getCTypeCount(siData.containers, parseFloat(siData.cargo.amount).toLocaleString('en-US'), pkgCdValue?.innerText || '');
   const textAgent = await executeAction({ type: 'get-text', selector: 'p[data-v-4fbed51a]' }, 500, window);
   await executeAction({ type: 'html-click', selector: 'button.layer_close' }, 500, window);
@@ -483,6 +481,24 @@ async function fillSIForm(window, siData) {
   }
 }
 
+/**
+ * Click link booking trong danh sách để mở form SI.
+ * html-click-2 ném lỗi khi không tìm thấy phần tử theo text,
+ * nên thử lần lượt các biến thể của số bill rồi báo lỗi rõ ràng.
+ */
+async function openBookingLink(window, blNo) {
+  const candidates = [...new Set([blNo.slice(4), blNo])];
+  for (const text of candidates) {
+    try {
+      await executeAction({ type: 'html-click-2', selector: 'a', text }, 500, window);
+      return true;
+    } catch (error) {
+      console.error(`SI: no booking link with text "${text}"`, error.message);
+    }
+  }
+  throw new Error(`booking ${blNo} not found in the list`);
+}
+
 async function getSIData(blNo) {
   try {
     const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
@@ -491,7 +507,6 @@ async function getSIData(blNo) {
 
     if (data.status === 1 && data.data.length > 0) {
       const order = replaceSpecialCharacters(data.data[0].sea_order);
-      console.log('order: ', order.sea_order_contacts);
       return await buildSIData(order);
     }
   } catch (error) {
@@ -535,7 +550,7 @@ async function inputSIData(blNo) {
     await searchBooking(window, blNo);
     await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
-    if (!isInConfirm) {
+    if (isInConfirm) {
       // await changeStatus({
       //   blNo,
       //   tdstatus: 1
@@ -552,44 +567,46 @@ async function inputSIData(blNo) {
     }
 
     // mở form SI
-    await runActions(window, [
-      { type: 'html-click-2', selector: 'a', text: blNo.slice(4) },
-      { type: 'html-click', selector: 'input#agreea1' },
-      { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
-    ]);
+    try {
+      await openBookingLink(window, blNo);
+      await runActions(window, [
+        { type: 'html-click', selector: 'input#agreea1' },
+        { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
+      ]);
+    } catch (error) {
+      throw new Error(`could not open the SI form of ${blNo} - ${error.message}`);
+    }
     await waitForLoadingToDisappear(60000, window);
 
     // điền thông tin lên form
-    await fillSIForm(window, siData);
-
-    const confirmSave = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['Yes', 'No'],
-      defaultId: 1,
-      title: 'Confirm Submit',
-      message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
-      modal: true
-    });
-    console.log('confirmSave: ', confirmSave);
-    if (confirmSave.response === 1) {
-      await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
-      await delay(2000);
-      window.close();
-      return;
+    try {
+      await fillSIForm(window, siData);
+    } catch (error) {
+      throw new Error(`could not fill the SI form of ${blNo} - ${error.message}`);
     }
 
-    // --- Tạm thời KHÔNG tự Save trên web ---
-    // Muốn bật lại auto save thì bỏ comment khối bên dưới:
-    /*
-    await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
-    await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
-    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    */
+    // const confirmSave = await dialog.showMessageBox(window, {
+    //   type: 'question',
+    //   buttons: ['Yes', 'No'],
+    //   defaultId: 1,
+    //   title: 'Confirm Submit',
+    //   message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
+    //   modal: true
+    // });
+    // console.log('confirmSave: ', confirmSave);
+    // if (confirmSave.response === 1) {
+    //   await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
+    //   await delay(2000);
+    //   window.close();
+    //   return;
+    // }
 
-    // bàn giao cho người dùng: tự kiểm tra form rồi bấm Save trên web
-    await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
-    await waitForUserSave(window);
+    // await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
+    // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
+    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
+    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
+    // await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
+    // await waitForUserSave(window);
 
     // await changeStatus({
     //   blNo,
@@ -677,11 +694,18 @@ async function inputSIDatas(window) {
       }
 
       // mở form SI
-      await runActions(window, [
-        { type: 'html-click-2', selector: 'a', text: siData.blNo.slice(4) },
-        { type: 'html-click', selector: 'input#agreea1' },
-        { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
-      ]);
+      try {
+        await openBookingLink(window, siData.blNo);
+        await runActions(window, [
+          { type: 'html-click', selector: 'input#agreea1' },
+          { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
+        ]);
+      } catch (error) {
+        console.error(`SI: skip ${siData.blNo}`, error.message);
+        await showToast(window, `${siData.blNo}: could not open the SI form - ${error.message}`, 'error');
+        await delay(2000);
+        continue;
+      }
       await delay(1000);
 
       // điền thông tin lên form
