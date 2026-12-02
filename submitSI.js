@@ -520,30 +520,28 @@ async function waitForNewWindow(windowsBefore, timeout = 10000) {
 
 /**
  * Mở form SI và trả về cửa sổ chứa form.
- * Click link booking -> trang điền SI mở ở cửa sổ con,
- * nếu không có cửa sổ con thì dùng chính cửa sổ hiện tại.
+ * Trang điền SI luôn nằm ở cửa sổ con, cửa sổ con chỉ xuất hiện sau khi
+ * bấm nút Confirm (nút này nằm ở cửa sổ danh sách booking).
  */
 async function openSIForm(mainWindow, blNo) {
-  const windowsBefore = BrowserWindow.getAllWindows();
-
   // click link booking trong danh sách
   await openBookingLink(mainWindow, blNo);
 
-  // form SI có thể mở ở cửa sổ con
-  let formWindow = await waitForNewWindow(windowsBefore) || mainWindow;
-  console.log('SI form window:', formWindow.webContents.getURL());
-
-  // nếu chính nút Confirm mới mở cửa sổ con thì chuyển sang cửa sổ đó
+  // chụp danh sách cửa sổ trước khi bấm Confirm để biết cửa sổ con nào là cửa sổ mới
   const windowsBeforeConfirm = BrowserWindow.getAllWindows();
-  await runActions(formWindow, [
+
+  // agree + Confirm (vẫn ở cửa sổ danh sách) -> trang điền SI mở ở cửa sổ con
+  await runActions(mainWindow, [
     { type: 'html-click', selector: 'input#agreea1' },
     { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
   ]);
-  const childWindow = await waitForNewWindow(windowsBeforeConfirm, 5000);
-  if (childWindow) {
-    formWindow = childWindow;
-    console.log('SI form window (after Confirm):', formWindow.webContents.getURL());
+
+  // chờ cửa sổ con chứa form SI
+  const formWindow = await waitForNewWindow(windowsBeforeConfirm, 20000);
+  if (!formWindow) {
+    throw new Error('the SI form window did not open');
   }
+  console.log('SI form window:', formWindow.webContents.getURL());
 
   await waitForLoadingToDisappear(60000, formWindow);
   return formWindow;
