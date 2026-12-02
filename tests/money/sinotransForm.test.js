@@ -165,15 +165,16 @@ async function capture(fn) {
   }
 
   // Case 6: container - mỗi container 1 dòng, đánh số bằng Loading.emloLoadingId âm
+  // (container được điền theo thứ tự ngược: container cuối của đơn vào dòng -1)
   {
     const { result, calls: sent } = await capture(() => sinotransForm.fillContainers({}, data));
     assert.equal(result.ok, true, JSON.stringify(result));
-    assert.equal(sent.length, 18, '2 container x 9 action');
+    assert.equal(sent.length, 16, '2 container x 8 action');
     const rowIds = sent.filter((a) => a.selector2).map((a) => a.selector2);
     assert.equal(rowIds[0], 'input[name="Loading.emloLoadingId"][value="-1"]');
     assert.equal(rowIds[rowIds.length - 1], 'input[name="Loading.emloLoadingId"][value="-2"]');
     const boxNos = sent.filter((a) => a.selector === 'input[name="Loading.emloCntNo"]').map((a) => a.content);
-    assert.deepEqual(boxNos, ['TGHU1234567', 'TGHU7654321']);
+    assert.deepEqual(boxNos, ['TGHU7654321', 'TGHU1234567'], 'container cuối cua don duoc nhap truoc');
   }
 
   // Case 6b: ô 整拼 (Loading.emloLclFlag) - Y = LCL, N = full box
@@ -186,7 +187,7 @@ async function capture(fn) {
     }));
     const flags = sent.filter((a) => a.selector === 'select[name="Loading.emloLclFlag"]');
     assert.equal(flags.length, 2);
-    assert.deepEqual(flags.map((f) => f.content), ['Y', 'N']);
+    assert.deepEqual(flags.map((f) => f.content), ['N', 'Y'], 'container duoc nhap theo thu tu nguoc');
     assert.equal(flags[0].selector2, 'input[name="Loading.emloLoadingId"][value="-1"]');
     assert.equal(flags[1].selector2, 'input[name="Loading.emloLoadingId"][value="-2"]');
   }
