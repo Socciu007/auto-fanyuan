@@ -351,10 +351,10 @@ async function inputSIData(blNo) {
     await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
     if (!isInConfirm) {
-      await changeStatus({
-        blNo,
-        tdstatus: 1
-      });
+      // await changeStatus({
+      //   blNo,
+      //   tdstatus: 1
+      // });
       await showToast(window, `${blNo}: SI data has been saved!`, 'success');
       await delay(2000);
       window.close();
@@ -557,10 +557,10 @@ async function inputSIData(blNo) {
       console.log('Waiting for user to click Save...');
       await clickedBtnPromise;
       console.log('User clicked Save...');
-      await changeStatus({
-        blNo,
-        tdstatus: 1
-      });
+      // await changeStatus({
+      //   blNo,
+      //   tdstatus: 1
+      // });
       await showToast(window, `${blNo}: SI data has been saved!`, 'success');
       await delay(2000);
       window.close();
@@ -572,10 +572,10 @@ async function inputSIData(blNo) {
     await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
-    await changeStatus({
-      blNo,
-      tdstatus: 1
-    });
+    // await changeStatus({
+    //   blNo,
+    //   tdstatus: 1
+    // });
     await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
     window.close();
@@ -743,10 +743,10 @@ async function inputSIDatas(window) {
       await delay(1000);
       const isInConfirm = await checkSIInConfirm(window);
       if (!isInConfirm) {
-        await changeStatus({
-          blNo: siData.blNo,
-          tdstatus: 1
-        });
+        // await changeStatus({
+        //   blNo: siData.blNo,
+        //   tdstatus: 1
+        // });
         await showToast(window, `${siData.blNo}: SI data has been saved!`, 'success');
         await delay(2000);
         window.close();
@@ -918,10 +918,10 @@ async function inputSIDatas(window) {
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
 
-      await changeStatus({
-        blNo: siData.blNo,
-        tdstatus: 1
-      });
+      // await changeStatus({
+      //   blNo: siData.blNo,
+      //   tdstatus: 1
+      // });
 
       await showToast(window, 'SI data has been input successfully!', 'success');
       await delay(2000);

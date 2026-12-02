@@ -126,11 +126,11 @@ async function inputVGM(blNo, filePath) {
     // check if VGM is complete
     const isComplete = await checkVGMComplete(window);
     if (isComplete) {
-      await changeVgmStatus(blNo);
-      await changeStatus({
-        blNo,
-        vdstatus: 1
-      });
+      // await changeVgmStatus(blNo);
+      // await changeStatus({
+      //   blNo,
+      //   vdstatus: 1
+      // });
       await showToast(window, `${blNo}: VGM is complete`, 'success');
       await delay(2000);
       window.close();
@@ -165,11 +165,11 @@ async function inputVGM(blNo, filePath) {
     await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
     // change VGM status
     await showToast(window, 'VGM data has been input successfully!', 'success');
-    await changeVgmStatus(blNo);
-    await changeStatus({
-      blNo,
-      vdstatus: 1
-    });
+    // await changeVgmStatus(blNo);
+    // await changeStatus({
+    //   blNo,
+    //   vdstatus: 1
+    // });
     await delay(2000);
     window.close();
     return;
@@ -298,11 +298,11 @@ async function inputVGMs() {
       await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1'}, 500, window);
       await executeAction({ type: 'html-click', selector: '.layer_close'}, 500, window);
       await showToast(window, `${data.blNo}: VGM data has been input successfully!`, 'success');
-      await changeVgmStatus(vgmData);
-      await changeStatus({
-        blNo,
-        vdstatus: 1
-      });
+      // await changeVgmStatus(vgmData);
+      // await changeStatus({
+      //   blNo,
+      //   vdstatus: 1
+      // });
       await delay(2000);
     }
     
