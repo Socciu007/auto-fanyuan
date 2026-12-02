@@ -340,6 +340,8 @@ async function buildSIData(order) {
 
 // Fill SI form
 async function fillSIForm(window, siData) {
+  // Open child window to fill SI form
+  
   console.log('siData: ', siData);
   const isIndia = Boolean(siData.purposePortData?.purposePortalias?.includes('INDIA'));
 
@@ -443,7 +445,7 @@ async function fillSIForm(window, siData) {
   }
 
   // Auto Say: to generate cargo description
-  await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say' }, 500, window);
+  // await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say' }, 500, window);
 
   // Mark & No
   await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn }, 500, window);
@@ -499,6 +501,54 @@ async function openBookingLink(window, blNo) {
   throw new Error(`booking ${blNo} not found in the list`);
 }
 
+/**
+ * Chờ một cửa sổ mới được mở ra.
+ * Trang điền SI của KMTC mở ở cửa sổ con nên các action sau đó
+ * phải chạy trên cửa sổ đó chứ không phải cửa sổ danh sách booking.
+ */
+async function waitForNewWindow(windowsBefore, timeout = 10000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const created = BrowserWindow.getAllWindows().find(
+      (win) => !windowsBefore.includes(win) && !win.isDestroyed()
+    );
+    if (created) return created;
+    await delay(300);
+  }
+  return null;
+}
+
+/**
+ * Mở form SI và trả về cửa sổ chứa form.
+ * Click link booking -> trang điền SI mở ở cửa sổ con,
+ * nếu không có cửa sổ con thì dùng chính cửa sổ hiện tại.
+ */
+async function openSIForm(mainWindow, blNo) {
+  const windowsBefore = BrowserWindow.getAllWindows();
+
+  // click link booking trong danh sách
+  await openBookingLink(mainWindow, blNo);
+
+  // form SI có thể mở ở cửa sổ con
+  let formWindow = await waitForNewWindow(windowsBefore) || mainWindow;
+  console.log('SI form window:', formWindow.webContents.getURL());
+
+  // nếu chính nút Confirm mới mở cửa sổ con thì chuyển sang cửa sổ đó
+  const windowsBeforeConfirm = BrowserWindow.getAllWindows();
+  await runActions(formWindow, [
+    { type: 'html-click', selector: 'input#agreea1' },
+    { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
+  ]);
+  const childWindow = await waitForNewWindow(windowsBeforeConfirm, 5000);
+  if (childWindow) {
+    formWindow = childWindow;
+    console.log('SI form window (after Confirm):', formWindow.webContents.getURL());
+  }
+
+  await waitForLoadingToDisappear(60000, formWindow);
+  return formWindow;
+}
+
 async function getSIData(blNo) {
   try {
     const url ='https://www.dadaex.cn/api/seaOrder/getKmtcOrder';
@@ -550,7 +600,7 @@ async function inputSIData(blNo) {
     await searchBooking(window, blNo);
     await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
-    if (isInConfirm) {
+    if (!isInConfirm) {
       // await changeStatus({
       //   blNo,
       //   tdstatus: 1
@@ -566,21 +616,17 @@ async function inputSIData(blNo) {
       throw new Error('SI data not found');
     }
 
-    // mở form SI
+    // mở form SI (trang điền SI nằm ở cửa sổ con)
+    let formWindow;
     try {
-      await openBookingLink(window, blNo);
-      await runActions(window, [
-        { type: 'html-click', selector: 'input#agreea1' },
-        { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
-      ]);
+      formWindow = await openSIForm(window, blNo);
     } catch (error) {
       throw new Error(`could not open the SI form of ${blNo} - ${error.message}`);
     }
-    await waitForLoadingToDisappear(60000, window);
 
     // điền thông tin lên form
     try {
-      await fillSIForm(window, siData);
+      await fillSIForm(formWindow, siData);
     } catch (error) {
       throw new Error(`could not fill the SI form of ${blNo} - ${error.message}`);
     }
@@ -614,7 +660,7 @@ async function inputSIData(blNo) {
     // });
     await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
-    window.close();
+    // window.close();
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + `${error.message}`, 'error');
@@ -693,29 +739,25 @@ async function inputSIDatas(window) {
         continue;
       }
 
-      // mở form SI
+      // mở form SI (trang điền SI nằm ở cửa sổ con)
+      let formWindow;
       try {
-        await openBookingLink(window, siData.blNo);
-        await runActions(window, [
-          { type: 'html-click', selector: 'input#agreea1' },
-          { type: 'html-click-2', selector: 'a.button.blue.lg', text: 'Confirm' },
-        ]);
+        formWindow = await openSIForm(window, siData.blNo);
       } catch (error) {
         console.error(`SI: skip ${siData.blNo}`, error.message);
         await showToast(window, `${siData.blNo}: could not open the SI form - ${error.message}`, 'error');
         await delay(2000);
         continue;
       }
-      await delay(1000);
 
       // điền thông tin lên form
-      await fillSIForm(window, siData);
+      await fillSIForm(formWindow, siData);
 
       // save
-      await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
-      await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
-      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
+      await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, formWindow);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, formWindow);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, formWindow);
+      await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, formWindow);
 
       // await changeStatus({
       //   blNo: siData.blNo,
