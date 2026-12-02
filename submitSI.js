@@ -48,6 +48,11 @@ function formatGoods(shantou, name) {
 
 async function formatContact(contact, port, nameEnPort) {
   try {
+    // contact phai la chuoi (dia chi da gop), khong phai Promise/undefined
+    if (typeof contact !== 'string' || !contact.trim()) {
+      console.error('formatContact: invalid contact address:', contact);
+      return null;
+    }
     const result = {
       region: '',
       city: '',
@@ -315,15 +320,17 @@ async function buildSIData(order) {
   siData.tax = extractTax(order.dutyNumber) || order.dutyNumber?.trim() || '';
 
   // cảng đích INDIA: cần thêm thông tin contact (thành phố, tỉnh/ban, mã bưu chính, ...)
-  if (order.purposePortalias?.includes('INDIA')) {
-    const sh = combineAddress(siData.shContact.address, siData.name);
+  if (order.purposePortalias?.includes('INDIA') || (order.purposePortData?.country && order.purposePortData?.country?.code?.toUpperCase() === 'IN')) {
+    // combineAddress là hàm async -> phải await mới được chuỗi địa chỉ
+    const sh = await combineAddress(siData.shContact.address, siData.name);
+    console.log('sh: ', sh);
     siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
-    const cne = combineAddress(siData.cneContact.address, siData.name);
+    const cne = await combineAddress(siData.cneContact.address, siData.name);
     siData.cneContact.contact = await formatContact(cne, siData.purposePortData?.purposePortalias, siData.purposePortData?.nameEn);
     if (siData.ntifContact.master?.toUpperCase() === 'SAME AS CONSIGNEE') {
       siData.ntifContact.contact = siData.cneContact.contact;
     } else {
-      const ntif = combineAddress(siData.ntifContact.address, siData.name);
+      const ntif = await combineAddress(siData.ntifContact.address, siData.name);
       siData.ntifContact.contact = await formatContact(ntif, siData.uploadPortsea?.uploadPortalias, siData.uploadPortsea?.nameEn);
     }
     if (order.tdRemark?.includes('货值')) {
@@ -343,18 +350,18 @@ async function fillSIForm(window, siData) {
   // Open child window to fill SI form
   
   console.log('siData: ', siData);
-  const isIndia = Boolean(siData.purposePortData?.purposePortalias?.includes('INDIA'));
-
+  const isIndia = Boolean(siData.purposePortData?.purposePortalias?.includes('INDIA') || (siData.purposePortData?.country && siData.purposePortData?.country?.code?.toUpperCase() === 'IN'));
+  console.log('isIndia: ', isIndia);
   // các select trên form phải đổi sang kiểu input thì mới nhập được
   await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input' }, 1000, window);
   await delay(1000);
 
   // Port 
   await runActions(window, [
-    { type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData?.nameEn },
-    { type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData?.nameEn },
-    { type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData?.nameEn },
-    { type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData?.nameEn },
+    { type: 'html-input-blur', selector: '#porPlcNm', content: siData.startPortData?.startPortalias || siData.startPortData?.nameEn },
+    { type: 'html-input-blur', selector: '#polPortNm', content: siData.startPortData?.startPortalias || siData.startPortData?.nameEn },
+    { type: 'html-input-blur', selector: '#podPortNm', content: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn },
+    { type: 'html-input-blur', selector: '#dlyPlcNm', content: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn },
   ]);
 
   // Shipper / Consignee / Notify
@@ -424,7 +431,7 @@ async function fillSIForm(window, siData) {
   await executeAction({ type: 'html-input-blur', selector: '#dscr_0', content: '' }, 500, window);
   for (let i = 0; i < siData.containers.length; i++) {
     if (i > 0) {
-      await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: isIndia ? 2 : 1 }, 500, window);
+      await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: 0 }, 500, window);
     }
     await executeAction({ type: 'html-input-blur', selector: `#cntrNo_${i}`, content: siData.containers[i].boxNub }, 1000, window);
 
@@ -598,16 +605,16 @@ async function inputSIData(blNo) {
     await searchBooking(window, blNo);
     await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
-    if (!isInConfirm) {
-      // await changeStatus({
-      //   blNo,
-      //   tdstatus: 1
-      // });
-      await showToast(window, `${blNo}: SI has already been created, skipping`, 'warning');
-      await delay(2000);
-      window.close();
-      return;
-    }
+    // if (!isInConfirm) {
+    //   // await changeStatus({
+    //   //   blNo,
+    //   //   tdstatus: 1
+    //   // });
+    //   await showToast(window, `${blNo}: SI has already been created, skipping`, 'warning');
+    //   await delay(2000);
+    //   window.close();
+    //   return;
+    // }
 
     const siData = await getSIData(blNo);
     if (!siData) {

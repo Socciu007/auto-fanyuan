@@ -2813,6 +2813,10 @@ function replaceSpecialCharacters(obj) {
 
 async function combineAddress(mainAddress, additionalInfo) {
   try {
+    // dia chi rong / khong phai chuoi -> khong gop duoc
+    if (typeof mainAddress !== 'string' || !mainAddress.trim()) {
+      return null;
+    }
     // determine type from mainAddress
     let type = '';
     if (mainAddress.endsWith('**')) {
