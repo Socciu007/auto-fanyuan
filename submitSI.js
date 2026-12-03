@@ -1,4 +1,5 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters, waitForLoadingToDisappear } = require('./utils');
+const { parseContactLines } = require('./money/contactParser');
 const XLSX = require('xlsx');
 const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
@@ -53,67 +54,9 @@ async function formatContact(contact, port, nameEnPort, country) {
       console.error('formatContact: invalid contact address:', contact);
       return null;
     }
-    const result = {
-      region: '',
-      city: '',
-      postalCode: '',
-      state_province: '',
-      country_code: '',
-      tel: '',
-      fax: '',
-      email: '',
-      panNo: '',
-      cin: '',
-    }
-    const lines = contact.split('\n').map(line => line.trim());
 
-    const postalCodePattern = /\b(\d{3})\s*(\d{3})[*\s]*\b/;
-    const telPattern = /(?:TEL|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i;
-    const faxPattern = /(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i;
-    const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i;
-    const panNoPattern = /(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i;
-    // CIN hoac IEC (ma doanh nghiep India, 10 ky tu) - thuong nam chung dong voi PAN:
-    // "PAN: AALCA2962P IEC: 0313024332 *"
-    const cinPattern = /(?:CIN|IEC)\s*(?:NO\.?|NUMBER)?[:\s]*([A-Z0-9]{10})/i;
-
-    lines.forEach(line => {
-      // phone - chi lay khi so dien thoai co hon 8 chu so
-      const telMatch = line.match(telPattern);
-      if (telMatch && !result.tel) {
-        const tel = telMatch[1].trim().replace(/[;.,\s]+$/, '');
-        if (countDigits(tel) > 8) {
-          result.tel = tel;
-        }
-      }
-
-      // fax
-      const faxMatch = line.match(faxPattern);
-      if (faxMatch && !result.fax) {
-        result.fax = faxMatch[1].trim().replace(/[;.,\s]+$/, '');
-      }
-
-      // email
-      const emailMatch = line.match(emailPattern);
-      if (emailMatch && !result.email) {
-        result.email = emailMatch[0].trim().replace(/[;.,\s]+$/, '');
-      }
-
-      // postal code
-      const postalMatch = line.match(postalCodePattern);
-      if (postalMatch && !result.postalCode) {
-        result.postalCode = postalMatch[1] + postalMatch[2];
-      }
-
-      // pan no
-      const panNoMatch = line.match(panNoPattern);
-      if (panNoMatch && !result.panNo) {
-        result.panNo = panNoMatch[1].trim().replace(/[;.,\s]+$/, '');
-      }
-      const cinMatch = line.match(cinPattern);
-      if (cinMatch && !result.cin) {
-        result.cin = cinMatch[1].trim().replace(/[;.,\s]+$/, '');
-      }
-    });
+    // phan tach dia chi (dien thoai, fax, email, mã buu chinh, PAN, CIN/IEC)
+    const result = parseContactLines(contact);
 
     if(port || country) {
       const lines2 = port?.split(',')?.map(line => line.replace(/\s+/g, ' ').trim()) || [];
@@ -524,11 +467,6 @@ async function openBookingLink(window, blNo) {
     }
   }
   throw new Error(`booking ${blNo} not found in the list`);
-}
-
-/** Đếm số chữ số trong một chuỗi (dùng để kiểm tra số điện thoại) */
-function countDigits(value) {
-  return (String(value || '').match(/\d/g) || []).length;
 }
 
 /**
