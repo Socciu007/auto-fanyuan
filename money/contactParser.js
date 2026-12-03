@@ -9,7 +9,7 @@
 const MIN_DIGITS = 8;
 
 const postalCodePattern = /\b(\d{3})\s*(\d{3})[*\s]*\b/;
-const telPattern = /(?:TEL|IEC|T|PHONE|P|PH|TELEPHONE)[:\s]*([+\d\s\-()/;]+)/i;
+const telPattern = /(?:TEL|IEC|T|PHONE|P|PH|TELEPHONE)\s*:\s*([+\d\s\-()/;]+)/i;
 const faxPattern = /(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i;
 const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i;
 const panNoPattern = /(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i;

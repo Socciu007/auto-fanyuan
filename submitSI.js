@@ -342,23 +342,26 @@ async function fillSIForm(window, siData) {
       { type: 'html-input-blur', selector: '#actShprCstCtrCd', content: siData.shContact?.contact?.country_code?.toUpperCase() },
       { type: 'html-input-blur', selector: '#actShprCstCityNm', content: siData.shContact?.contact?.city },
       { type: 'html-input-blur', selector: '#actShprStateNm', content: siData.shContact?.contact?.state_province },
-      { type: 'html-input-blur', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode },
+      { type: 'html-input-blur', selector: '#actShprCstFaxNo', content: siData.shContact?.contact?.fax },
       { type: 'html-input-blur', selector: '#actShprCstTelNo', content: siData.shContact?.contact?.tel },
       { type: 'html-input-blur', selector: '#actShprCstEmlAddr', content: siData.shContact?.contact?.email },
+      { type: 'html-input-blur', selector: '#actShprPostNo', content: siData.shContact?.contact?.postalCode },
       // consignee
       { type: 'html-input-blur', selector: '#cneCstCtrCd', content: siData.cneContact?.contact?.country_code?.toUpperCase() },
       { type: 'html-input-blur', selector: '#cneCstCityNm', content: siData.cneContact?.contact?.city },
       { type: 'html-search-input', selector: '#cneCstStateCd', text: siData.cneContact?.contact?.state_province },
-      { type: 'html-input-blur', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode },
       { type: 'html-input-blur', selector: '#cneCstTelNo', content: siData.cneContact?.contact?.tel },
+      { type: 'html-input-blur', selector: '#cneCstFaxNo', content: siData.cneContact?.contact?.fax },
       { type: 'html-input-blur', selector: '#cneCstEmlAddr', content: siData.cneContact?.contact?.email },
+      { type: 'html-input-blur', selector: '#cneCstPostNo', content: siData.cneContact?.contact?.postalCode },
       // notify
       { type: 'html-input-blur', selector: '#ntifCstCtrCd', content: siData.ntifContact?.contact?.country_code?.toUpperCase() },
       { type: 'html-input-blur', selector: '#ntifCstCityNm', content: siData.ntifContact?.contact?.city },
       { type: 'html-search-input', selector: '#ntifCstStateCd', text: siData.ntifContact?.contact?.state_province },
-      { type: 'html-input-blur', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode },
       { type: 'html-input-blur', selector: '#ntifCstTelNo', content: siData.ntifContact?.contact?.tel },
+      { type: 'html-input-blur', selector: '#ntifCstFaxNo', content: siData.ntifContact?.contact?.fax },
       { type: 'html-input-blur', selector: '#ntifCstEmlAddr', content: siData.ntifContact?.contact?.email },
+      { type: 'html-input-blur', selector: '#ntifCstPostNo', content: siData.ntifContact?.contact?.postalCode },
     ]);
 
     await runActions(window, [
@@ -442,7 +445,7 @@ async function fillSIForm(window, siData) {
 
   for (let i = 0; i < siData.goods.length; i++) {
     if (i > 0) {
-      await executeAction({ type: 'html-click-3', selector: 'button.tbl_icon.plus', index: isIndia ? 4 : 3 }, 500, window);
+      await executeAction({ type: 'html-click-3', selector: 'table.tbl_col.mt10.tbl_mark > thead > tr > th:nth-child(3) > button', index: 0 }, 500, window);
     }
     await runActions(window, [
       { type: 'html-input-blur', selector: `#mrk_${i}`, content: siData.goods[i].shantou },
@@ -566,16 +569,16 @@ async function inputSIData(blNo) {
     await searchBooking(window, blNo);
     await waitForLoadingToDisappear(60000, window);
     const isInConfirm = await checkSIInConfirm(window);
-    // if (!isInConfirm) {
-    //   // await changeStatus({
-    //   //   blNo,
-    //   //   tdstatus: 1
-    //   // });
-    //   await showToast(window, `${blNo}: SI has already been created, skipping`, 'warning');
-    //   await delay(2000);
-    //   window.close();
-    //   return;
-    // }
+    if (!isInConfirm) {
+      await changeStatus({
+        blNo,
+        tdstatus: 1
+      });
+      await showToast(window, `${blNo}: SI has already been created, skipping`, 'warning');
+      await delay(2000);
+      window.close();
+      return;
+    }
 
     const siData = await getSIData(blNo);
     if (!siData) {
@@ -597,36 +600,38 @@ async function inputSIData(blNo) {
       throw new Error(`could not fill the SI form of ${blNo} - ${error.message}`);
     }
 
-    // const confirmSave = await dialog.showMessageBox(window, {
-    //   type: 'question',
-    //   buttons: ['Yes', 'No'],
-    //   defaultId: 1,
-    //   title: 'Confirm Submit',
-    //   message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
-    //   modal: true
-    // });
-    // console.log('confirmSave: ', confirmSave);
-    // if (confirmSave.response === 1) {
-    //   await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
-    //   await delay(2000);
-    //   window.close();
-    //   return;
-    // }
+    const confirmSave = await dialog.showMessageBox(window, {
+      type: 'question',
+      buttons: ['Yes', 'No'],
+      defaultId: 1,
+      title: 'Confirm Submit',
+      message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
+      modal: true
+    });
+    console.log('confirmSave: ', confirmSave);
+    if (confirmSave.response === 1) {
+      await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
+      await delay(2000);
+      window.close();
+      return;
+    }
 
-    // await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
-    // await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
-    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    // await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    // await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
-    // await waitForUserSave(window);
+    await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
+    const alertSet2 = await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
+    const alertSet1 = await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
+    const alertSet1Again = await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
+    await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
+    await waitForUserSave(window);
 
-    // await changeStatus({
-    //   blNo,
-    //   tdstatus: 1
-    // });
+    if (alertSet2) {
+      await changeStatus({
+        blNo,
+        tdstatus: 1
+      });
+    }
     await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
-    // window.close();
+    window.close();
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + `${error.message}`, 'error');

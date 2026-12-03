@@ -154,7 +154,6 @@ async function getVGMDataList() {
         const order = booking.sea_order;
         const vgms = order.containner_vgms.map(vgm => {
             if (vgm.boxNub && vgm.overweight && vgm.overweight !== '0.000' && vgm.refer === 0) {
-                console.log('vgm', vgm);
                 return vgm;
             } else {
                 return null;
@@ -169,8 +168,7 @@ async function getVGMDataList() {
         }
         data.push(order);
     }
-    console.log('data vgm:', data);
-    // console.log(data);
+    // console.log('data vgm:', data);
     return data;
 }
 
