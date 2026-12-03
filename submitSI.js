@@ -72,7 +72,9 @@ async function formatContact(contact, port, nameEnPort, country) {
     const faxPattern = /(?:FAX|F)[:\s]*([+\d\s\-()/;]+)/i;
     const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i;
     const panNoPattern = /(?:PAN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z]{5}\d{4}[A-Z])/i;
-    const cinPattern = /(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i;
+    // CIN hoac IEC (ma doanh nghiep India, 10 ky tu) - thuong nam chung dong voi PAN:
+    // "PAN: AALCA2962P IEC: 0313024332 *"
+    const cinPattern = /(?:CIN|IEC)\s*(?:NO\.?|NUMBER)?[:\s]*([A-Z0-9]{10})/i;
 
     lines.forEach(line => {
       // phone - chi lay khi so dien thoai co hon 8 chu so
