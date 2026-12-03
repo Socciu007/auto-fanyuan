@@ -46,7 +46,7 @@ function formatGoods(shantou, name) {
   return goods;
 }
 
-async function formatContact(contact, port, nameEnPort) {
+async function formatContact(contact, port, nameEnPort, country) {
   try {
     // contact phai la chuoi (dia chi da gop), khong phai Promise/undefined
     if (typeof contact !== 'string' || !contact.trim()) {
@@ -75,10 +75,13 @@ async function formatContact(contact, port, nameEnPort) {
     const cinPattern = /(?:CIN\s*(?:NO\.?|NUMBER)?)[:\s]*([A-Z0-9]{10})/i;
 
     lines.forEach(line => {
-      // phone
+      // phone - chi lay khi so dien thoai co hon 8 chu so
       const telMatch = line.match(telPattern);
       if (telMatch && !result.tel) {
-        result.tel = telMatch[1].trim().replace(/[;.,\s]+$/, '');
+        const tel = telMatch[1].trim().replace(/[;.,\s]+$/, '');
+        if (countDigits(tel) > 8) {
+          result.tel = tel;
+        }
       }
 
       // fax
@@ -110,11 +113,10 @@ async function formatContact(contact, port, nameEnPort) {
       }
     });
 
-    if(port) {
-      const lines2 = port.split(',').map(line => line.replace(/\s+/g, ' ').trim());
-      // const nominatimUrl = `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nameEnPort)}&country=${lines2[lines2.length - 1]}&format=json&addressdetails=1`;
-      result.region = lines2[lines2.length - 1];
-      result.city = lines2[lines2.length - 2];
+    if(port || country) {
+      const lines2 = port?.split(',')?.map(line => line.replace(/\s+/g, ' ').trim()) || [];
+      result.region = lines2[lines2.length - 1] || country;
+      result.city = lines2[lines2.length - 2] || nameEnPort;
       try {
         const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(result.postalCode)}&format=json&addressdetails=1`, {
           headers: {
@@ -159,11 +161,9 @@ async function formatContact(contact, port, nameEnPort) {
     // clean result
     Object.keys(result).forEach(key => {
       if (result[key]) {
-        // remove special characters and extra spaces
         result[key] = result[key].replace(/\s+/g, ' ').trim();
       }
     });
-    // console.log(result);
 
     return result;
   } catch (error) {
@@ -346,16 +346,11 @@ async function buildSIData(order) {
   if (order.purposePortalias?.includes('INDIA') || (order.purposePortData?.country && order.purposePortData?.country?.code?.toUpperCase() === 'IN')) {
     // combineAddress là hàm async -> phải await mới được chuỗi địa chỉ
     const sh = await combineAddress(siData.shContact.address, siData.name);
-    console.log('sh: ', sh);
-    siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn);
+    siData.shContact.contact = await formatContact(sh, siData.startPortData?.startPortalias, siData.startPortData?.nameEn, siData.startPortData?.country?.nameEn);
     const cne = await combineAddress(siData.cneContact.address, siData.name);
-    siData.cneContact.contact = await formatContact(cne, siData.purposePortData?.purposePortalias, siData.purposePortData?.nameEn);
-    if (siData.ntifContact.master?.toUpperCase() === 'SAME AS CONSIGNEE') {
-      siData.ntifContact.contact = siData.cneContact.contact;
-    } else {
-      const ntif = await combineAddress(siData.ntifContact.address, siData.name);
-      siData.ntifContact.contact = await formatContact(ntif, siData.uploadPortsea?.uploadPortalias, siData.uploadPortsea?.nameEn);
-    }
+    siData.cneContact.contact = await formatContact(cne, siData.purposePortData?.purposePortalias, siData.purposePortData?.nameEn, siData.purposePortData?.country?.nameEn);
+    siData.ntifContact.contact = siData.cneContact.contact;
+
     if (order.tdRemark?.includes('货值')) {
       const match = order.tdRemark.match(/([A-Z]{3,4})\s*(\d+(?:\.\d+)?)/i);
       if (match) {
@@ -372,9 +367,7 @@ async function buildSIData(order) {
 async function fillSIForm(window, siData) {
   // Open child window to fill SI form
   
-  console.log('siData: ', siData);
   const isIndia = Boolean(siData.purposePortData?.purposePortalias?.includes('INDIA') || (siData.purposePortData?.country && siData.purposePortData?.country?.code?.toUpperCase() === 'IN'));
-  console.log('isIndia: ', isIndia);
   // các select trên form phải đổi sang kiểu input thì mới nhập được
   await executeAction({ type: 'add-value-all-element', selectorParent: '.dv.col_3', selectorChild: 'select', value: 'input' }, 1000, window);
   await delay(1000);
@@ -475,7 +468,7 @@ async function fillSIForm(window, siData) {
   }
 
   // Auto Say: to generate cargo description
-  // await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say' }, 500, window);
+  await executeAction({ type: 'html-click-2', selector: 'a.button.sm.ml2', text: 'Auto Say' }, 500, window);
 
   // Mark & No
   await executeAction({ type: 'html-search-input', selector: '.wid150.ml10', text: siData.purposePortData?.purposePortalias || siData.purposePortData?.nameEn }, 500, window);
@@ -529,6 +522,11 @@ async function openBookingLink(window, blNo) {
     }
   }
   throw new Error(`booking ${blNo} not found in the list`);
+}
+
+/** Đếm số chữ số trong một chuỗi (dùng để kiểm tra số điện thoại) */
+function countDigits(value) {
+  return (String(value || '').match(/\d/g) || []).length;
 }
 
 /**
