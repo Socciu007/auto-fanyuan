@@ -1,5 +1,5 @@
 const { autoLogin, executeAction, showToast, searchBooking, searchTagSameLevel, addValueAllElement, delay, changeStatus, combineAddress, replaceSpecialCharacters, waitForLoadingToDisappear } = require('./utils');
-const { parseContactLines } = require('./money/contactParser');
+const { parseContactLines, extractTax } = require('./money/contactParser');
 const XLSX = require('xlsx');
 const { BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path')
@@ -163,11 +163,6 @@ function getCTypeCount(containers, amount, unit) {
   return Object.values(result).join('\n')+ `\n${amount}${unit}`;
 }
 
-function extractTax(str) {
-  const matches = str.match(/[^a-zA-Z0-9]([a-zA-Z0-9]+)$/)
-  return matches ? matches[matches.length - 1].trim() : null;
-}
-
 /** Chạy lần lượt một danh sách action trên trang web */
 async function runActions(window, actions, delayTime = 500) {
   for (const action of actions) {
@@ -285,7 +280,7 @@ async function buildSIData(order) {
     code: order.uploadPortsea?.code || '',
   };
 
-  siData.tax = extractTax(order.dutyNumber) || order.dutyNumber?.trim() || '';
+  siData.tax = extractTax(order.dutyNumber);
 
   // cảng đích INDIA: cần thêm thông tin contact (thành phố, tỉnh/ban, mã bưu chính, ...)
   if (order.purposePortalias?.includes('INDIA') || (order.purposePortData?.country && order.purposePortData?.country?.code?.toUpperCase() === 'IN')) {
@@ -375,8 +370,8 @@ async function fillSIForm(window, siData) {
 
   // Tax
   await runActions(window, [
-    { type: 'html-input-blur', selector: '#cneIdCatCd', content: '081' },
-    { type: 'html-input-blur', selector: '#cneIdNo', content: siData.tax },
+    { type: 'html-input-blur', selector: '#actShprIdCatCd', content: '081' },
+    { type: 'html-input-blur', selector: '#idTaxNo', content: siData.tax },
   ]);
 
   // Cargo
@@ -581,6 +576,7 @@ async function inputSIData(blNo) {
     }
 
     const siData = await getSIData(blNo);
+    console.log('SUBMIT SI DATA: ', siData);
     if (!siData) {
       throw new Error('SI data not found');
     }
@@ -631,7 +627,7 @@ async function inputSIData(blNo) {
     }
     await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
-    window.close();
+    // window.close();
     return;
   } catch (error) {
     await showToast(window, 'Error while inputting SI data: ' + `${error.message}`, 'error');

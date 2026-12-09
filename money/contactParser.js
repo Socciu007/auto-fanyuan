@@ -106,7 +106,31 @@ function parseContactLines(contact) {
   return result;
 }
 
+/**
+ * Mã số thuế (duty number) của đơn hàng.
+ * Bỏ khoảng trắng rồi lấy 16 chữ số cuối:
+ * "0022 0896 2760 4000" -> "0022089627604000"
+ * Trường hợp khác (không phải mã 16 số) thì lấy phần chữ cuối sau dấu phân tách.
+ */
+function extractTax(dutyNumber) {
+  if (!dutyNumber) return '';
+
+  const text = String(dutyNumber);
+  // bỏ khoảng trắng: "0022 0896 2760 4000" -> "0022089627604000"
+  const compact = text.replace(/\s+/g, '');
+  const taxId = compact.match(/\d{16,}/);
+  if (taxId) {
+    // lấy 16 chữ số cuối
+    return taxId[0].slice(-16);
+  }
+
+  // trường hợp khác: lấy phần chữ cuối sau dấu phân tách
+  const matches = text.match(/[^a-zA-Z0-9]([a-zA-Z0-9]+)$/);
+  return matches ? matches[matches.length - 1].trim() : text.trim();
+}
+
 module.exports = {
   parseContactLines,
   countDigits,
+  extractTax,
 };

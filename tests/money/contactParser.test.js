@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { parseContactLines, countDigits } = require('../../money/contactParser');
+const { parseContactLines, countDigits, extractTax } = require('../../money/contactParser');
 
 (async () => {
   // Case 1: TEL và FAX nằm chung một dòng, phân tách bằng " | "
@@ -66,6 +66,16 @@ const { parseContactLines, countDigits } = require('../../money/contactParser');
     assert.equal(countDigits('AALCA2962P'), 4);
     assert.equal(countDigits(''), 0);
     assert.equal(countDigits(undefined), 0);
+  }
+
+  // Case 7: mã số thuế - bỏ khoảng trắng, lấy 16 chữ số
+  {
+    assert.equal(extractTax('0022 0896 2760 4000'), '0022089627604000');
+    assert.equal(extractTax('0022089627604000'), '0022089627604000', 'đã có 16 số thì giữ nguyên');
+    assert.equal(extractTax('0022 0896 2760 4000 123'), '2089627604000123', 'dài hơn 16 số thì lấy 16 số cuối');
+    assert.equal(extractTax('TAX: 0022089627604000'), '0022089627604000');
+    assert.equal(extractTax(''), '');
+    assert.equal(extractTax(undefined), '');
   }
 
   console.log('All contactParser tests passed');
