@@ -371,6 +371,8 @@ async function fillSIForm(window, siData) {
   // Tax
   await runActions(window, [
     { type: 'html-input-blur', selector: '#actShprIdCatCd', content: '081' },
+    { type: 'html-input-blur', selector: '#cneIdCatCd', content: '081' },
+    { type: 'html-input-blur', selector: '#cneIdNo', content: siData.tax },
     { type: 'html-input-blur', selector: '#idTaxNo', content: siData.tax },
   ]);
 
@@ -596,35 +598,32 @@ async function inputSIData(blNo) {
       throw new Error(`could not fill the SI form of ${blNo} - ${error.message}`);
     }
 
-    const confirmSave = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['Yes', 'No'],
-      defaultId: 1,
-      title: 'Confirm Submit',
-      message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
-      modal: true
-    });
-    console.log('confirmSave: ', confirmSave);
-    if (confirmSave.response === 1) {
-      await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
-      await delay(2000);
-      window.close();
-      return;
-    }
+    // const confirmSave = await dialog.showMessageBox(window, {
+    //   type: 'question',
+    //   buttons: ['Yes', 'No'],
+    //   defaultId: 1,
+    //   title: 'Confirm Submit',
+    //   message: 'The SI form has been filled. The app will NOT save it for you - please check the form and click Save on the web page. Continue?',
+    //   modal: true
+    // });
+    // console.log('confirmSave: ', confirmSave);
+    // if (confirmSave.response === 1) {
+    //   await showToast(window, `${blNo}: SI data has been cancelled!`, 'warning');
+    //   await delay(2000);
+    //   window.close();
+    //   return;
+    // }
 
-    await executeAction({ type: 'html-click-2', selector: '.button.blue.lg.ml5', text: 'Save' }, 500, window);
+    await executeAction({ type: 'html-click-3', selector: '.button.blue.lg.ml5', index: 2 }, 500, window);
     const alertSet2 = await executeAction({ type: 'html-click', selector: '#e-alert-set2-btn1' }, 500, window);
     const alertSet1 = await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    const alertSet1Again = await executeAction({ type: 'html-click', selector: '#e-alert-set1-btn1' }, 500, window);
-    await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
-    await waitForUserSave(window);
+    // await showToast(window, `${blNo}: SI form has been filled, please check and click Save on the page`, 'success');
+    // await waitForUserSave(window);
 
-    if (alertSet2) {
-      await changeStatus({
-        blNo,
-        tdstatus: 1
-      });
-    }
+    await changeStatus({
+      blNo,
+      tdstatus: 1
+    });
     await showToast(window, `${blNo}: SI data has been saved!`, 'success');
     await delay(2000);
     // window.close();
