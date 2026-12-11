@@ -34,7 +34,6 @@ function loadEnv() {
   for (const file of candidates) {
     const result = dotenv.config({ path: file });
     if (!result.error) {
-      console.log('Loaded config from', file);
       return true;
     }
   }

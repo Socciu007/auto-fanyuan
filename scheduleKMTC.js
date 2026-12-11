@@ -257,7 +257,6 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
             for (const schedule of schedules) {
                 if (schedule.vslNm === vessel && schedule.voyNo === voyage) {
                     const etdMoment = moment(schedule.etd, 'YYYY-MM-DD');
-                    console.log(etdMoment.format('YYYY-MM'));
                     return {
                         month: etdMoment.format('MM'),
                         year: etdMoment.format('YYYY')
@@ -265,13 +264,11 @@ async function getMonthSchedule(startPort, destPort, vessel, voyage, endPortPier
                 }
             }
         }
-        console.log('Can not find schedule');
         dialog.showErrorBox('Error', 'Can not find schedule');
         const { sendWechatNotification } = require('./OrderKMTC');
         await sendWechatNotification('Can not find schedule for ' + startPort + ' to ' + destPort + ' on ' + vessel + ' / ' + voyage);
         return null;
     } catch (error) {
-        console.error('Error when get month schedule:', error.message);
         dialog.showErrorBox('Error', `Error when get month schedule: ${error.message}`);
         const { sendWechatNotification } = require('./OrderKMTC');
         await sendWechatNotification('Error when get month schedule: ' + startPort + ' to ' + destPort + ' on ' + vessel + ' / ' + voyage + ' - ' + error.message);

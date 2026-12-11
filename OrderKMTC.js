@@ -1235,6 +1235,7 @@ async function playAllActions(order) {
     } else {
         monthBooking = await getMonthSchedule(order.startPort, order.endPort, order.vessel, order.voyage, '');
     }
+    console.log('monthBooking:', monthBooking);
 
     if (monthBooking === null) {
         return;
@@ -1392,7 +1393,7 @@ async function playAllActions(order) {
         };
         checkVessel();
       `);
-        console.log(color);
+        console.log('color:', color);
         if (color === 'rgb(0, 131, 223)') {
             await actionBooking(order, bookingWindow, actionDelay);
             //write transport

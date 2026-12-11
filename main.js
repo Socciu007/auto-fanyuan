@@ -33,7 +33,6 @@ function sendLogToRenderer(message, type = 'info') {
 
 
 function createWindow() {
-  console.log('app start', process.versions);
   // Create the browser window.
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -204,7 +203,7 @@ function isOrderForTomorrow(order) {
 
 // 7h40p sáng hằng ngày: Chạy đặt hàng (7:40, 8:10, 8:40, 9:10...)
 // cron.schedule('40,10 * * * *', async () => {
-cron.schedule('40,10 * * * *', async () => {
+cron.schedule('40,23 * * * *', async () => {
   if (isBookingTaskRunning) {
     sendLogToRenderer('⚠️ Booking task is already running, skipping...', 'warn');
     return;
@@ -219,19 +218,19 @@ cron.schedule('40,10 * * * *', async () => {
     const orders = await getBookingKMTC(1);
 
     if (!orders || orders.length === 0) {
-      sendLogToRenderer('❌ No orders found for booking', 'error');
+      sendLogToRenderer('No orders found for booking', 'error');
       return;
     }
 
     const readyOrders = orders.filter(order => order.status === true);
 
     if (readyOrders.length === 0) {
-      sendLogToRenderer('📭 No orders ready for booking today', 'warn');
+      sendLogToRenderer('No orders ready for booking today', 'warn');
       await sendWechatNotification("No orders ready for booking today");
       return;
     }
 
-    sendLogToRenderer(`✅ Found ${readyOrders.length} orders ready for booking`, 'success');
+    sendLogToRenderer(`Found ${readyOrders.length} orders ready for booking`, 'success');
     let ebNo = '';
     for (const order of readyOrders) {
       ebNo += order.ebNo + ',';
@@ -296,14 +295,12 @@ cron.schedule('40,10 * * * *', async () => {
 
 ipcMain.handle('order-kmtc', async (event, ebNo) => {
   try {
-    console.log("order-kmtc", ebNo);
     const orders = await getOrderKMTC(ebNo);
     if (!orders) {
       console.log("No order found");
       return;
     }
     for (const order of orders) {
-      console.log(order.ebNo);
       // if (order.cargoType !== false) {
       //   console.log("Container type is not allowed. Cannot place order.");
       //   continue;
@@ -458,7 +455,7 @@ ipcMain.handle('send-mail-price', async (event, scheduleTime) => {
 ipcMain.handle('get-booking-kmtc', async (event, status) => {
   try {
     const orders = await getBookingKMTC(status);
-    console.log('orders:', orders);
+    // console.log('orders:', orders);
     return orders;
   } catch (error) {
     console.error('Error getting booking KMTC:', error);
