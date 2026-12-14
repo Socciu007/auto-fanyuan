@@ -1095,7 +1095,7 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
                   }
                   countdown.textContent = '${countdownText}';
               })()
-          `).catch(error => {
+            `).catch(error => {
                 if (!isWindowClosed) {
                     console.error('Error updating countdown:', error);
                 }
@@ -1194,8 +1194,8 @@ async function confirmBooking(isWindowClosed, order, bookingWindow) {
         await waitForLoadingToDisappear(60000, bookingWindow);
         await new Promise(resolve => setTimeout(resolve, 2000));
         const blNo = await bookingWindow.webContents.executeJavaScript(`
-                document.querySelector('#srList')?.value || null
-            `);
+            document.querySelector('#srList')?.value || null
+        `);
         if (blNo) {
             await changeOrderStatus(order.ebNo, "系统已自动订舱", true);
             await new Promise(resolve => setTimeout(resolve, 2000));
@@ -1226,7 +1226,7 @@ async function playAllActions(order) {
     }
 
     const actionDelay = 500;
-    console.log(order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage, order.containerInfo.containers);
+    console.log('Info order:', order.startPort, order.endPort, order.endPortPier, order.vessel, order.voyage, order.containerInfo.containers);
     let monthBooking = null;
     let isWindowClosed = false;
 
@@ -1358,41 +1358,41 @@ async function playAllActions(order) {
         await new Promise(resolve => setTimeout(resolve, actionDelay));
         //check color of vessel
         const color = await bookingWindow.webContents.executeJavaScript(`
-        let links = document.querySelectorAll('a');
-        let foundColor = null;
-        async function checkVessel() {
-          for (let i = 0; i < links.length; i++) {
-            if (links[i].textContent.trim() === "${order.vessel}") {
-              foundColor = window.getComputedStyle(links[i]).color;
-              if (foundColor === 'rgb(0, 131, 223)') {
-                links[i].click();
-                await new Promise(resolve => setTimeout(resolve, 3000));
-                const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
-                  .filter(el => el.innerText.includes('${order.vessel}'))
-                const visibleElements = vesselName.filter(el => {
-                  const rect = el.getBoundingClientRect();
-                  const style = window.getComputedStyle(el);
-                  return el.offsetParent !== null &&
-                    rect.width > 0 && rect.height > 0 &&
-                    style.display !== 'none' &&
-                    style.visibility !== 'hidden' &&
-                    style.opacity !== '0';
-                });
-                console.log(visibleElements[0].innerText);
-                console.log('${order.voyage}');
-                if (visibleElements[0].innerText.includes('${order.voyage}')) {
-                  console.log("found vessel");
-                  return foundColor;
+            let links = document.querySelectorAll('a');
+            let foundColor = null;
+            async function checkVessel() {
+            for (let i = 0; i < links.length; i++) {
+                if (links[i].textContent.trim() === "${order.vessel}") {
+                foundColor = window.getComputedStyle(links[i]).color;
+                if (foundColor === 'rgb(0, 131, 223)') {
+                    links[i].click();
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                    const vesselName = Array.from(document.querySelectorAll('a.td_underline'))
+                    .filter(el => el.innerText.includes('${order.vessel}'))
+                    const visibleElements = vesselName.filter(el => {
+                    const rect = el.getBoundingClientRect();
+                    const style = window.getComputedStyle(el);
+                    return el.offsetParent !== null &&
+                        rect.width > 0 && rect.height > 0 &&
+                        style.display !== 'none' &&
+                        style.visibility !== 'hidden' &&
+                        style.opacity !== '0';
+                    });
+                    console.log(visibleElements[0].innerText);
+                    console.log('${order.voyage}');
+                    if (visibleElements[0].innerText.includes('${order.voyage}')) {
+                    console.log("found vessel");
+                    return foundColor;
+                    }
                 }
-              }
-            } else {
-              console.log("close");
+                } else {
+                console.log("close");
+                }
             }
-          }
-          return 'rgb(220, 88, 78)';
-        };
-        checkVessel();
-      `);
+            return 'rgb(220, 88, 78)';
+            };
+            checkVessel();
+        `);
         console.log('color:', color);
         if (color === 'rgb(0, 131, 223)') {
             await actionBooking(order, bookingWindow, actionDelay);

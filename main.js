@@ -221,6 +221,7 @@ cron.schedule('40,23 * * * *', async () => {
       sendLogToRenderer('No orders found for booking', 'error');
       return;
     }
+    console.log('orders:', orders);
 
     const readyOrders = orders.filter(order => order.status === true);
 
@@ -229,6 +230,7 @@ cron.schedule('40,23 * * * *', async () => {
       await sendWechatNotification("No orders ready for booking today");
       return;
     }
+    console.log("readyOrders", readyOrders);
 
     sendLogToRenderer(`Found ${readyOrders.length} orders ready for booking`, 'success');
     let ebNo = '';
