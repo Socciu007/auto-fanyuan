@@ -201,10 +201,9 @@ function isOrderForTomorrow(order) {
 //   }
 // });
 
-// Đặt hàng: 8 lần/ngày theo giờ Việt Nam
-// (7:23, 7:40, 8:23, 8:40, 9:23, 9:40, 10:23, 10:40)
+// Đặt hàng: 1 lần/ngày lúc 8:00 sáng theo giờ Việt Nam
 // cron.schedule('40,10 * * * *', async () => {
-cron.schedule('23,40 7-10 * * *', async () => {
+cron.schedule('0 8 * * *', async () => {
   if (isBookingTaskRunning) {
     sendLogToRenderer('⚠️ Booking task is already running, skipping...', 'warn');
     return;
