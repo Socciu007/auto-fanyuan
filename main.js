@@ -201,9 +201,10 @@ function isOrderForTomorrow(order) {
 //   }
 // });
 
-// 7h40p sáng hằng ngày: Chạy đặt hàng (7:40, 8:10, 8:40, 9:10...)
+// Đặt hàng: 8 lần/ngày theo giờ Việt Nam
+// (7:23, 7:40, 8:23, 8:40, 9:23, 9:40, 10:23, 10:40)
 // cron.schedule('40,10 * * * *', async () => {
-cron.schedule('40,23 * * * *', async () => {
+cron.schedule('23,40 7-10 * * *', async () => {
   if (isBookingTaskRunning) {
     sendLogToRenderer('⚠️ Booking task is already running, skipping...', 'warn');
     return;
@@ -280,7 +281,7 @@ cron.schedule('40,23 * * * *', async () => {
   } finally {
     isBookingTaskRunning = false;
   }
-});
+}, { timezone: 'Asia/Ho_Chi_Minh' });
 // // 2 tiếng 1 lần
 // cron.schedule('0 */2 * * *', async () => {
 //   console.log("Start run submit si every 2 hours");
