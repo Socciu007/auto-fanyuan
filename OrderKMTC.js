@@ -875,15 +875,15 @@ async function bookingDangerous(order, bookingWindow, actionDelay) {
             index2 += order.containerInfo.containers[k].goodsInfo.length + 1;
         }
     }
-    await uploadFile(order, bookingWindow);
+    // await uploadFile(order, bookingWindow);
 }
 
 async function actionBooking(order, bookingWindow, actionDelay) {
     await new Promise(resolve => setTimeout(resolve, 100));
     await bookingWindow.webContents.executeJavaScript(`
-  Array.from(document.querySelectorAll("a.button.blue.lg"))
-      .filter(el => el.textContent.trim() === "Booking")[0].click();
-  `)
+        Array.from(document.querySelectorAll("a.button.blue.lg"))
+            .filter(el => el.textContent.trim() === "Booking")[0].click();
+    `)
 
     await waitForLoadingToDisappear(60000, bookingWindow);
     await bookingWindow.webContents.executeJavaScript('window.scrollTo({ top: 0, behavior: "smooth" });');
@@ -924,12 +924,12 @@ async function actionBooking(order, bookingWindow, actionDelay) {
     //select type chemical or not
     if (order.cargoType === true || (order.cargoType === 2 && (order.dangerType === 1 || order.dangerType === 2))) {
         await bookingWindow.webContents.executeJavaScript(`
-    document.getElementById('chemicalY').click()
-  `)
+            document.getElementById('chemicalY').click()
+        `)
     } else {
         await bookingWindow.webContents.executeJavaScript(`
-    document.getElementById('chemicalN').click()
-  `)
+            document.getElementById('chemicalN').click()
+        `)
     }
     if (order.transportTerms.origin !== "01" && order.transportTerms.destination !== "01") {
         await executeAction({ type: 'html-input-blur', selector: '#polShtmCd', content: order.transportTerms.origin }, 100, bookingWindow);
@@ -973,8 +973,8 @@ async function actionBooking(order, bookingWindow, actionDelay) {
             .replace(/\s+/g, ' ')
     }, 1000, bookingWindow);
     await bookingWindow.webContents.executeJavaScript(`
-  document.querySelectorAll('.list-group-item.list-group-item-action')?.[document.querySelectorAll('.list-group-item.list-group-item-action').length - 1]?.click();
-  `)
+    document.querySelectorAll('.list-group-item.list-group-item-action')?.[document.querySelectorAll('.list-group-item.list-group-item-action').length - 1]?.click();
+    `)
     //select container
     await new Promise(resolve => setTimeout(resolve, 100));
     for (let i = 0; i < order.containerInfo.containers.length; i++) {
