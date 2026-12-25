@@ -28,7 +28,6 @@ async function getBookingKMTC(status) {
 
         const orders = [];
         for (const order of response.data.data) {
-            // console.log(order);
             if (!order.sea_order) continue;
 
             const ebNo = order.sea_order.ebNo;
@@ -51,9 +50,9 @@ async function getBookingKMTC(status) {
             const routeCode = order.routeCode;
             const cargoType = order.sea_order.goods?.[0]?.cargoType;
 
-            if (cargoType === 2) {
-                continue;
-            }
+            // if (cargoType === 2) {
+            //     continue;
+            // }
 
             const validContainerTypes = ['GP', 'HQ'];
             if (!containerInfo?.containers?.every(container =>
@@ -71,7 +70,7 @@ async function getBookingKMTC(status) {
                 });
                 const validItem = matchingItems.find(item => item.dateNormal !== null && item.dateNormal !== undefined);
                 dateBooking = validItem?.dateNormal || null;
-                if (cargoType === 2) {
+                if (cargoType === 2 && matchingItems?.additionalRemark?.includes('不接 DG, OOG')) {
                     dateBooking = validItem?.dateDanger || null;
                 }
             }
@@ -100,7 +99,6 @@ async function getBookingKMTC(status) {
                 status
             });
         }
-        // console.log(orders);
 
         return orders;
     } catch (error) {
